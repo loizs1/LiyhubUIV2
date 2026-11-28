@@ -4985,6 +4985,8 @@ return table.concat(s)
 end
 local function resolveParentGui(customParent)
 if customParent then return customParent end
+local okH, h = pcall(function() return gethui and gethui() end)
+if okH and h then return h end
 if not RunService:IsStudio() then
 local okCg, cg = pcall(function() return game:GetService("CoreGui") end)
 if okCg and cg then
@@ -4996,8 +4998,6 @@ end)
 if pOk then return cg end
 end
 end
-local okH, h = pcall(function() return gethui and gethui() end)
-if okH and h then return h end
 local lp = Players.LocalPlayer
 if lp then
 local pg = lp:FindFirstChild("PlayerGui") or lp:WaitForChild("PlayerGui", 5)
