@@ -266,6 +266,8 @@ function Dropdown.new(parent, options, theme, cleanup)
         _listContainer = listContainer,
         _scrollFrame = scrollFrame,
         _actionsBar = actionsBar,
+        _selectAllBtn = selectAllBtn,
+        _clearBtn = clearBtn,
         _searchBar = searchBar,
         _searchBox = searchBox,
         _searchIcon = searchIcon,
@@ -469,31 +471,27 @@ function Dropdown.new(parent, options, theme, cleanup)
         end
     end
     
-    if actionsBar then
-        local saBtn = actionsBar:FindFirstChild("SelectAll")
-        if saBtn then
-            saBtn.Activated:Connect(function()
-                for _, item in ipairs(self._options) do
-                    self._selected[item] = true
-                end
-                self:_updateSummary()
-                self:_syncVisuals()
-                local outList = {}
-                for _, item in ipairs(self._options) do
-                    table.insert(outList, item)
-                end
-                task.spawn(self._callback, outList)
-            end)
-        end
-        local clBtn = actionsBar:FindFirstChild("Clear")
-        if clBtn then
-            clBtn.Activated:Connect(function()
-                self._selected = {}
-                self:_updateSummary()
-                self:_syncVisuals()
-                task.spawn(self._callback, {})
-            end)
-        end
+    if self._selectAllBtn then
+        self._selectAllBtn.Activated:Connect(function()
+            for _, item in ipairs(self._options) do
+                self._selected[item] = true
+            end
+            self:_updateSummary()
+            self:_syncVisuals()
+            local outList = {}
+            for _, item in ipairs(self._options) do
+                table.insert(outList, item)
+            end
+            task.spawn(self._callback, outList)
+        end)
+    end
+    if self._clearBtn then
+        self._clearBtn.Activated:Connect(function()
+            self._selected = {}
+            self:_updateSummary()
+            self:_syncVisuals()
+            task.spawn(self._callback, {})
+        end)
     end
     
     local function handleSearchChange()
@@ -684,17 +682,13 @@ function Dropdown:SetTheme(newTheme)
     if self._scrollFrame then
         self._scrollFrame.ScrollBarImageColor3 = newTheme.Scrollbar
     end
-    if self._actionsBar then
-        local sa = self._actionsBar:FindFirstChild("SelectAll")
-        if sa then
-            sa.BackgroundColor3 = newTheme.Element
-            sa.TextColor3 = newTheme.TextPrimary
-        end
-        local cl = self._actionsBar:FindFirstChild("Clear")
-        if cl then
-            cl.BackgroundColor3 = newTheme.Element
-            cl.TextColor3 = newTheme.TextMuted
-        end
+    if self._selectAllBtn then
+        self._selectAllBtn.BackgroundColor3 = newTheme.Element
+        self._selectAllBtn.TextColor3 = newTheme.TextPrimary
+    end
+    if self._clearBtn then
+        self._clearBtn.BackgroundColor3 = newTheme.Element
+        self._clearBtn.TextColor3 = newTheme.TextMuted
     end
     self:_updateSummary()
     self:_syncVisuals()

@@ -84,10 +84,20 @@ function Window.new(options, dependencies)
     local toggleKey = options.ToggleKey or Enum.KeyCode.RightControl
     local enableMobilePin = options.MobilePin ~= false
     local logoAsset = options.Logo or "rbxassetid://6031075936"
+    local function randomGuiName()
+        local chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+        local n = math.random(10, 18)
+        local s = {}
+        for i = 1, n do
+            local pool = (i == 1) and chars or (chars .. "0123456789")
+            local idx = math.random(1, #pool)
+            s[i] = pool:sub(idx, idx)
+        end
+        return table.concat(s)
+    end
+
     local function resolveParentGui(customParent)
         if customParent then return customParent end
-        local okH, h = pcall(function() return gethui and gethui() end)
-        if okH and h then return h end
         if not RunService:IsStudio() then
             local okCg, cg = pcall(function() return game:GetService("CoreGui") end)
             if okCg and cg then
@@ -99,6 +109,8 @@ function Window.new(options, dependencies)
                 if pOk then return cg end
             end
         end
+        local okH, h = pcall(function() return gethui and gethui() end)
+        if okH and h then return h end
         local lp = Players.LocalPlayer
         if lp then
             local pg = lp:FindFirstChild("PlayerGui") or lp:WaitForChild("PlayerGui", 5)
@@ -108,7 +120,7 @@ function Window.new(options, dependencies)
     end
 
     local screenGui = Instance.new("ScreenGui")
-    screenGui.Name = "LiyHubUI_" .. titleText
+    screenGui.Name = randomGuiName()
     screenGui.ResetOnSpawn = false
     screenGui.DisplayOrder = 2147483647
     screenGui.IgnoreGuiInset = true
@@ -122,6 +134,26 @@ function Window.new(options, dependencies)
         pcall(protectgui, screenGui)
     end
     screenGui.Parent = resolveParentGui(options.Parent)
+
+    local function randomizeGuiTree(root)
+        if typeof(root) ~= "Instance" then return root end
+        pcall(function()
+            root.Name = randomGuiName()
+            for _, desc in ipairs(root:GetDescendants()) do
+                if desc:IsA("GuiObject") or desc:IsA("ScreenGui") then
+                    desc.Name = randomGuiName()
+                end
+            end
+        end)
+        root.DescendantAdded:Connect(function(desc)
+            task.defer(function()
+                if desc and desc.Parent and (desc:IsA("GuiObject") or desc:IsA("ScreenGui")) then
+                    pcall(function() desc.Name = randomGuiName() end)
+                end
+            end)
+        end)
+        return root
+    end
     
     local mainFrame = Instance.new("Frame")
     mainFrame.Name = "MainFrame"
@@ -1079,6 +1111,7 @@ function Window.new(options, dependencies)
     end
 
     self:_initUniversalTabs(options)
+    randomizeGuiTree(screenGui)
     
     return self
 end

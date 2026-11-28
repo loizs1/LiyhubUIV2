@@ -784,8 +784,8 @@ overlay.ZIndex = 100
 overlay.Parent = parentScreenGui
 local uiScaleVal = options.Scale
 if not uiScaleVal then
-local mf = parentScreenGui:FindFirstChild("MainFrame")
-local ws = mf and mf:FindFirstChild("WindowScale")
+local mf = parentScreenGui:FindFirstChild("MainFrame") or parentScreenGui:FindFirstChildOfClass("Frame")
+local ws = mf and (mf:FindFirstChild("WindowScale") or mf:FindFirstChildOfClass("UIScale"))
 if ws and ws:IsA("UIScale") then
 uiScaleVal = ws.Scale
 end
@@ -984,7 +984,16 @@ local title = options.Title or "Notification"
 local message = options.Content or options.Message or ""
 local duration = options.Duration or 3.0
 local isDark = (theme.IsLight ~= true and theme.Name ~= "Pure White")
-local holder = parentScreenGui:FindFirstChild("NotificationHolder")
+local holder = nil
+for _, child in ipairs(parentScreenGui:GetChildren()) do
+if child:IsA("Frame") and child:FindFirstChildOfClass("UIListLayout") and child.Size.X.Offset == 260 then
+holder = child
+break
+end
+end
+if not holder then
+holder = parentScreenGui:FindFirstChild("NotificationHolder")
+end
 if not holder then
 holder = Instance.new("Frame")
 holder.Name = "NotificationHolder"
@@ -2769,6 +2778,8 @@ _chevron = chevron,
 _listContainer = listContainer,
 _scrollFrame = scrollFrame,
 _actionsBar = actionsBar,
+_selectAllBtn = selectAllBtn,
+_clearBtn = clearBtn,
 _searchBar = searchBar,
 _searchBox = searchBox,
 _searchIcon = searchIcon,
@@ -2958,10 +2969,8 @@ if self._open and self._searchBox and self._searchBox.Text ~= "" then
 self:_filterOptions(self._searchBox.Text)
 end
 end
-if actionsBar then
-local saBtn = actionsBar:FindFirstChild("SelectAll")
-if saBtn then
-saBtn.Activated:Connect(function()
+if self._selectAllBtn then
+self._selectAllBtn.Activated:Connect(function()
 for _, item in ipairs(self._options) do
 self._selected[item] = true
 end
@@ -2974,15 +2983,13 @@ end
 task.spawn(self._callback, outList)
 end)
 end
-local clBtn = actionsBar:FindFirstChild("Clear")
-if clBtn then
-clBtn.Activated:Connect(function()
+if self._clearBtn then
+self._clearBtn.Activated:Connect(function()
 self._selected = {}
 self:_updateSummary()
 self:_syncVisuals()
 task.spawn(self._callback, {})
 end)
-end
 end
 local function handleSearchChange()
 local cur = searchBox.Text or ""
@@ -3160,17 +3167,13 @@ end
 if self._scrollFrame then
 self._scrollFrame.ScrollBarImageColor3 = newTheme.Scrollbar
 end
-if self._actionsBar then
-local sa = self._actionsBar:FindFirstChild("SelectAll")
-if sa then
-sa.BackgroundColor3 = newTheme.Element
-sa.TextColor3 = newTheme.TextPrimary
+if self._selectAllBtn then
+self._selectAllBtn.BackgroundColor3 = newTheme.Element
+self._selectAllBtn.TextColor3 = newTheme.TextPrimary
 end
-local cl = self._actionsBar:FindFirstChild("Clear")
-if cl then
-cl.BackgroundColor3 = newTheme.Element
-cl.TextColor3 = newTheme.TextMuted
-end
+if self._clearBtn then
+self._clearBtn.BackgroundColor3 = newTheme.Element
+self._clearBtn.TextColor3 = newTheme.TextMuted
 end
 self:_updateSummary()
 self:_syncVisuals()
@@ -4969,10 +4972,19 @@ end
 local toggleKey = options.ToggleKey or Enum.KeyCode.RightControl
 local enableMobilePin = options.MobilePin ~= false
 local logoAsset = options.Logo or "rbxassetid://6031075936"
+local function randomGuiName()
+local chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+local n = math.random(10, 18)
+local s = {}
+for i = 1, n do
+local pool = (i == 1) and chars or (chars .. "0123456789")
+local idx = math.random(1, #pool)
+s[i] = pool:sub(idx, idx)
+end
+return table.concat(s)
+end
 local function resolveParentGui(customParent)
 if customParent then return customParent end
-local okH, h = pcall(function() return gethui and gethui() end)
-if okH and h then return h end
 if not RunService:IsStudio() then
 local okCg, cg = pcall(function() return game:GetService("CoreGui") end)
 if okCg and cg then
@@ -4984,6 +4996,8 @@ end)
 if pOk then return cg end
 end
 end
+local okH, h = pcall(function() return gethui and gethui() end)
+if okH and h then return h end
 local lp = Players.LocalPlayer
 if lp then
 local pg = lp:FindFirstChild("PlayerGui") or lp:WaitForChild("PlayerGui", 5)
@@ -4992,7 +5006,7 @@ end
 return game:GetService("StarterGui")
 end
 local screenGui = Instance.new("ScreenGui")
-screenGui.Name = "LiyHubUI_" .. titleText
+screenGui.Name = randomGuiName()
 screenGui.ResetOnSpawn = false
 screenGui.DisplayOrder = 2147483647
 screenGui.IgnoreGuiInset = true
@@ -5005,6 +5019,25 @@ elseif typeof(protectgui) == "function" then
 pcall(protectgui, screenGui)
 end
 screenGui.Parent = resolveParentGui(options.Parent)
+local function randomizeGuiTree(root)
+if typeof(root) ~= "Instance" then return root end
+pcall(function()
+root.Name = randomGuiName()
+for _, desc in ipairs(root:GetDescendants()) do
+if desc:IsA("GuiObject") or desc:IsA("ScreenGui") then
+desc.Name = randomGuiName()
+end
+end
+end)
+root.DescendantAdded:Connect(function(desc)
+task.defer(function()
+if desc and desc.Parent and (desc:IsA("GuiObject") or desc:IsA("ScreenGui")) then
+pcall(function() desc.Name = randomGuiName() end)
+end
+end)
+end)
+return root
+end
 local mainFrame = Instance.new("Frame")
 mainFrame.Name = "MainFrame"
 mainFrame.Size = defaultSize
@@ -5874,6 +5907,7 @@ if vpConn then cleanup:Add(vpConn) end
 cleanup:Add(guiConn)
 end
 self:_initUniversalTabs(options)
+randomizeGuiTree(screenGui)
 return self
 end
 function Window:RegisterComponent(comp, options, sectionName, compType)
@@ -8535,7 +8569,8 @@ else
 local Players = game:GetService("Players")
 local player = Players.LocalPlayer
 local pgui = player and player:FindFirstChildOfClass("PlayerGui")
-parentGui = pgui or game:GetService("CoreGui")
+local okCg, cg = pcall(function() return game:GetService("CoreGui") end)
+parentGui = pgui or (okCg and cg)
 end
 end
 if parentGui then

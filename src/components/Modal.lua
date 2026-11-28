@@ -24,8 +24,8 @@ function Modal.ShowConfirmation(parentScreenGui, options, theme, cleanup)
     
     local uiScaleVal = options.Scale
     if not uiScaleVal then
-        local mf = parentScreenGui:FindFirstChild("MainFrame")
-        local ws = mf and mf:FindFirstChild("WindowScale")
+        local mf = parentScreenGui:FindFirstChild("MainFrame") or parentScreenGui:FindFirstChildOfClass("Frame")
+        local ws = mf and (mf:FindFirstChild("WindowScale") or mf:FindFirstChildOfClass("UIScale"))
         if ws and ws:IsA("UIScale") then
             uiScaleVal = ws.Scale
         end
@@ -250,7 +250,16 @@ function Modal.Notify(parentScreenGui, options, theme, cleanup)
     local duration = options.Duration or 3.0
     local isDark = (theme.IsLight ~= true and theme.Name ~= "Pure White")
     
-    local holder = parentScreenGui:FindFirstChild("NotificationHolder")
+    local holder = nil
+    for _, child in ipairs(parentScreenGui:GetChildren()) do
+        if child:IsA("Frame") and child:FindFirstChildOfClass("UIListLayout") and child.Size.X.Offset == 260 then
+            holder = child
+            break
+        end
+    end
+    if not holder then
+        holder = parentScreenGui:FindFirstChild("NotificationHolder")
+    end
     if not holder then
         holder = Instance.new("Frame")
         holder.Name = "NotificationHolder"

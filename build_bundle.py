@@ -197,7 +197,8 @@ function LiyHubUI:Notify(options)
                 local Players = game:GetService("Players")
                 local player = Players.LocalPlayer
                 local pgui = player and player:FindFirstChildOfClass("PlayerGui")
-                parentGui = pgui or game:GetService("CoreGui")
+                local okCg, cg = pcall(function() return game:GetService("CoreGui") end)
+                parentGui = pgui or (okCg and cg)
             end
         end
         if parentGui then
