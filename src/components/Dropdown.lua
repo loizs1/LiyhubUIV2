@@ -580,7 +580,7 @@ function Dropdown:Toggle()
     if self._open then self:Close() else self:Open() end
 end
 
-function Dropdown:SetValue(value)
+function Dropdown:SetValue(value, fireCallback)
     if self._isMulti then
         self._selected = {}
         if type(value) == "table" then
@@ -595,6 +595,9 @@ function Dropdown:SetValue(value)
     end
     self:_updateSummary()
     self:_rebuildOptions()
+    if fireCallback ~= false and self._callback then
+        task.spawn(self._callback, self:GetValue())
+    end
 end
 
 function Dropdown:GetValue()

@@ -840,7 +840,17 @@ function Window.new(options, dependencies)
         _flags = {},
         _componentsByFlag = {},
         _registeredComponents = {},
-        _configFolder = "Liyhub/Configs",
+        _configFolder = (function()
+            local rawGame = options.ConfigFolder or options.FolderName or options.Subtitle or options.GameName
+            local cleanGame = "Universal"
+            if rawGame and type(rawGame) == "string" and rawGame ~= "" then
+                cleanGame = rawGame:gsub("[^%w_%-]", "")
+                if cleanGame == "" then cleanGame = "Universal" end
+            elseif game and game.PlaceId then
+                cleanGame = tostring(game.PlaceId)
+            end
+            return "Liyhub/Configs/" .. cleanGame
+        end)(),
         _autoLoadConfig = false,
         _autoLoadProfile = "Default",
         _inMemoryConfigs = {},
@@ -1127,7 +1137,39 @@ function Window:RegisterComponent(comp, options, sectionName, compType)
     comp._compType = compType
     self._componentsByFlag[flag] = comp
     table.insert(self._registeredComponents, comp)
-    if comp.GetValue then
+
+    local targetVal = nil
+    if self._loadedConfigData then
+        if self._loadedConfigData[flag] ~= nil then
+            targetVal = self._loadedConfigData[flag]
+        else
+            for k, v in pairs(self._loadedConfigData) do
+                if k:lower() == flag:lower() then
+                    targetVal = v
+                    break
+                end
+            end
+        end
+    end
+
+    if targetVal ~= nil and comp.SetValue then
+        local finalVal = targetVal
+        if type(targetVal) == "table" and targetVal.__type == "Color3" then
+            finalVal = Color3.new(targetVal.r or 1, targetVal.g or 1, targetVal.b or 1)
+        elseif type(targetVal) == "table" and targetVal.__type == "EnumItem" then
+            if targetVal.enum == "KeyCode" and Enum.KeyCode[targetVal.name] then
+                finalVal = Enum.KeyCode[targetVal.name]
+            end
+        elseif comp._compType == "Keybind" and type(targetVal) == "string" then
+            finalVal = Enum.KeyCode[targetVal] or targetVal
+        elseif comp._compType == "ColorPicker" and type(targetVal) == "table" and targetVal.r then
+            finalVal = Color3.new(targetVal.r, targetVal.g, targetVal.b)
+        end
+        pcall(function()
+            comp:SetValue(finalVal, true)
+        end)
+        self._flags[flag] = finalVal
+    elseif comp.GetValue then
         pcall(function()
             self._flags[flag] = comp:GetValue()
         end)
@@ -1169,11 +1211,12 @@ function Window:SaveConfig(profileName)
     if typeof(writefile) == "function" then
         pcall(function()
             if typeof(makefolder) == "function" then
-                if typeof(isfolder) == "function" and not isfolder("Liyhub") then
-                    makefolder("Liyhub")
-                end
-                if typeof(isfolder) == "function" and not isfolder(folder) then
-                    makefolder(folder)
+                local parts = {}
+                for part in folder:gmatch("[^/\\]+") do table.insert(parts, part) end
+                local cur = ""
+                for _, p in ipairs(parts) do
+                    cur = (cur == "") and p or (cur .. "/" .. p)
+                    if typeof(isfolder) == "function" and not isfolder(cur) then makefolder(cur) end
                 end
             end
             writefile(folder .. "/" .. profileName .. ".json", json)
@@ -1182,6 +1225,7 @@ function Window:SaveConfig(profileName)
 
     self._inMemoryConfigs = self._inMemoryConfigs or {}
     self._inMemoryConfigs[profileName] = json
+    self._loadedConfigData = serialized
 
     local count = 0
     for _ in pairs(serialized) do count = count + 1 end
@@ -1206,6 +1250,11 @@ function Window:LoadConfig(profileName)
         if isfile(path) then
             pcall(function()
                 rawJson = readfile(path)
+            end)
+        end
+        if not rawJson and isfile("Liyhub/Configs/" .. profileName .. ".json") then
+            pcall(function()
+                rawJson = readfile("Liyhub/Configs/" .. profileName .. ".json")
             end)
         end
     end
@@ -1237,12 +1286,26 @@ function Window:LoadConfig(profileName)
         return false, 0
     end
 
+    self._loadedConfigData = data
+
     local loadedCount = 0
     for flag, savedVal in pairs(data) do
         local comp = self._componentsByFlag[flag]
         if not comp then
             for regFlag, regComp in pairs(self._componentsByFlag) do
-                if regFlag:match("/([^/]+)$") == flag or regFlag == flag:match("/([^/]+)$") then
+                if regFlag:lower() == flag:lower() then
+                    comp = regComp
+                    break
+                end
+            end
+        end
+        if not comp then
+            for regFlag, regComp in pairs(self._componentsByFlag) do
+                local slashIdx1 = regFlag:find("/", 1, true)
+                local base1 = slashIdx1 and regFlag:sub(slashIdx1 + 1) or regFlag
+                local slashIdx2 = flag:find("/", 1, true)
+                local base2 = slashIdx2 and flag:sub(slashIdx2 + 1) or flag
+                if base1 == flag or base2 == regFlag or base1 == base2 or base1:lower() == base2:lower() then
                     comp = regComp
                     break
                 end
@@ -1298,6 +1361,11 @@ function Window:DeleteConfig(profileName)
         pcall(function()
             delfile(folder .. "/" .. profileName .. ".json")
         end)
+        pcall(function()
+            if isfile and isfile("Liyhub/Configs/" .. profileName .. ".json") then
+                delfile("Liyhub/Configs/" .. profileName .. ".json")
+            end
+        end)
     end
 
     if self._inMemoryConfigs then
@@ -1316,19 +1384,21 @@ end
 function Window:GetConfigList()
     local list = { "Default" }
     local folder = self._configFolder or "Liyhub/Configs"
-    if typeof(isfolder) == "function" and typeof(listfiles) == "function" then
-        pcall(function()
-            if typeof(makefolder) == "function" then
-                if not isfolder("Liyhub") then makefolder("Liyhub") end
-                if not isfolder(folder) then makefolder(folder) end
-            end
-            for _, path in ipairs(listfiles(folder)) do
-                local name = path:match("([^/\\]+)%.json$")
-                if name and name ~= "_autoload" and name ~= "autoload" and not table.find(list, name) then
-                    table.insert(list, name)
+    local function scan(dir)
+        if typeof(isfolder) == "function" and isfolder(dir) and typeof(listfiles) == "function" then
+            pcall(function()
+                for _, path in ipairs(listfiles(dir)) do
+                    local name = path:match("([^/\\]+)%.json$")
+                    if name and name ~= "_autoload" and name ~= "autoload" and not table.find(list, name) then
+                        table.insert(list, name)
+                    end
                 end
-            end
-        end)
+            end)
+        end
+    end
+    scan(folder)
+    if folder ~= "Liyhub/Configs" then
+        scan("Liyhub/Configs")
     end
     if self._inMemoryConfigs then
         for name in pairs(self._inMemoryConfigs) do
@@ -1355,8 +1425,13 @@ function Window:SetAutoLoadConfig(enabled, profileName)
     if typeof(writefile) == "function" then
         pcall(function()
             if typeof(makefolder) == "function" then
-                if typeof(isfolder) == "function" and not isfolder("Liyhub") then makefolder("Liyhub") end
-                if typeof(isfolder) == "function" and not isfolder(folder) then makefolder(folder) end
+                local parts = {}
+                for part in folder:gmatch("[^/\\]+") do table.insert(parts, part) end
+                local cur = ""
+                for _, p in ipairs(parts) do
+                    cur = (cur == "") and p or (cur .. "/" .. p)
+                    if typeof(isfolder) == "function" and not isfolder(cur) then makefolder(cur) end
+                end
             end
             writefile(folder .. "/_autoload.json", payload)
         end)
@@ -1371,6 +1446,9 @@ function Window:GetAutoLoadConfig()
         local path = folder .. "/_autoload.json"
         if isfile(path) then
             pcall(function() raw = readfile(path) end)
+        end
+        if not raw and isfile("Liyhub/Configs/_autoload.json") then
+            pcall(function() raw = readfile("Liyhub/Configs/_autoload.json") end)
         end
     end
     if not raw then raw = self._autoloadData end
@@ -2004,12 +2082,13 @@ function Window:_initUniversalTabs(options)
     self._settingsTab = settingsTab
 
     local cfgSec = settingsTab:CreateSection("Configurations")
-    local currentProfileName = "Default"
+    local autoEnabled, autoProf = self:GetAutoLoadConfig()
+    local currentProfileName = autoProf or "Default"
 
-    cfgSec:CreateInput({
+    local profileNameInput = cfgSec:CreateInput({
         Name = "Profile Name",
         Placeholder = "Enter config name...",
-        Default = "Default",
+        Default = currentProfileName,
         Callback = function(text)
             if type(text) == "string" and #text > 0 then
                 currentProfileName = text
@@ -2017,13 +2096,21 @@ function Window:_initUniversalTabs(options)
         end
     })
 
-    local savedConfigDropdown = cfgSec:CreateDropdown({
+    local savedConfigDropdown
+    savedConfigDropdown = cfgSec:CreateDropdown({
         Name = "Select Saved Config",
         Options = self:GetConfigList(),
-        Default = "Default",
+        Default = currentProfileName,
         Callback = function(val)
             if type(val) == "string" and #val > 0 then
                 currentProfileName = val
+                if profileNameInput and profileNameInput.SetValue then
+                    profileNameInput:SetValue(val, false)
+                end
+                local isAuto = self:GetAutoLoadConfig()
+                if isAuto then
+                    self:SetAutoLoadConfig(true, val)
+                end
             end
         end
     })
@@ -2036,19 +2123,26 @@ function Window:_initUniversalTabs(options)
                     local pName = currentProfileName or "Default"
                     self:SaveConfig(pName)
                     savedConfigDropdown:SetOptions(self:GetConfigList())
+                    savedConfigDropdown:SetValue(pName, false)
                 end
             },
             {
                 Name = "Load Config",
                 Callback = function()
-                    local pName = savedConfigDropdown:GetValue() or currentProfileName or "Default"
+                    local pName = savedConfigDropdown:GetValue()
+                    if not pName or pName == "" then
+                        pName = currentProfileName or "Default"
+                    end
                     self:LoadConfig(pName)
                 end
             },
             {
                 Name = "Delete",
                 Callback = function()
-                    local pName = savedConfigDropdown:GetValue() or currentProfileName or "Default"
+                    local pName = savedConfigDropdown:GetValue()
+                    if not pName or pName == "" then
+                        pName = currentProfileName or "Default"
+                    end
                     self:DeleteConfig(pName)
                     savedConfigDropdown:SetOptions(self:GetConfigList())
                 end
@@ -2056,13 +2150,15 @@ function Window:_initUniversalTabs(options)
         }
     })
 
-    local autoEnabled, autoProf = self:GetAutoLoadConfig()
     cfgSec:CreateToggle({
         Name = "Auto Load Config",
         Desc = "Automatically restore the selected config on script startup.",
         Default = autoEnabled,
         Callback = function(state)
-            local pName = savedConfigDropdown:GetValue() or currentProfileName or "Default"
+            local pName = savedConfigDropdown:GetValue()
+            if not pName or pName == "" then
+                pName = currentProfileName or "Default"
+            end
             self:SetAutoLoadConfig(state, pName)
             self:Notify({
                 Title = "Auto Load",
@@ -2072,12 +2168,51 @@ function Window:_initUniversalTabs(options)
         end
     })
 
-    task.defer(function()
-        task.wait(0.6)
+    task.spawn(function()
         local isAuto, prof = self:GetAutoLoadConfig()
-        if isAuto and prof then
-            self:LoadConfig(prof)
+        if not isAuto or not prof then return end
+
+        local raw = nil
+        local folder = self._configFolder or "Liyhub/Configs"
+        if typeof(readfile) == "function" and typeof(isfile) == "function" then
+            local path = folder .. "/" .. prof .. ".json"
+            if isfile(path) then
+                pcall(function() raw = readfile(path) end)
+            end
+            if not raw and isfile("Liyhub/Configs/" .. prof .. ".json") then
+                pcall(function() raw = readfile("Liyhub/Configs/" .. prof .. ".json") end)
+            end
         end
+        if not raw and self._inMemoryConfigs and self._inMemoryConfigs[prof] then
+            raw = self._inMemoryConfigs[prof]
+        end
+        if raw and raw ~= "" then
+            local HttpService = game:GetService("HttpService")
+            pcall(function()
+                self._loadedConfigData = HttpService:JSONDecode(raw)
+            end)
+        end
+
+        local lastCount = #self._registeredComponents
+        local stableTime = 0
+        local maxWait = 5.0
+        local start = os.clock()
+
+        while (os.clock() - start) < maxWait do
+            task.wait(0.2)
+            local curCount = #self._registeredComponents
+            if curCount > 0 and curCount == lastCount then
+                stableTime = stableTime + 0.2
+                if stableTime >= 0.4 then
+                    break
+                end
+            else
+                lastCount = curCount
+                stableTime = 0
+            end
+        end
+
+        self:LoadConfig(prof)
     end)
 
     local devSec = settingsTab:CreateSection("Device Layout Presets")
