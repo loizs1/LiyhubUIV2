@@ -6382,14 +6382,15 @@ function Window:ToggleSidebar()
 self:SetSidebarCollapsed(not self._sidebarCollapsed)
 end
 function Window:SetTwoColumnsMode(enabled)
+if self._forceTwoColumns == enabled then return end
 self._forceTwoColumns = enabled
 for _, tab in ipairs(self._allTabs or {}) do
 if tab._layoutEngine and tab._layoutEngine.SetTwoColumns then
 tab._layoutEngine:SetTwoColumns(enabled)
 end
 end
-if self._layoutModeDropdown then
-self._layoutModeDropdown:SetValue(enabled and "2 Columns (Split View)" or "1 Column (Single Flow)")
+if self._layoutModeDropdown and self._layoutModeDropdown.SetValue then
+self._layoutModeDropdown:SetValue(enabled and "2 Columns (Split View)" or "1 Column (Single Flow)", false)
 end
 end
 function Window:SetDevice(deviceType)
@@ -6414,11 +6415,11 @@ local dev = string.lower(preset.Name)
 local isTwoCols = (dev == "pc" or dev == "tablet")
 self:SetTwoColumnsMode(isTwoCols)
 if self._layoutModeDropdown and self._layoutModeDropdown.SetValue then
-self._layoutModeDropdown:SetValue(isTwoCols and "2 Columns (Split View)" or "1 Column (Single Flow)")
+self._layoutModeDropdown:SetValue(isTwoCols and "2 Columns (Split View)" or "1 Column (Single Flow)", false)
 end
 if self._scaleSlider and self._scaleSlider.SetValue then
 local targetVal = math.floor((preset.Scale * 100) + 0.5)
-self._scaleSlider:SetValue(targetVal)
+self._scaleSlider:SetValue(targetVal, false)
 end
 if self._mobilePin and self._mobilePin.SetScale then
 self._mobilePin:SetScale(preset.Scale)
@@ -6438,7 +6439,7 @@ self._uiScale.Scale = num
 if not skipSlider and self._scaleSlider and self._scaleSlider.SetValue then
 local targetVal = math.floor((num * 100) + 0.5)
 if self._scaleSlider:GetValue() ~= targetVal then
-self._scaleSlider:SetValue(targetVal)
+self._scaleSlider:SetValue(targetVal, false)
 end
 end
 end
@@ -6935,12 +6936,14 @@ Options = { "2 Columns (Split View)", "1 Column (Single Flow)" },
 Default = (self._currentDevice == "Android") and "1 Column (Single Flow)" or "2 Columns (Split View)",
 Callback = function(choice)
 local isTwo = string.find(choice, "2") ~= nil
+if self._forceTwoColumns ~= isTwo then
 self:SetTwoColumnsMode(isTwo)
 self:Notify({
 Title = "Layout Mode",
 Content = isTwo and "Layout structure switched to 2 Columns (Split View)" or "Layout structure switched to 1 Column (Single Flow)",
 Duration = 2,
 })
+end
 end
 })
 self._layoutModeDropdown = layoutModeDropdown
