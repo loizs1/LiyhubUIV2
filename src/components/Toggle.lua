@@ -155,7 +155,7 @@ function Toggle.new(parent, options, theme, cleanup)
     return self
 end
 
-function Toggle:SetValue(state)
+function Toggle:SetValue(state, fireCallback)
     self._state = state == true
     local animTime = self._theme.AnimationFast or 0.15
     local targetSwitchColor = self._state and self._theme.ToggleActive or self._theme.ToggleInactive
@@ -169,7 +169,9 @@ function Toggle:SetValue(state)
         BackgroundColor3 = targetKnobColor,
         Position = targetKnobPos,
     }):Play()
-    task.spawn(self._callback, self._state)
+    if fireCallback ~= false and self._callback then
+        task.spawn(self._callback, self._state)
+    end
 end
 
 function Toggle:GetValue()

@@ -3,6 +3,7 @@ local TweenService = game:GetService("TweenService")
 local Modal = {}
 
 function Modal.ShowConfirmation(parentScreenGui, options, theme, cleanup)
+    if not parentScreenGui or typeof(parentScreenGui) ~= "Instance" then return end
     options = options or {}
     local title = options.Title or "Confirmation"
     local message = options.Message or options.Text or "Are you sure you want to proceed?"
@@ -244,6 +245,7 @@ function Modal.ShowConfirmation(parentScreenGui, options, theme, cleanup)
 end
 
 function Modal.Notify(parentScreenGui, options, theme, cleanup)
+    if not parentScreenGui or typeof(parentScreenGui) ~= "Instance" then return end
     options = options or {}
     local title = options.Title or "Notification"
     local message = options.Content or options.Message or ""

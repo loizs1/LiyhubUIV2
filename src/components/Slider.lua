@@ -211,7 +211,7 @@ function Slider.new(parent, options, theme, cleanup)
     return self
 end
 
-function Slider:SetValue(val)
+function Slider:SetValue(val, fireCallback)
     val = math.clamp(val, self._min, self._max)
     self._value = val
     local rel = (val - self._min) / (self._max - self._min)
@@ -219,7 +219,9 @@ function Slider:SetValue(val)
     self._valueLabel.Text = formatValue(val, self._step, self._suffix, self._decimals)
     local isLight = self._theme and (self._theme.IsLight == true or self._theme.Name == "Pure White")
     self._valueLabel.TextColor3 = isLight and ((rel > 0.72) and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24)) or ((rel > 0.72) and Color3.fromRGB(16, 17, 24) or Color3.fromRGB(240, 245, 255))
-    task.spawn(self._callback, val)
+    if fireCallback ~= false and self._callback then
+        task.spawn(self._callback, val)
+    end
 end
 
 function Slider:GetValue()

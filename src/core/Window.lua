@@ -135,26 +135,6 @@ function Window.new(options, dependencies)
     end
     screenGui.Parent = resolveParentGui(options.Parent)
 
-    local function randomizeGuiTree(root)
-        if typeof(root) ~= "Instance" then return root end
-        pcall(function()
-            root.Name = randomGuiName()
-            for _, desc in ipairs(root:GetDescendants()) do
-                if desc:IsA("GuiObject") or desc:IsA("ScreenGui") then
-                    desc.Name = randomGuiName()
-                end
-            end
-        end)
-        root.DescendantAdded:Connect(function(desc)
-            task.defer(function()
-                if desc and desc.Parent and (desc:IsA("GuiObject") or desc:IsA("ScreenGui")) then
-                    pcall(function() desc.Name = randomGuiName() end)
-                end
-            end)
-        end)
-        return root
-    end
-    
     local mainFrame = Instance.new("Frame")
     mainFrame.Name = "MainFrame"
     mainFrame.Size = defaultSize
@@ -851,8 +831,8 @@ function Window.new(options, dependencies)
             end
             return "Liyhub/Configs/" .. cleanGame
         end)(),
-        _autoLoadConfig = false,
-        _autoLoadProfile = "Default",
+        _autoLoadConfig = (options.AutoConfig == true or options.AutoLoadConfig == true),
+        _autoLoadProfile = options.DefaultConfig or options.ConfigProfile or "Default",
         _inMemoryConfigs = {},
     }, Window)
 
@@ -1121,7 +1101,7 @@ function Window.new(options, dependencies)
     end
 
     self:_initUniversalTabs(options)
-    randomizeGuiTree(screenGui)
+    self:_initAutoLoad(options)
     
     return self
 end
@@ -1239,7 +1219,7 @@ function Window:SaveConfig(profileName)
     return true, count
 end
 
-function Window:LoadConfig(profileName)
+function Window:LoadConfig(profileName, silent)
     profileName = profileName or "Default"
     local folder = self._configFolder or "Liyhub/Configs"
     local HttpService = game:GetService("HttpService")
@@ -1264,11 +1244,13 @@ function Window:LoadConfig(profileName)
     end
 
     if not rawJson or rawJson == "" or rawJson == "{}" then
-        self:Notify({
-            Title = "Config Error",
-            Content = string.format("Profile '%s' not found or empty.", profileName),
-            Duration = 2.5
-        })
+        if not silent then
+            self:Notify({
+                Title = "Config Error",
+                Content = string.format("Profile '%s' not found or empty.", profileName),
+                Duration = 2.5
+            })
+        end
         return false, 0
     end
 
@@ -1278,11 +1260,13 @@ function Window:LoadConfig(profileName)
     end)
 
     if type(data) ~= "table" then
-        self:Notify({
-            Title = "Config Error",
-            Content = "Invalid configuration data.",
-            Duration = 2.5
-        })
+        if not silent then
+            self:Notify({
+                Title = "Config Error",
+                Content = "Invalid configuration data.",
+                Duration = 2.5
+            })
+        end
         return false, 0
     end
 
@@ -1459,7 +1443,59 @@ function Window:GetAutoLoadConfig()
             return data.enabled == true, data.profile or "Default"
         end
     end
+    if self._autoLoadConfig then
+        return true, self._autoLoadProfile or "Default"
+    end
     return false, "Default"
+end
+
+function Window:_initAutoLoad(options)
+    task.spawn(function()
+        local isAuto, prof = self:GetAutoLoadConfig()
+        if not isAuto or not prof then return end
+
+        local raw = nil
+        local folder = self._configFolder or "Liyhub/Configs"
+        if typeof(readfile) == "function" and typeof(isfile) == "function" then
+            local path = folder .. "/" .. prof .. ".json"
+            if isfile(path) then
+                pcall(function() raw = readfile(path) end)
+            end
+            if not raw and isfile("Liyhub/Configs/" .. prof .. ".json") then
+                pcall(function() raw = readfile("Liyhub/Configs/" .. prof .. ".json") end)
+            end
+        end
+        if not raw and self._inMemoryConfigs and self._inMemoryConfigs[prof] then
+            raw = self._inMemoryConfigs[prof]
+        end
+        if raw and raw ~= "" then
+            local HttpService = game:GetService("HttpService")
+            pcall(function()
+                self._loadedConfigData = HttpService:JSONDecode(raw)
+            end)
+        end
+
+        local lastCount = #self._registeredComponents
+        local stableTime = 0
+        local maxWait = 5.0
+        local start = os.clock()
+
+        while (os.clock() - start) < maxWait do
+            task.wait(0.2)
+            local curCount = #self._registeredComponents
+            if curCount > 0 and curCount == lastCount then
+                stableTime = stableTime + 0.2
+                if stableTime >= 0.4 then
+                    break
+                end
+            else
+                lastCount = curCount
+                stableTime = 0
+            end
+        end
+
+        self:LoadConfig(prof, true)
+    end)
 end
 
 function Window:Minimize()
@@ -2167,53 +2203,6 @@ function Window:_initUniversalTabs(options)
             })
         end
     })
-
-    task.spawn(function()
-        local isAuto, prof = self:GetAutoLoadConfig()
-        if not isAuto or not prof then return end
-
-        local raw = nil
-        local folder = self._configFolder or "Liyhub/Configs"
-        if typeof(readfile) == "function" and typeof(isfile) == "function" then
-            local path = folder .. "/" .. prof .. ".json"
-            if isfile(path) then
-                pcall(function() raw = readfile(path) end)
-            end
-            if not raw and isfile("Liyhub/Configs/" .. prof .. ".json") then
-                pcall(function() raw = readfile("Liyhub/Configs/" .. prof .. ".json") end)
-            end
-        end
-        if not raw and self._inMemoryConfigs and self._inMemoryConfigs[prof] then
-            raw = self._inMemoryConfigs[prof]
-        end
-        if raw and raw ~= "" then
-            local HttpService = game:GetService("HttpService")
-            pcall(function()
-                self._loadedConfigData = HttpService:JSONDecode(raw)
-            end)
-        end
-
-        local lastCount = #self._registeredComponents
-        local stableTime = 0
-        local maxWait = 5.0
-        local start = os.clock()
-
-        while (os.clock() - start) < maxWait do
-            task.wait(0.2)
-            local curCount = #self._registeredComponents
-            if curCount > 0 and curCount == lastCount then
-                stableTime = stableTime + 0.2
-                if stableTime >= 0.4 then
-                    break
-                end
-            else
-                lastCount = curCount
-                stableTime = 0
-            end
-        end
-
-        self:LoadConfig(prof)
-    end)
 
     local devSec = settingsTab:CreateSection("Device Layout Presets")
     local layoutModeDropdown = devSec:CreateDropdown({
