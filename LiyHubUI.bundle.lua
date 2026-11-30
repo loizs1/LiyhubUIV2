@@ -4922,6 +4922,18 @@ local self
 options = options or {}
 local deps = dependencies or {}
 local theme = deps.Theme
+local ThemeManager = deps.ThemeManager
+if type(theme) == "string" and ThemeManager and ThemeManager.Themes then
+local lower = string.lower(theme)
+if lower == "light" or lower == "pure white" or (string.find(lower, "white") and not string.find(lower, "black")) then
+theme = ThemeManager.Themes["Pure White"]
+else
+theme = ThemeManager.Themes[theme] or ThemeManager.Themes["Pure Black & White"]
+end
+end
+if type(theme) ~= "table" and ThemeManager and ThemeManager.GetTheme then
+theme = ThemeManager:GetTheme()
+end
 local cleanup = deps.Cleanup
 local Layout = deps.Layout
 local Modal = deps.Modal
@@ -8642,7 +8654,18 @@ options = self
 end
 options = options or {}
 local cleanup = Cleanup and Cleanup.new()
-local theme = options.Theme or (ThemeManager and ThemeManager:GetTheme())
+local theme = options.Theme
+if type(theme) == "string" and ThemeManager and ThemeManager.Themes then
+local lower = string.lower(theme)
+if lower == "light" or lower == "pure white" or (string.find(lower, "white") and not string.find(lower, "black")) then
+theme = ThemeManager.Themes["Pure White"]
+else
+theme = ThemeManager.Themes[theme] or ThemeManager.Themes["Pure Black & White"]
+end
+end
+if type(theme) ~= "table" and ThemeManager and ThemeManager.GetTheme then
+theme = ThemeManager:GetTheme()
+end
 local deps = {
 Theme = theme,
 ThemeManager = ThemeManager,
