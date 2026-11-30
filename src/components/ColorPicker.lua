@@ -331,10 +331,10 @@ end
 
 function ColorPicker:Destroy()
     for _, c in ipairs(self._conns) do
-        if c and c.Connected then c:Disconnect() end
+        pcall(function() c:Disconnect() end)
     end
     for _, c in ipairs(self._sliderConns) do
-        if c and c.Connected then c:Disconnect() end
+        pcall(function() c:Disconnect() end)
     end
     self._conns = {}
     self._sliderConns = {}

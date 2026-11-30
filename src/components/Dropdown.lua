@@ -613,8 +613,12 @@ function Dropdown:GetValue()
     return self._selected
 end
 
-function Dropdown:SetOptions(newOptions)
+function Dropdown:SetOptions(newOptions, newDefault)
     self._options = newOptions or {}
+    if newDefault ~= nil then
+        self:SetValue(newDefault, false)
+        return
+    end
     if not self._isMulti then
         local found = false
         for _, v in ipairs(self._options) do
@@ -719,5 +723,10 @@ function Dropdown:Destroy()
         self._container = nil
     end
 end
+
+Dropdown.Refresh = Dropdown.SetOptions
+Dropdown.SetValues = Dropdown.SetOptions
+Dropdown.Set = Dropdown.SetValue
+Dropdown.Get = Dropdown.GetValue
 
 return Dropdown

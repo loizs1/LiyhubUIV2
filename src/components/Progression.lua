@@ -433,4 +433,33 @@ function Progression:CreateInput(options)
     return nil
 end
 
+function Progression:Destroy()
+    if self._prevConn then
+        pcall(function() self._prevConn:Disconnect() end)
+        self._prevConn = nil
+    end
+    if self._nextConn then
+        pcall(function() self._nextConn:Disconnect() end)
+        self._nextConn = nil
+    end
+    if self._nestedComponents then
+        for _, comp in ipairs(self._nestedComponents) do
+            if comp and comp.Destroy then
+                pcall(function() comp:Destroy() end)
+            end
+        end
+        self._nestedComponents = {}
+    end
+    if self._container then
+        self._container:Destroy()
+        self._container = nil
+    end
+end
+
+Progression.AddToggle = Progression.CreateToggle
+Progression.AddDropdown = Progression.CreateDropdown
+Progression.AddSlider = Progression.CreateSlider
+Progression.AddButton = Progression.CreateButton
+Progression.AddInput = Progression.CreateInput
+
 return Progression

@@ -290,7 +290,7 @@ end
 function Button:Destroy()
     if self._conns then
         for _, c in ipairs(self._conns) do
-            if c and c.Connected then c:Disconnect() end
+            pcall(function() c:Disconnect() end)
         end
         self._conns = {}
     end

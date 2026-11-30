@@ -197,8 +197,8 @@ function Toggle:SetTheme(newTheme)
 end
 
 function Toggle:Destroy()
-    if self._clickConn and self._clickConn.Connected then
-        self._clickConn:Disconnect()
+    if self._clickConn then
+        pcall(function() self._clickConn:Disconnect() end)
         self._clickConn = nil
     end
     if self._container then
@@ -206,5 +206,8 @@ function Toggle:Destroy()
         self._container = nil
     end
 end
+
+Toggle.Set = Toggle.SetValue
+Toggle.Get = Toggle.GetValue
 
 return Toggle

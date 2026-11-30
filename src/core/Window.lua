@@ -33,6 +33,31 @@ function Window.new(options, dependencies)
     if type(theme) ~= "table" and ThemeManager and ThemeManager.GetTheme then
         theme = ThemeManager:GetTheme()
     end
+    if type(theme) ~= "table" and ThemeManager and ThemeManager.Themes then
+        theme = ThemeManager.Themes["Pure Black & White"]
+    end
+    if type(theme) ~= "table" then
+        theme = {}
+    end
+    theme.Background = theme.Background or Color3.fromRGB(15, 15, 18)
+    theme.Header = theme.Header or Color3.fromRGB(18, 18, 22)
+    theme.Sidebar = theme.Sidebar or Color3.fromRGB(14, 14, 17)
+    theme.SidebarItem = theme.SidebarItem or Color3.fromRGB(22, 22, 27)
+    theme.SidebarItemActive = theme.SidebarItemActive or Color3.fromRGB(28, 28, 34)
+    theme.Card = theme.Card or Color3.fromRGB(18, 18, 22)
+    theme.Element = theme.Element or Color3.fromRGB(22, 22, 27)
+    theme.Border = theme.Border or Color3.fromRGB(36, 40, 56)
+    theme.TextPrimary = theme.TextPrimary or Color3.fromRGB(245, 245, 250)
+    theme.TextSecondary = theme.TextSecondary or Color3.fromRGB(150, 155, 170)
+    theme.TextMuted = theme.TextMuted or Color3.fromRGB(90, 95, 110)
+    theme.SliderTrack = theme.SliderTrack or Color3.fromRGB(20, 22, 30)
+    theme.SliderFill = theme.SliderFill or Color3.fromRGB(255, 255, 255)
+    theme.ToggleActive = theme.ToggleActive or Color3.fromRGB(255, 255, 255)
+    theme.ToggleInactive = theme.ToggleInactive or Color3.fromRGB(22, 22, 27)
+    theme.ToggleKnob = theme.ToggleKnob or Color3.fromRGB(18, 18, 22)
+    theme.ToggleKnobInactive = theme.ToggleKnobInactive or Color3.fromRGB(150, 155, 170)
+    theme.Scrollbar = theme.Scrollbar or Color3.fromRGB(40, 44, 56)
+    theme.ElementActive = theme.ElementActive or Color3.fromRGB(35, 38, 48)
     local cleanup = deps.Cleanup
     local Layout = deps.Layout
     local Modal = deps.Modal
@@ -4015,9 +4040,16 @@ function Section:CreateLabel(optionsOrText)
     return self:_registerItem(lbl)
 end
 
+function Section:CreateSubSection(title)
+    self:CreateDivider()
+    return self:CreateLabel({ Name = tostring(title or "") })
+end
+
 TabGroup.AddTab = TabGroup.CreateTab
 Tab.AddSection = Tab.CreateSection
 Tab.AddBanner = Tab.CreateBanner
+Tab.Activate = Tab._activate
+Tab.Select = Tab._activate
 
 Section.AddButton = Section.CreateButton
 Section.AddButtonGroup = Section.CreateButtonGroup
@@ -4038,6 +4070,10 @@ Section.AddProgression = Section.CreateProgression
 Section.AddColorPicker = Section.CreateColorPicker
 Section.AddRow = Section.CreateRow
 Section.AddLabel = Section.CreateLabel
+Section.AddSubSection = Section.CreateSubSection
+Section.CreateSubSection = Section.CreateSubSection
+Section.AddSeparator = Section.CreateDivider
+Section.CreateSeparator = Section.CreateDivider
 Section.AddTextbox = Section.CreateInput
 Section.CreateTextbox = Section.CreateInput
 Section.CreateSliders = Section.CreateSliderGroup
@@ -4048,5 +4084,20 @@ Section.AddSliders = Section.CreateSliderGroup
 Section.AddInputs = Section.CreateInputGroup
 Section.AddToggles = Section.CreateToggleGroup
 Section.AddButtons = Section.CreateButtonGroup
+
+Window.AddTabGroup = Window.CreateTabGroup
+Window.CreateNotification = function(self)
+    local win = self
+    return {
+        new = function(opt)
+            return win:Notify(opt)
+        end,
+        Notify = function(opt)
+            return win:Notify(opt)
+        end,
+    }
+end
+Window.Notification = Window.CreateNotification
+Window.CreateNotifier = Window.CreateNotification
 
 return Window

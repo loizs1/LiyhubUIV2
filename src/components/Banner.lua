@@ -340,17 +340,17 @@ function Banner:SetTheme(newTheme, isDark)
 end
 
 function Banner:Destroy()
-    if self._toggleConn and self._toggleConn.Connected then
-        self._toggleConn:Disconnect()
+    if self._toggleConn then
+        pcall(function() self._toggleConn:Disconnect() end)
         self._toggleConn = nil
     end
-    if self._absConn and self._absConn.Connected then
-        self._absConn:Disconnect()
+    if self._absConn then
+        pcall(function() self._absConn:Disconnect() end)
         self._absConn = nil
     end
     if self._btnConns then
         for _, c in ipairs(self._btnConns) do
-            if c and c.Connected then c:Disconnect() end
+            pcall(function() c:Disconnect() end)
         end
         self._btnConns = {}
     end

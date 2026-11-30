@@ -283,4 +283,7 @@ function Slider:Destroy()
     end
 end
 
+Slider.Set = Slider.SetValue
+Slider.Get = Slider.GetValue
+
 return Slider

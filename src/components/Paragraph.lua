@@ -100,4 +100,7 @@ function Paragraph:Destroy()
     end
 end
 
+Paragraph.Set = Paragraph.SetContent
+Paragraph.SetText = Paragraph.SetContent
+
 return Paragraph

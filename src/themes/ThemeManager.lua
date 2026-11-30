@@ -24,6 +24,8 @@ local ThemeManager = {
         ["Pure Black & White"] = PureBlackWhite,
         ["Default"] = PureBlackWhite,
         ["Dark"] = PureBlackWhite,
+        ["Pure Black"] = PureBlackWhite,
+        ["Black"] = PureBlackWhite,
         ["Pure White"] = PureWhite,
         ["Light"] = PureWhite,
         ["White"] = PureWhite,
@@ -32,7 +34,7 @@ local ThemeManager = {
 }
 
 function ThemeManager:GetTheme()
-    return self.CurrentTheme
+    return self.CurrentTheme or self.Themes["Pure Black & White"]
 end
 
 function ThemeManager:RegisterTheme(name, themeTable)
@@ -45,15 +47,22 @@ function ThemeManager:SetTheme(nameOrTable)
     local target = nil
     if type(nameOrTable) == "string" then
         target = self.Themes[nameOrTable]
-        assert(target, "Theme '" .. tostring(nameOrTable) .. "' is not registered")
+        if not target then
+            local lower = string.lower(nameOrTable)
+            if string.find(lower, "light") or string.find(lower, "white") then
+                target = self.Themes["Pure White"]
+            else
+                target = self.Themes["Pure Black & White"]
+            end
+        end
     elseif type(nameOrTable) == "table" then
         target = nameOrTable
     else
-        error("Invalid theme argument: expected string or table")
+        target = self.Themes["Pure Black & White"]
     end
-    self.CurrentTheme = target
+    self.CurrentTheme = target or self.Themes["Pure Black & White"]
     for callback, _ in pairs(self._subscribers) do
-        task.spawn(callback, target)
+        task.spawn(callback, self.CurrentTheme)
     end
 end
 

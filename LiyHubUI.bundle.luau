@@ -159,6 +159,8 @@ Themes = {
 ["Pure Black & White"] = PureBlackWhite,
 ["Default"] = PureBlackWhite,
 ["Dark"] = PureBlackWhite,
+["Pure Black"] = PureBlackWhite,
+["Black"] = PureBlackWhite,
 ["Pure White"] = PureWhite,
 ["Light"] = PureWhite,
 ["White"] = PureWhite,
@@ -166,7 +168,7 @@ Themes = {
 _subscribers = {},
 }
 function ThemeManager:GetTheme()
-return self.CurrentTheme
+return self.CurrentTheme or self.Themes["Pure Black & White"]
 end
 function ThemeManager:RegisterTheme(name, themeTable)
 assert(type(name) == "string", "Theme name must be a string")
@@ -177,15 +179,22 @@ function ThemeManager:SetTheme(nameOrTable)
 local target = nil
 if type(nameOrTable) == "string" then
 target = self.Themes[nameOrTable]
-assert(target, "Theme '" .. tostring(nameOrTable) .. "' is not registered")
+if not target then
+local lower = string.lower(nameOrTable)
+if string.find(lower, "light") or string.find(lower, "white") then
+target = self.Themes["Pure White"]
+else
+target = self.Themes["Pure Black & White"]
+end
+end
 elseif type(nameOrTable) == "table" then
 target = nameOrTable
 else
-error("Invalid theme argument: expected string or table")
+target = self.Themes["Pure Black & White"]
 end
-self.CurrentTheme = target
+self.CurrentTheme = target or self.Themes["Pure Black & White"]
 for callback, _ in pairs(self._subscribers) do
-task.spawn(callback, target)
+task.spawn(callback, self.CurrentTheme)
 end
 end
 function ThemeManager:Subscribe(callback)
@@ -1573,7 +1582,7 @@ end
 function Button:Destroy()
 if self._conns then
 for _, c in ipairs(self._conns) do
-if c and c.Connected then c:Disconnect() end
+pcall(function() c:Disconnect() end)
 end
 self._conns = {}
 end
@@ -1830,8 +1839,8 @@ self._updateVisual(false)
 end
 end
 function Toggle:Destroy()
-if self._clickConn and self._clickConn.Connected then
-self._clickConn:Disconnect()
+if self._clickConn then
+pcall(function() self._clickConn:Disconnect() end)
 self._clickConn = nil
 end
 if self._container then
@@ -1839,6 +1848,8 @@ self._container:Destroy()
 self._container = nil
 end
 end
+Toggle.Set = Toggle.SetValue
+Toggle.Get = Toggle.GetValue
 return Toggle
 end
 _modules["src/components/ToggleGroup"] = function()
@@ -2183,6 +2194,8 @@ self._container:Destroy()
 self._container = nil
 end
 end
+Slider.Set = Slider.SetValue
+Slider.Get = Slider.GetValue
 return Slider
 end
 _modules["src/components/SliderGroup"] = function()
@@ -2419,12 +2432,12 @@ self._textBox.PlaceholderColor3 = newTheme.TextMuted
 end
 end
 function Input:Destroy()
-if self._focusInConn and self._focusInConn.Connected then
-self._focusInConn:Disconnect()
+if self._focusInConn then
+pcall(function() self._focusInConn:Disconnect() end)
 self._focusInConn = nil
 end
-if self._focusLostConn and self._focusLostConn.Connected then
-self._focusLostConn:Disconnect()
+if self._focusLostConn then
+pcall(function() self._focusLostConn:Disconnect() end)
 self._focusLostConn = nil
 end
 if self._container then
@@ -2432,6 +2445,10 @@ self._container:Destroy()
 self._container = nil
 end
 end
+Input.Set = Input.SetValue
+Input.Get = Input.GetValue
+Input.SetText = Input.SetValue
+Input.GetText = Input.GetValue
 return Input
 end
 _modules["src/components/InputGroup"] = function()
@@ -3105,8 +3122,12 @@ return out
 end
 return self._selected
 end
-function Dropdown:SetOptions(newOptions)
+function Dropdown:SetOptions(newOptions, newDefault)
 self._options = newOptions or {}
+if newDefault ~= nil then
+self:SetValue(newDefault, false)
+return
+end
 if not self._isMulti then
 local found = false
 for _, v in ipairs(self._options) do
@@ -3209,6 +3230,10 @@ self._container:Destroy()
 self._container = nil
 end
 end
+Dropdown.Refresh = Dropdown.SetOptions
+Dropdown.SetValues = Dropdown.SetOptions
+Dropdown.Set = Dropdown.SetValue
+Dropdown.Get = Dropdown.GetValue
 return Dropdown
 end
 _modules["src/components/DropdownGroup"] = function()
@@ -3712,10 +3737,10 @@ end
 end
 function ColorPicker:Destroy()
 for _, c in ipairs(self._conns) do
-if c and c.Connected then c:Disconnect() end
+pcall(function() c:Disconnect() end)
 end
 for _, c in ipairs(self._sliderConns) do
-if c and c.Connected then c:Disconnect() end
+pcall(function() c:Disconnect() end)
 end
 self._conns = {}
 self._sliderConns = {}
@@ -3814,6 +3839,8 @@ self._container:Destroy()
 self._container = nil
 end
 end
+Paragraph.Set = Paragraph.SetContent
+Paragraph.SetText = Paragraph.SetContent
 return Paragraph
 end
 _modules["src/components/Divider"] = function()
@@ -4153,17 +4180,17 @@ end
 end
 end
 function Banner:Destroy()
-if self._toggleConn and self._toggleConn.Connected then
-self._toggleConn:Disconnect()
+if self._toggleConn then
+pcall(function() self._toggleConn:Disconnect() end)
 self._toggleConn = nil
 end
-if self._absConn and self._absConn.Connected then
-self._absConn:Disconnect()
+if self._absConn then
+pcall(function() self._absConn:Disconnect() end)
 self._absConn = nil
 end
 if self._btnConns then
 for _, c in ipairs(self._btnConns) do
-if c and c.Connected then c:Disconnect() end
+pcall(function() c:Disconnect() end)
 end
 self._btnConns = {}
 end
@@ -4563,6 +4590,33 @@ return inp
 end
 return nil
 end
+function Progression:Destroy()
+if self._prevConn then
+pcall(function() self._prevConn:Disconnect() end)
+self._prevConn = nil
+end
+if self._nextConn then
+pcall(function() self._nextConn:Disconnect() end)
+self._nextConn = nil
+end
+if self._nestedComponents then
+for _, comp in ipairs(self._nestedComponents) do
+if comp and comp.Destroy then
+pcall(function() comp:Destroy() end)
+end
+end
+self._nestedComponents = {}
+end
+if self._container then
+self._container:Destroy()
+self._container = nil
+end
+end
+Progression.AddToggle = Progression.CreateToggle
+Progression.AddDropdown = Progression.CreateDropdown
+Progression.AddSlider = Progression.CreateSlider
+Progression.AddButton = Progression.CreateButton
+Progression.AddInput = Progression.CreateInput
 return Progression
 end
 _modules["src/services/ConfigService"] = function()
@@ -4934,6 +4988,31 @@ end
 if type(theme) ~= "table" and ThemeManager and ThemeManager.GetTheme then
 theme = ThemeManager:GetTheme()
 end
+if type(theme) ~= "table" and ThemeManager and ThemeManager.Themes then
+theme = ThemeManager.Themes["Pure Black & White"]
+end
+if type(theme) ~= "table" then
+theme = {}
+end
+theme.Background = theme.Background or Color3.fromRGB(15, 15, 18)
+theme.Header = theme.Header or Color3.fromRGB(18, 18, 22)
+theme.Sidebar = theme.Sidebar or Color3.fromRGB(14, 14, 17)
+theme.SidebarItem = theme.SidebarItem or Color3.fromRGB(22, 22, 27)
+theme.SidebarItemActive = theme.SidebarItemActive or Color3.fromRGB(28, 28, 34)
+theme.Card = theme.Card or Color3.fromRGB(18, 18, 22)
+theme.Element = theme.Element or Color3.fromRGB(22, 22, 27)
+theme.Border = theme.Border or Color3.fromRGB(36, 40, 56)
+theme.TextPrimary = theme.TextPrimary or Color3.fromRGB(245, 245, 250)
+theme.TextSecondary = theme.TextSecondary or Color3.fromRGB(150, 155, 170)
+theme.TextMuted = theme.TextMuted or Color3.fromRGB(90, 95, 110)
+theme.SliderTrack = theme.SliderTrack or Color3.fromRGB(20, 22, 30)
+theme.SliderFill = theme.SliderFill or Color3.fromRGB(255, 255, 255)
+theme.ToggleActive = theme.ToggleActive or Color3.fromRGB(255, 255, 255)
+theme.ToggleInactive = theme.ToggleInactive or Color3.fromRGB(22, 22, 27)
+theme.ToggleKnob = theme.ToggleKnob or Color3.fromRGB(18, 18, 22)
+theme.ToggleKnobInactive = theme.ToggleKnobInactive or Color3.fromRGB(150, 155, 170)
+theme.Scrollbar = theme.Scrollbar or Color3.fromRGB(40, 44, 56)
+theme.ElementActive = theme.ElementActive or Color3.fromRGB(35, 38, 48)
 local cleanup = deps.Cleanup
 local Layout = deps.Layout
 local Modal = deps.Modal
@@ -8566,9 +8645,15 @@ function Section:CreateLabel(optionsOrText)
 local lbl = Label.new(self._body, optionsOrText, self._window._theme, self._window._cleanup, self)
 return self:_registerItem(lbl)
 end
+function Section:CreateSubSection(title)
+self:CreateDivider()
+return self:CreateLabel({ Name = tostring(title or "") })
+end
 TabGroup.AddTab = TabGroup.CreateTab
 Tab.AddSection = Tab.CreateSection
 Tab.AddBanner = Tab.CreateBanner
+Tab.Activate = Tab._activate
+Tab.Select = Tab._activate
 Section.AddButton = Section.CreateButton
 Section.AddButtonGroup = Section.CreateButtonGroup
 Section.AddToggle = Section.CreateToggle
@@ -8588,6 +8673,10 @@ Section.AddProgression = Section.CreateProgression
 Section.AddColorPicker = Section.CreateColorPicker
 Section.AddRow = Section.CreateRow
 Section.AddLabel = Section.CreateLabel
+Section.AddSubSection = Section.CreateSubSection
+Section.CreateSubSection = Section.CreateSubSection
+Section.AddSeparator = Section.CreateDivider
+Section.CreateSeparator = Section.CreateDivider
 Section.AddTextbox = Section.CreateInput
 Section.CreateTextbox = Section.CreateInput
 Section.CreateSliders = Section.CreateSliderGroup
@@ -8598,6 +8687,20 @@ Section.AddSliders = Section.CreateSliderGroup
 Section.AddInputs = Section.CreateInputGroup
 Section.AddToggles = Section.CreateToggleGroup
 Section.AddButtons = Section.CreateButtonGroup
+Window.AddTabGroup = Window.CreateTabGroup
+Window.CreateNotification = function(self)
+local win = self
+return {
+new = function(opt)
+return win:Notify(opt)
+end,
+Notify = function(opt)
+return win:Notify(opt)
+end,
+}
+end
+Window.Notification = Window.CreateNotification
+Window.CreateNotifier = Window.CreateNotification
 return Window
 end
 local PureBlackWhite = _require("src/themes/PureBlackWhite")
@@ -8669,6 +8772,31 @@ end
 if type(theme) ~= "table" and ThemeManager and ThemeManager.GetTheme then
 theme = ThemeManager:GetTheme()
 end
+if type(theme) ~= "table" and ThemeManager and ThemeManager.Themes then
+theme = ThemeManager.Themes["Pure Black & White"]
+end
+if type(theme) ~= "table" then
+theme = {}
+end
+theme.Background = theme.Background or Color3.fromRGB(15, 15, 18)
+theme.Header = theme.Header or Color3.fromRGB(18, 18, 22)
+theme.Sidebar = theme.Sidebar or Color3.fromRGB(14, 14, 17)
+theme.SidebarItem = theme.SidebarItem or Color3.fromRGB(22, 22, 27)
+theme.SidebarItemActive = theme.SidebarItemActive or Color3.fromRGB(28, 28, 34)
+theme.Card = theme.Card or Color3.fromRGB(18, 18, 22)
+theme.Element = theme.Element or Color3.fromRGB(22, 22, 27)
+theme.Border = theme.Border or Color3.fromRGB(36, 40, 56)
+theme.TextPrimary = theme.TextPrimary or Color3.fromRGB(245, 245, 250)
+theme.TextSecondary = theme.TextSecondary or Color3.fromRGB(150, 155, 170)
+theme.TextMuted = theme.TextMuted or Color3.fromRGB(90, 95, 110)
+theme.SliderTrack = theme.SliderTrack or Color3.fromRGB(20, 22, 30)
+theme.SliderFill = theme.SliderFill or Color3.fromRGB(255, 255, 255)
+theme.ToggleActive = theme.ToggleActive or Color3.fromRGB(255, 255, 255)
+theme.ToggleInactive = theme.ToggleInactive or Color3.fromRGB(22, 22, 27)
+theme.ToggleKnob = theme.ToggleKnob or Color3.fromRGB(18, 18, 22)
+theme.ToggleKnobInactive = theme.ToggleKnobInactive or Color3.fromRGB(150, 155, 170)
+theme.Scrollbar = theme.Scrollbar or Color3.fromRGB(40, 44, 56)
+theme.ElementActive = theme.ElementActive or Color3.fromRGB(35, 38, 48)
 local deps = {
 Theme = theme,
 ThemeManager = ThemeManager,
@@ -8738,5 +8866,17 @@ Modal.Notify(parentGui, options, theme)
 end
 end
 end
+function LiyHubUI:CreateNotification()
+return {
+new = function(opt)
+return self:Notify(opt)
+end,
+Notify = function(opt)
+return self:Notify(opt)
+end,
+}
+end
 LiyHubUI.Create = LiyHubUI.CreateWindow
+LiyHubUI.Notification = LiyHubUI.CreateNotification
+LiyHubUI.CreateNotifier = LiyHubUI.CreateNotification
 return LiyHubUI

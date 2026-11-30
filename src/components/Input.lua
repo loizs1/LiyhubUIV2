@@ -144,12 +144,12 @@ function Input:SetTheme(newTheme)
 end
 
 function Input:Destroy()
-    if self._focusInConn and self._focusInConn.Connected then
-        self._focusInConn:Disconnect()
+    if self._focusInConn then
+        pcall(function() self._focusInConn:Disconnect() end)
         self._focusInConn = nil
     end
-    if self._focusLostConn and self._focusLostConn.Connected then
-        self._focusLostConn:Disconnect()
+    if self._focusLostConn then
+        pcall(function() self._focusLostConn:Disconnect() end)
         self._focusLostConn = nil
     end
     if self._container then
@@ -157,5 +157,10 @@ function Input:Destroy()
         self._container = nil
     end
 end
+
+Input.Set = Input.SetValue
+Input.Get = Input.GetValue
+Input.SetText = Input.SetValue
+Input.GetText = Input.GetValue
 
 return Input
