@@ -1150,10 +1150,24 @@ end
 
 function Window:RegisterComponent(comp, options, sectionName, compType)
     if not comp or type(options) ~= "table" then return comp end
+    if options.IgnoreConfig == true or options.NoSave == true then
+        return comp
+    end
     local flag = options.Flag or options.flag
     if not flag or flag == "" then
         local rawName = options.Name or options.Title or options.Text or (compType .. "_" .. tostring(#self._registeredComponents + 1))
-        flag = rawName
+        if sectionName and sectionName ~= "" then
+            flag = tostring(sectionName) .. "/" .. tostring(rawName)
+        else
+            flag = tostring(rawName)
+        end
+    end
+    if self._componentsByFlag[flag] and self._componentsByFlag[flag] ~= comp then
+        local idx = 2
+        while self._componentsByFlag[flag .. "_" .. tostring(idx)] do
+            idx = idx + 1
+        end
+        flag = flag .. "_" .. tostring(idx)
     end
     comp._flag = flag
     comp._compType = compType
@@ -1172,6 +1186,18 @@ function Window:RegisterComponent(comp, options, sectionName, compType)
                 end
             end
         end
+        if targetVal == nil then
+            local slashIdx1 = flag:find("/", 1, true)
+            local base1 = slashIdx1 and flag:sub(slashIdx1 + 1) or flag
+            for k, v in pairs(self._loadedConfigData) do
+                local slashIdx2 = k:find("/", 1, true)
+                local base2 = slashIdx2 and k:sub(slashIdx2 + 1) or k
+                if base1 == k or base2 == flag or base1:lower() == base2:lower() then
+                    targetVal = v
+                    break
+                end
+            end
+        end
     end
 
     if targetVal ~= nil and comp.SetValue then
@@ -1179,7 +1205,7 @@ function Window:RegisterComponent(comp, options, sectionName, compType)
         if type(targetVal) == "table" and targetVal.__type == "Color3" then
             finalVal = Color3.new(targetVal.r or 1, targetVal.g or 1, targetVal.b or 1)
         elseif type(targetVal) == "table" and targetVal.__type == "EnumItem" then
-            if targetVal.enum == "KeyCode" and Enum.KeyCode[targetVal.name] then
+            if (targetVal.enum == "KeyCode" or targetVal.enum == "Enum.KeyCode") and Enum.KeyCode[targetVal.name] then
                 finalVal = Enum.KeyCode[targetVal.name]
             end
         elseif comp._compType == "Keybind" and type(targetVal) == "string" then
@@ -1187,9 +1213,12 @@ function Window:RegisterComponent(comp, options, sectionName, compType)
         elseif comp._compType == "ColorPicker" and type(targetVal) == "table" and targetVal.r then
             finalVal = Color3.new(targetVal.r, targetVal.g, targetVal.b)
         end
-        pcall(function()
+        local okSet = pcall(function()
             comp:SetValue(finalVal, true)
         end)
+        if okSet then
+            comp._restoredFromAutoLoad = true
+        end
         self._flags[flag] = finalVal
     elseif comp.GetValue then
         pcall(function()
@@ -1200,7 +1229,7 @@ function Window:RegisterComponent(comp, options, sectionName, compType)
 end
 
 function Window:SaveConfig(profileName)
-    profileName = profileName or "Default"
+    profileName = tostring(profileName or "Default"):gsub("[^%w_%-%s]", "")
     if profileName == "" then profileName = "Default" end
 
     local serialized = {}
@@ -1261,8 +1290,9 @@ function Window:SaveConfig(profileName)
     return true, count
 end
 
-function Window:LoadConfig(profileName, silent)
-    profileName = profileName or "Default"
+function Window:LoadConfig(profileName, silent, onlyUnrestored)
+    profileName = tostring(profileName or "Default"):gsub("[^%w_%-%s]", "")
+    if profileName == "" then profileName = "Default" end
     local folder = self._configFolder or "Liyhub/Configs"
     local HttpService = game:GetService("HttpService")
     local rawJson = nil
@@ -1272,11 +1302,6 @@ function Window:LoadConfig(profileName, silent)
         if isfile(path) then
             pcall(function()
                 rawJson = readfile(path)
-            end)
-        end
-        if not rawJson and isfile("Liyhub/Configs/" .. profileName .. ".json") then
-            pcall(function()
-                rawJson = readfile("Liyhub/Configs/" .. profileName .. ".json")
             end)
         end
     end
@@ -1339,40 +1364,48 @@ function Window:LoadConfig(profileName, silent)
         end
 
         if comp and comp.SetValue then
-            local finalVal = savedVal
-            if type(savedVal) == "table" and savedVal.__type == "Color3" then
-                finalVal = Color3.new(savedVal.r or 1, savedVal.g or 1, savedVal.b or 1)
-            elseif type(savedVal) == "table" and savedVal.__type == "EnumItem" then
-                if savedVal.enum == "KeyCode" and Enum.KeyCode[savedVal.name] then
-                    finalVal = Enum.KeyCode[savedVal.name]
-                end
-            elseif comp._compType == "Keybind" and type(savedVal) == "string" then
-                finalVal = Enum.KeyCode[savedVal] or savedVal
-            elseif comp._compType == "ColorPicker" and type(savedVal) == "table" and savedVal.r then
-                finalVal = Color3.new(savedVal.r, savedVal.g, savedVal.b)
-            end
-
-            local setOk = pcall(function()
-                comp:SetValue(finalVal, true)
-            end)
-            if setOk then
-                self._flags[flag] = finalVal
+            if onlyUnrestored and comp._restoredFromAutoLoad then
                 loadedCount = loadedCount + 1
+            else
+                local finalVal = savedVal
+                if type(savedVal) == "table" and savedVal.__type == "Color3" then
+                    finalVal = Color3.new(savedVal.r or 1, savedVal.g or 1, savedVal.b or 1)
+                elseif type(savedVal) == "table" and savedVal.__type == "EnumItem" then
+                    if (savedVal.enum == "KeyCode" or savedVal.enum == "Enum.KeyCode") and Enum.KeyCode[savedVal.name] then
+                        finalVal = Enum.KeyCode[savedVal.name]
+                    end
+                elseif comp._compType == "Keybind" and type(savedVal) == "string" then
+                    finalVal = Enum.KeyCode[savedVal] or savedVal
+                elseif comp._compType == "ColorPicker" and type(savedVal) == "table" and savedVal.r then
+                    finalVal = Color3.new(savedVal.r, savedVal.g, savedVal.b)
+                end
+
+                local setOk = pcall(function()
+                    comp:SetValue(finalVal, true)
+                end)
+                if setOk then
+                    comp._restoredFromAutoLoad = true
+                    self._flags[flag] = finalVal
+                    loadedCount = loadedCount + 1
+                end
             end
         end
     end
 
-    self:Notify({
-        Title = "Config Loaded",
-        Content = string.format("Profile '%s' loaded (%d settings applied).", profileName, loadedCount),
-        Duration = 2.5
-    })
+    if not silent or loadedCount > 0 then
+        self:Notify({
+            Title = "Config Loaded",
+            Content = string.format("Profile '%s' loaded (%d settings applied).", profileName, loadedCount),
+            Duration = 2.5
+        })
+    end
 
     return true, loadedCount
 end
 
 function Window:DeleteConfig(profileName)
-    profileName = profileName or "Default"
+    profileName = tostring(profileName or "Default"):gsub("[^%w_%-%s]", "")
+    if profileName == "" then profileName = "Default" end
     if profileName == "Default" then
         self:Notify({
             Title = "Cannot Delete",
@@ -1385,17 +1418,25 @@ function Window:DeleteConfig(profileName)
     local folder = self._configFolder or "Liyhub/Configs"
     if typeof(delfile) == "function" then
         pcall(function()
-            delfile(folder .. "/" .. profileName .. ".json")
-        end)
-        pcall(function()
-            if isfile and isfile("Liyhub/Configs/" .. profileName .. ".json") then
-                delfile("Liyhub/Configs/" .. profileName .. ".json")
+            local p = folder .. "/" .. profileName .. ".json"
+            if isfile and isfile(p) then
+                delfile(p)
+            else
+                delfile(p)
             end
         end)
     end
 
     if self._inMemoryConfigs then
         self._inMemoryConfigs[profileName] = nil
+    end
+
+    local curAuto, curAutoProf = self:GetAutoLoadConfig()
+    if curAuto and curAutoProf == profileName then
+        self:SetAutoLoadConfig(false, "Default")
+        if self._autoLoadToggle and self._autoLoadToggle.SetValue then
+            self._autoLoadToggle:SetValue(false, false)
+        end
     end
 
     self:Notify({
@@ -1423,9 +1464,6 @@ function Window:GetConfigList()
         end
     end
     scan(folder)
-    if folder ~= "Liyhub/Configs" then
-        scan("Liyhub/Configs")
-    end
     if self._inMemoryConfigs then
         for name in pairs(self._inMemoryConfigs) do
             if name ~= "Default" and not table.find(list, name) then
@@ -1437,7 +1475,8 @@ function Window:GetConfigList()
 end
 
 function Window:SetAutoLoadConfig(enabled, profileName)
-    profileName = profileName or "Default"
+    profileName = tostring(profileName or "Default"):gsub("[^%w_%-%s]", "")
+    if profileName == "" then profileName = "Default" end
     self._autoLoadConfig = (enabled == true)
     self._autoLoadProfile = profileName
 
@@ -1473,9 +1512,6 @@ function Window:GetAutoLoadConfig()
         if isfile(path) then
             pcall(function() raw = readfile(path) end)
         end
-        if not raw and isfile("Liyhub/Configs/_autoload.json") then
-            pcall(function() raw = readfile("Liyhub/Configs/_autoload.json") end)
-        end
     end
     if not raw then raw = self._autoloadData end
     if raw then
@@ -1502,9 +1538,6 @@ function Window:_initAutoLoad(options)
             local path = folder .. "/" .. prof .. ".json"
             if isfile(path) then
                 pcall(function() raw = readfile(path) end)
-            end
-            if not raw and isfile("Liyhub/Configs/" .. prof .. ".json") then
-                pcall(function() raw = readfile("Liyhub/Configs/" .. prof .. ".json") end)
             end
         end
         if not raw and self._inMemoryConfigs and self._inMemoryConfigs[prof] then
@@ -1536,7 +1569,7 @@ function Window:_initAutoLoad(options)
             end
         end
 
-        self:LoadConfig(prof, true)
+        self:LoadConfig(prof, true, true)
     end)
 end
 
@@ -2168,6 +2201,7 @@ function Window:_initUniversalTabs(options)
         Name = "Profile Name",
         Placeholder = "Enter config name...",
         Default = currentProfileName,
+        IgnoreConfig = true,
         Callback = function(text)
             if type(text) == "string" and #text > 0 then
                 currentProfileName = text
@@ -2180,6 +2214,7 @@ function Window:_initUniversalTabs(options)
         Name = "Select Saved Config",
         Options = self:GetConfigList(),
         Default = currentProfileName,
+        IgnoreConfig = true,
         Callback = function(val)
             if type(val) == "string" and #val > 0 then
                 currentProfileName = val
@@ -2199,10 +2234,20 @@ function Window:_initUniversalTabs(options)
             {
                 Name = "Save Config",
                 Callback = function()
-                    local pName = currentProfileName or "Default"
+                    local typed = profileNameInput and profileNameInput.GetValue and profileNameInput:GetValue()
+                    if type(typed) == "string" and #typed > 0 then
+                        currentProfileName = typed
+                    end
+                    local pName = tostring(currentProfileName or "Default"):gsub("[^%w_%-%s]", "")
+                    if pName == "" then pName = "Default" end
+                    currentProfileName = pName
                     self:SaveConfig(pName)
                     savedConfigDropdown:SetOptions(self:GetConfigList())
                     savedConfigDropdown:SetValue(pName, false)
+                    local isAuto = self:GetAutoLoadConfig()
+                    if isAuto then
+                        self:SetAutoLoadConfig(true, pName)
+                    end
                 end
             },
             {
@@ -2224,15 +2269,21 @@ function Window:_initUniversalTabs(options)
                     end
                     self:DeleteConfig(pName)
                     savedConfigDropdown:SetOptions(self:GetConfigList())
+                    local nextVal = savedConfigDropdown:GetValue() or "Default"
+                    currentProfileName = nextVal
+                    if profileNameInput and profileNameInput.SetValue then
+                        profileNameInput:SetValue(nextVal, false)
+                    end
                 end
             }
         }
     })
 
-    cfgSec:CreateToggle({
+    local autoLoadToggle = cfgSec:CreateToggle({
         Name = "Auto Load Config",
         Desc = "Automatically restore the selected config on script startup.",
         Default = autoEnabled,
+        IgnoreConfig = true,
         Callback = function(state)
             local pName = savedConfigDropdown:GetValue()
             if not pName or pName == "" then
@@ -2246,12 +2297,14 @@ function Window:_initUniversalTabs(options)
             })
         end
     })
+    self._autoLoadToggle = autoLoadToggle
 
     local devSec = settingsTab:CreateSection("Device Layout Presets")
     local layoutModeDropdown = devSec:CreateDropdown({
         Name = "Layout Structure Mode",
         Options = { "2 Columns (Split View)", "1 Column (Single Flow)" },
         Default = (self._currentDevice == "Android") and "1 Column (Single Flow)" or "2 Columns (Split View)",
+        IgnoreConfig = true,
         Callback = function(choice)
             local isTwo = string.find(choice, "2") ~= nil
             if self._forceTwoColumns ~= isTwo then
@@ -2296,6 +2349,7 @@ function Window:_initUniversalTabs(options)
         Max = 140,
         Default = 100,
         Unit = "%",
+        IgnoreConfig = true,
         Callback = function(val)
             self:SetScale(val / 100, true)
         end
@@ -2305,8 +2359,10 @@ function Window:_initUniversalTabs(options)
     local ifSec = settingsTab:CreateSection("Interface Management")
     ifSec:CreateKeybind({
         Name = "Menu Toggle Keybind",
-        Default = Enum.KeyCode.RightControl,
+        Default = self._toggleKey or Enum.KeyCode.RightControl,
+        IgnoreConfig = true,
         Callback = function(key)
+            self:SetToggleKey(key)
             self:Notify({ Title = "Keybind Updated", Content = "Toggle key set to " .. tostring(key.Name), Duration = 2 })
         end
     })
@@ -2932,37 +2988,8 @@ function Window:_applyThemeToComponent(comp, targetTheme, isDark)
     end
 
     if comp._selectBox then
-        if comp._container then
-            comp._container.BackgroundColor3 = targetTheme.Element
-            local st = comp._container:FindFirstChildOfClass("UIStroke")
-            if st then
-                st.Enabled = true
-                st.Color = targetTheme.Border
-            end
-        end
-        if comp._titleLabel then
-            comp._titleLabel.TextColor3 = targetTheme.TextPrimary
-        end
-        if comp._label then
-            comp._label.TextColor3 = targetTheme.TextPrimary
-        end
-        comp._selectBox.BackgroundColor3 = targetTheme.Element
-        local sbStroke = comp._selectBox:FindFirstChildOfClass("UIStroke")
-        if sbStroke then
-            sbStroke.Color = targetTheme.Border
-        end
-        if comp._selectionLabel then
-            comp._selectionLabel.TextColor3 = targetTheme.TextSecondary
-        end
-        if comp._chevron then
-            comp._chevron.ImageColor3 = targetTheme.TextMuted
-        end
-        if comp._listContainer then
-            comp._listContainer.BackgroundColor3 = targetTheme.Card
-            local lcStroke = comp._listContainer:FindFirstChildOfClass("UIStroke")
-            if lcStroke then
-                lcStroke.Color = targetTheme.Border
-            end
+        if comp.SetTheme then
+            comp:SetTheme(targetTheme, isDark)
         end
         return
     end
@@ -3544,7 +3571,8 @@ Row.__index = Row
 function Row.new(parent, theme, cleanup, components, window, sectionName)
     local rowFrame = Instance.new("Frame")
     rowFrame.Name = "Row"
-    rowFrame.Size = UDim2.new(1, 0, 0, theme.SmallElementHeight or 34)
+    rowFrame.Size = UDim2.new(1, 0, 0, 0)
+    rowFrame.AutomaticSize = Enum.AutomaticSize.Y
     rowFrame.BackgroundTransparency = 1
     rowFrame.BorderSizePixel = 0
     rowFrame.Parent = parent
@@ -3581,7 +3609,8 @@ function Row:_rebalance()
         local target = item._container or item
         if target and target:IsA("GuiObject") then
             target.LayoutOrder = idx
-            target.Size = UDim2.new(widthScale, -math.floor(gapTotal / count), 1, 0)
+            local h = item._closedHeight or (target.Size.Y.Offset > 0 and target.Size.Y.Offset) or (self._theme and self._theme.SmallElementHeight) or 34
+            target.Size = UDim2.new(widthScale, -math.floor(gapTotal / count), 0, h)
         end
     end
 end
@@ -4029,7 +4058,9 @@ function Section:CreateProgression(options)
         options,
         self._window._theme,
         self._window._cleanup,
-        self._window._components
+        self._window._components,
+        self._window,
+        self._name
     )
     return self:_registerItem(prg)
 end

@@ -140,13 +140,16 @@ function Dropdown.new(parent, options, theme, cleanup)
     lcPad.Parent = listContainer
     
     local actionsBar = nil
-    if isMulti and #rawOptions >= 3 then
+    local selectAllBtn = nil
+    local clearBtn = nil
+    if isMulti then
         actionsBar = Instance.new("Frame")
         actionsBar.Name = "ActionsBar"
         actionsBar.Size = UDim2.new(1, 0, 0, 22)
         actionsBar.BackgroundTransparency = 1
         actionsBar.LayoutOrder = 1
         actionsBar.ZIndex = 26
+        actionsBar.Visible = (#rawOptions >= 3)
         actionsBar.Parent = listContainer
         
         local abLayout = Instance.new("UIListLayout")
@@ -155,7 +158,7 @@ function Dropdown.new(parent, options, theme, cleanup)
         abLayout.Padding = UDim.new(0, 6)
         abLayout.Parent = actionsBar
         
-        local selectAllBtn = Instance.new("TextButton")
+        selectAllBtn = Instance.new("TextButton")
         selectAllBtn.Name = "SelectAll"
         selectAllBtn.Size = UDim2.new(0.5, -3, 1, 0)
         selectAllBtn.BackgroundColor3 = theme.Element
@@ -171,7 +174,7 @@ function Dropdown.new(parent, options, theme, cleanup)
         saCorner.CornerRadius = UDim.new(0, 4)
         saCorner.Parent = selectAllBtn
         
-        local clearBtn = Instance.new("TextButton")
+        clearBtn = Instance.new("TextButton")
         clearBtn.Name = "Clear"
         clearBtn.Size = UDim2.new(0.5, -3, 1, 0)
         clearBtn.BackgroundColor3 = theme.Element
@@ -287,14 +290,26 @@ function Dropdown.new(parent, options, theme, cleanup)
     
     if isMulti then
         if type(defaultVal) == "table" then
-            for _, item in ipairs(defaultVal) do
-                self._selected[item] = true
+            if #defaultVal > 0 then
+                for _, item in ipairs(defaultVal) do
+                    self._selected[item] = true
+                end
+            else
+                for k, v in pairs(defaultVal) do
+                    if v == true then
+                        self._selected[k] = true
+                    end
+                end
             end
         elseif defaultVal ~= nil then
             self._selected[defaultVal] = true
         end
     else
-        self._selected = defaultVal or rawOptions[1]
+        if defaultVal ~= nil then
+            self._selected = defaultVal
+        else
+            self._selected = rawOptions[1]
+        end
     end
     
     function self:_updateSummary()
@@ -362,7 +377,8 @@ function Dropdown.new(parent, options, theme, cleanup)
             local extraH = 8 + ((self._actionsBar and self._actionsBar.Visible) and 26 or 0) + ((self._searchBar and self._searchBar.Visible) and 28 or 0)
             local totalHeight = scrollHeight + extraH
             self._listContainer.Size = UDim2.new(1, 0, 0, totalHeight)
-            self._container.Size = UDim2.new(1, 0, 0, self._closedHeight + 4 + totalHeight)
+            local sx = self._container.Size.X
+            self._container.Size = UDim2.new(sx.Scale, sx.Offset, 0, self._closedHeight + 4 + totalHeight)
         end
     end
 
@@ -472,26 +488,16 @@ function Dropdown.new(parent, options, theme, cleanup)
     end
     
     if self._selectAllBtn then
-        self._selectAllBtn.Activated:Connect(function()
-            for _, item in ipairs(self._options) do
-                self._selected[item] = true
-            end
-            self:_updateSummary()
-            self:_syncVisuals()
-            local outList = {}
-            for _, item in ipairs(self._options) do
-                table.insert(outList, item)
-            end
-            task.spawn(self._callback, outList)
+        self._selectAllConn = self._selectAllBtn.Activated:Connect(function()
+            self:SelectAll()
         end)
+        if cleanup then cleanup:Add(self._selectAllConn) end
     end
     if self._clearBtn then
-        self._clearBtn.Activated:Connect(function()
-            self._selected = {}
-            self:_updateSummary()
-            self:_syncVisuals()
-            task.spawn(self._callback, {})
+        self._clearConn = self._clearBtn.Activated:Connect(function()
+            self:Clear()
         end)
+        if cleanup then cleanup:Add(self._clearConn) end
     end
     
     local function handleSearchChange()
@@ -548,7 +554,8 @@ function Dropdown:Open()
     self._scrollFrame.Size = UDim2.new(1, 0, 0, scrollHeight)
     local extraH = 8 + ((self._actionsBar and self._actionsBar.Visible) and 26 or 0) + ((self._searchBar and self._searchBar.Visible) and 28 or 0)
     local totalHeight = scrollHeight + extraH
-    self._container.Size = UDim2.new(1, 0, 0, self._closedHeight + 4 + totalHeight)
+    local sx = self._container.Size.X
+    self._container.Size = UDim2.new(sx.Scale, sx.Offset, 0, self._closedHeight + 4 + totalHeight)
     self._listContainer.Size = UDim2.new(1, 0, 0, 0)
     
     TweenService:Create(self._listContainer, TweenInfo.new(self._theme.AnimationFast), {
@@ -564,7 +571,8 @@ function Dropdown:Close()
         self._searchBox.Text = ""
     end
     self:_filterOptions("")
-    self._container.Size = UDim2.new(1, 0, 0, self._closedHeight)
+    local sx = self._container.Size.X
+    self._container.Size = UDim2.new(sx.Scale, sx.Offset, 0, self._closedHeight)
     local t = TweenService:Create(self._listContainer, TweenInfo.new(self._theme.AnimationFast), {
         Size = UDim2.new(1, 0, 0, 0)
     })
@@ -580,12 +588,46 @@ function Dropdown:Toggle()
     if self._open then self:Close() else self:Open() end
 end
 
+function Dropdown:SelectAll(fireCallback)
+    if not self._isMulti then return end
+    self._selected = {}
+    for _, item in ipairs(self._options) do
+        self._selected[item] = true
+    end
+    self:_updateSummary()
+    self:_syncVisuals()
+    if fireCallback ~= false and self._callback then
+        task.spawn(self._callback, self:GetValue())
+    end
+end
+
+function Dropdown:Clear(fireCallback)
+    if self._isMulti then
+        self._selected = {}
+    else
+        self._selected = nil
+    end
+    self:_updateSummary()
+    self:_syncVisuals()
+    if fireCallback ~= false and self._callback then
+        task.spawn(self._callback, self:GetValue())
+    end
+end
+
 function Dropdown:SetValue(value, fireCallback)
     if self._isMulti then
         self._selected = {}
         if type(value) == "table" then
-            for _, item in ipairs(value) do
-                self._selected[item] = true
+            if #value > 0 then
+                for _, item in ipairs(value) do
+                    self._selected[item] = true
+                end
+            else
+                for k, v in pairs(value) do
+                    if v == true then
+                        self._selected[k] = true
+                    end
+                end
             end
         elseif value ~= nil then
             self._selected[value] = true
@@ -616,10 +658,27 @@ end
 function Dropdown:SetOptions(newOptions, newDefault)
     self._options = newOptions or {}
     if newDefault ~= nil then
-        self:SetValue(newDefault, false)
-        return
-    end
-    if not self._isMulti then
+        if self._isMulti then
+            self._selected = {}
+            if type(newDefault) == "table" then
+                if #newDefault > 0 then
+                    for _, item in ipairs(newDefault) do
+                        self._selected[item] = true
+                    end
+                else
+                    for k, v in pairs(newDefault) do
+                        if v == true then
+                            self._selected[k] = true
+                        end
+                    end
+                end
+            else
+                self._selected[newDefault] = true
+            end
+        else
+            self._selected = newDefault
+        end
+    elseif not self._isMulti then
         local found = false
         for _, v in ipairs(self._options) do
             if v == self._selected then
@@ -639,6 +698,9 @@ function Dropdown:SetOptions(newOptions, newDefault)
             if not found then self._selected[k] = nil end
         end
     end
+    if self._actionsBar then
+        self._actionsBar.Visible = (self._isMulti and #self._options >= 3)
+    end
     if self._searchBar then
         self._searchBar.Visible = (#self._options >= 3)
     end
@@ -651,7 +713,8 @@ function Dropdown:SetOptions(newOptions, newDefault)
         local extraH = 8 + ((self._actionsBar and self._actionsBar.Visible) and 26 or 0) + ((self._searchBar and self._searchBar.Visible) and 28 or 0)
         local totalHeight = scrollHeight + extraH
         self._listContainer.Size = UDim2.new(1, 0, 0, totalHeight)
-        self._container.Size = UDim2.new(1, 0, 0, self._closedHeight + 4 + totalHeight)
+        local sx = self._container.Size.X
+        self._container.Size = UDim2.new(sx.Scale, sx.Offset, 0, self._closedHeight + 4 + totalHeight)
     end
 end
 
@@ -717,6 +780,14 @@ function Dropdown:Destroy()
     if self._headerClick then
         pcall(function() self._headerClick:Disconnect() end)
         self._headerClick = nil
+    end
+    if self._selectAllConn then
+        pcall(function() self._selectAllConn:Disconnect() end)
+        self._selectAllConn = nil
+    end
+    if self._clearConn then
+        pcall(function() self._clearConn:Disconnect() end)
+        self._clearConn = nil
     end
     if self._container then
         self._container:Destroy()

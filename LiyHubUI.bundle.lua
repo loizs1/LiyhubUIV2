@@ -2703,20 +2703,23 @@ lcPad.PaddingLeft = UDim.new(0, 4)
 lcPad.PaddingRight = UDim.new(0, 4)
 lcPad.Parent = listContainer
 local actionsBar = nil
-if isMulti and #rawOptions >= 3 then
+local selectAllBtn = nil
+local clearBtn = nil
+if isMulti then
 actionsBar = Instance.new("Frame")
 actionsBar.Name = "ActionsBar"
 actionsBar.Size = UDim2.new(1, 0, 0, 22)
 actionsBar.BackgroundTransparency = 1
 actionsBar.LayoutOrder = 1
 actionsBar.ZIndex = 26
+actionsBar.Visible = (#rawOptions >= 3)
 actionsBar.Parent = listContainer
 local abLayout = Instance.new("UIListLayout")
 abLayout.FillDirection = Enum.FillDirection.Horizontal
 abLayout.SortOrder = Enum.SortOrder.LayoutOrder
 abLayout.Padding = UDim.new(0, 6)
 abLayout.Parent = actionsBar
-local selectAllBtn = Instance.new("TextButton")
+selectAllBtn = Instance.new("TextButton")
 selectAllBtn.Name = "SelectAll"
 selectAllBtn.Size = UDim2.new(0.5, -3, 1, 0)
 selectAllBtn.BackgroundColor3 = theme.Element
@@ -2731,7 +2734,7 @@ selectAllBtn.Parent = actionsBar
 local saCorner = Instance.new("UICorner")
 saCorner.CornerRadius = UDim.new(0, 4)
 saCorner.Parent = selectAllBtn
-local clearBtn = Instance.new("TextButton")
+clearBtn = Instance.new("TextButton")
 clearBtn.Name = "Clear"
 clearBtn.Size = UDim2.new(0.5, -3, 1, 0)
 clearBtn.BackgroundColor3 = theme.Element
@@ -2838,14 +2841,26 @@ _cleanup = cleanup,
 }, Dropdown)
 if isMulti then
 if type(defaultVal) == "table" then
+if #defaultVal > 0 then
 for _, item in ipairs(defaultVal) do
 self._selected[item] = true
+end
+else
+for k, v in pairs(defaultVal) do
+if v == true then
+self._selected[k] = true
+end
+end
 end
 elseif defaultVal ~= nil then
 self._selected[defaultVal] = true
 end
 else
-self._selected = defaultVal or rawOptions[1]
+if defaultVal ~= nil then
+self._selected = defaultVal
+else
+self._selected = rawOptions[1]
+end
 end
 function self:_updateSummary()
 if self._isMulti then
@@ -2910,7 +2925,8 @@ self._scrollFrame.Size = UDim2.new(1, 0, 0, scrollHeight)
 local extraH = 8 + ((self._actionsBar and self._actionsBar.Visible) and 26 or 0) + ((self._searchBar and self._searchBar.Visible) and 28 or 0)
 local totalHeight = scrollHeight + extraH
 self._listContainer.Size = UDim2.new(1, 0, 0, totalHeight)
-self._container.Size = UDim2.new(1, 0, 0, self._closedHeight + 4 + totalHeight)
+local sx = self._container.Size.X
+self._container.Size = UDim2.new(sx.Scale, sx.Offset, 0, self._closedHeight + 4 + totalHeight)
 end
 end
 function self:_rebuildOptions()
@@ -3010,26 +3026,16 @@ self:_filterOptions(self._searchBox.Text)
 end
 end
 if self._selectAllBtn then
-self._selectAllBtn.Activated:Connect(function()
-for _, item in ipairs(self._options) do
-self._selected[item] = true
-end
-self:_updateSummary()
-self:_syncVisuals()
-local outList = {}
-for _, item in ipairs(self._options) do
-table.insert(outList, item)
-end
-task.spawn(self._callback, outList)
+self._selectAllConn = self._selectAllBtn.Activated:Connect(function()
+self:SelectAll()
 end)
+if cleanup then cleanup:Add(self._selectAllConn) end
 end
 if self._clearBtn then
-self._clearBtn.Activated:Connect(function()
-self._selected = {}
-self:_updateSummary()
-self:_syncVisuals()
-task.spawn(self._callback, {})
+self._clearConn = self._clearBtn.Activated:Connect(function()
+self:Clear()
 end)
+if cleanup then cleanup:Add(self._clearConn) end
 end
 local function handleSearchChange()
 local cur = searchBox.Text or ""
@@ -3080,7 +3086,8 @@ local scrollHeight = math.clamp(itemCount * 28 + math.max(0, itemCount - 1) * 2,
 self._scrollFrame.Size = UDim2.new(1, 0, 0, scrollHeight)
 local extraH = 8 + ((self._actionsBar and self._actionsBar.Visible) and 26 or 0) + ((self._searchBar and self._searchBar.Visible) and 28 or 0)
 local totalHeight = scrollHeight + extraH
-self._container.Size = UDim2.new(1, 0, 0, self._closedHeight + 4 + totalHeight)
+local sx = self._container.Size.X
+self._container.Size = UDim2.new(sx.Scale, sx.Offset, 0, self._closedHeight + 4 + totalHeight)
 self._listContainer.Size = UDim2.new(1, 0, 0, 0)
 TweenService:Create(self._listContainer, TweenInfo.new(self._theme.AnimationFast), {
 Size = UDim2.new(1, 0, 0, totalHeight)
@@ -3094,7 +3101,8 @@ if self._searchBox then
 self._searchBox.Text = ""
 end
 self:_filterOptions("")
-self._container.Size = UDim2.new(1, 0, 0, self._closedHeight)
+local sx = self._container.Size.X
+self._container.Size = UDim2.new(sx.Scale, sx.Offset, 0, self._closedHeight)
 local t = TweenService:Create(self._listContainer, TweenInfo.new(self._theme.AnimationFast), {
 Size = UDim2.new(1, 0, 0, 0)
 })
@@ -3108,12 +3116,44 @@ end
 function Dropdown:Toggle()
 if self._open then self:Close() else self:Open() end
 end
+function Dropdown:SelectAll(fireCallback)
+if not self._isMulti then return end
+self._selected = {}
+for _, item in ipairs(self._options) do
+self._selected[item] = true
+end
+self:_updateSummary()
+self:_syncVisuals()
+if fireCallback ~= false and self._callback then
+task.spawn(self._callback, self:GetValue())
+end
+end
+function Dropdown:Clear(fireCallback)
+if self._isMulti then
+self._selected = {}
+else
+self._selected = nil
+end
+self:_updateSummary()
+self:_syncVisuals()
+if fireCallback ~= false and self._callback then
+task.spawn(self._callback, self:GetValue())
+end
+end
 function Dropdown:SetValue(value, fireCallback)
 if self._isMulti then
 self._selected = {}
 if type(value) == "table" then
+if #value > 0 then
 for _, item in ipairs(value) do
 self._selected[item] = true
+end
+else
+for k, v in pairs(value) do
+if v == true then
+self._selected[k] = true
+end
+end
 end
 elseif value ~= nil then
 self._selected[value] = true
@@ -3142,10 +3182,27 @@ end
 function Dropdown:SetOptions(newOptions, newDefault)
 self._options = newOptions or {}
 if newDefault ~= nil then
-self:SetValue(newDefault, false)
-return
+if self._isMulti then
+self._selected = {}
+if type(newDefault) == "table" then
+if #newDefault > 0 then
+for _, item in ipairs(newDefault) do
+self._selected[item] = true
 end
-if not self._isMulti then
+else
+for k, v in pairs(newDefault) do
+if v == true then
+self._selected[k] = true
+end
+end
+end
+else
+self._selected[newDefault] = true
+end
+else
+self._selected = newDefault
+end
+elseif not self._isMulti then
 local found = false
 for _, v in ipairs(self._options) do
 if v == self._selected then
@@ -3165,6 +3222,9 @@ end
 if not found then self._selected[k] = nil end
 end
 end
+if self._actionsBar then
+self._actionsBar.Visible = (self._isMulti and #self._options >= 3)
+end
 if self._searchBar then
 self._searchBar.Visible = (#self._options >= 3)
 end
@@ -3177,7 +3237,8 @@ self._scrollFrame.Size = UDim2.new(1, 0, 0, scrollHeight)
 local extraH = 8 + ((self._actionsBar and self._actionsBar.Visible) and 26 or 0) + ((self._searchBar and self._searchBar.Visible) and 28 or 0)
 local totalHeight = scrollHeight + extraH
 self._listContainer.Size = UDim2.new(1, 0, 0, totalHeight)
-self._container.Size = UDim2.new(1, 0, 0, self._closedHeight + 4 + totalHeight)
+local sx = self._container.Size.X
+self._container.Size = UDim2.new(sx.Scale, sx.Offset, 0, self._closedHeight + 4 + totalHeight)
 end
 end
 function Dropdown:SetTheme(newTheme)
@@ -3242,6 +3303,14 @@ if self._headerClick then
 pcall(function() self._headerClick:Disconnect() end)
 self._headerClick = nil
 end
+if self._selectAllConn then
+pcall(function() self._selectAllConn:Disconnect() end)
+self._selectAllConn = nil
+end
+if self._clearConn then
+pcall(function() self._clearConn:Disconnect() end)
+self._clearConn = nil
+end
 if self._container then
 self._container:Destroy()
 self._container = nil
@@ -3266,7 +3335,8 @@ options = options or {}
 local dropdownCtor = dropdownModule or Dropdown
 local row = Instance.new("Frame")
 row.Name = "DropdownGroup"
-row.Size = UDim2.new(1, 0, 0, 52)
+row.Size = UDim2.new(1, 0, 0, 0)
+row.AutomaticSize = Enum.AutomaticSize.Y
 row.BackgroundTransparency = 1
 row.BorderSizePixel = 0
 row.Parent = parent
@@ -3299,8 +3369,11 @@ local gapTotal = (count - 1) * 8
 local widthScale = 1 / count
 for idx, d in ipairs(self._dropdowns) do
 d._container.LayoutOrder = idx
-d._container.Size = UDim2.new(widthScale, -math.floor(gapTotal / count), 1, 0)
+d._container.Size = UDim2.new(widthScale, -math.floor(gapTotal / count), 0, d._closedHeight or 50)
 end
+end
+function DropdownGroup:GetDropdowns()
+return self._dropdowns
 end
 function DropdownGroup:AddDropdown(options)
 local d = self._dropdownCtor.new(self._container, options, self._theme, self._cleanup)
@@ -4232,7 +4305,7 @@ end)
 end
 local Progression = {}
 Progression.__index = Progression
-function Progression.new(parent, options, theme, cleanup, componentRegistry)
+function Progression.new(parent, options, theme, cleanup, componentRegistry, window, sectionName)
 options = options or {}
 local isDark = (theme.IsLight ~= true and theme.Name ~= "Pure White")
 local titleText = options.Title or options.Name or "Progression"
@@ -4465,6 +4538,8 @@ _numSteps = numSteps,
 _callback = onStepChanged,
 _components = componentRegistry or {},
 _nestedComponents = {},
+_window = window,
+_sectionName = sectionName,
 _cleanup = cleanup,
 _conns = {},
 }, Progression)
@@ -4556,6 +4631,9 @@ end
 if toggleCtor then
 local t = toggleCtor.new(self._nestedContainer, options, self._theme, self._cleanup)
 table.insert(self._nestedComponents, t)
+if self._window and self._window.RegisterComponent then
+self._window:RegisterComponent(t, options, self._sectionName, "Toggle")
+end
 return t
 end
 return nil
@@ -4568,6 +4646,9 @@ end
 if dropdownCtor then
 local d = dropdownCtor.new(self._nestedContainer, options, self._theme, self._cleanup)
 table.insert(self._nestedComponents, d)
+if self._window and self._window.RegisterComponent then
+self._window:RegisterComponent(d, options, self._sectionName, "Dropdown")
+end
 return d
 end
 return nil
@@ -4580,6 +4661,9 @@ end
 if sliderCtor then
 local s = sliderCtor.new(self._nestedContainer, options, self._theme, self._cleanup)
 table.insert(self._nestedComponents, s)
+if self._window and self._window.RegisterComponent then
+self._window:RegisterComponent(s, options, self._sectionName, "Slider")
+end
 return s
 end
 return nil
@@ -4604,6 +4688,9 @@ end
 if inputCtor then
 local inp = inputCtor.new(self._nestedContainer, options, self._theme, self._cleanup)
 table.insert(self._nestedComponents, inp)
+if self._window and self._window.RegisterComponent then
+self._window:RegisterComponent(inp, options, self._sectionName, "Input")
+end
 return inp
 end
 return nil
@@ -6045,10 +6132,24 @@ return self
 end
 function Window:RegisterComponent(comp, options, sectionName, compType)
 if not comp or type(options) ~= "table" then return comp end
+if options.IgnoreConfig == true or options.NoSave == true then
+return comp
+end
 local flag = options.Flag or options.flag
 if not flag or flag == "" then
 local rawName = options.Name or options.Title or options.Text or (compType .. "_" .. tostring(#self._registeredComponents + 1))
-flag = rawName
+if sectionName and sectionName ~= "" then
+flag = tostring(sectionName) .. "/" .. tostring(rawName)
+else
+flag = tostring(rawName)
+end
+end
+if self._componentsByFlag[flag] and self._componentsByFlag[flag] ~= comp then
+local idx = 2
+while self._componentsByFlag[flag .. "_" .. tostring(idx)] do
+idx = idx + 1
+end
+flag = flag .. "_" .. tostring(idx)
 end
 comp._flag = flag
 comp._compType = compType
@@ -6066,13 +6167,25 @@ break
 end
 end
 end
+if targetVal == nil then
+local slashIdx1 = flag:find("/", 1, true)
+local base1 = slashIdx1 and flag:sub(slashIdx1 + 1) or flag
+for k, v in pairs(self._loadedConfigData) do
+local slashIdx2 = k:find("/", 1, true)
+local base2 = slashIdx2 and k:sub(slashIdx2 + 1) or k
+if base1 == k or base2 == flag or base1:lower() == base2:lower() then
+targetVal = v
+break
+end
+end
+end
 end
 if targetVal ~= nil and comp.SetValue then
 local finalVal = targetVal
 if type(targetVal) == "table" and targetVal.__type == "Color3" then
 finalVal = Color3.new(targetVal.r or 1, targetVal.g or 1, targetVal.b or 1)
 elseif type(targetVal) == "table" and targetVal.__type == "EnumItem" then
-if targetVal.enum == "KeyCode" and Enum.KeyCode[targetVal.name] then
+if (targetVal.enum == "KeyCode" or targetVal.enum == "Enum.KeyCode") and Enum.KeyCode[targetVal.name] then
 finalVal = Enum.KeyCode[targetVal.name]
 end
 elseif comp._compType == "Keybind" and type(targetVal) == "string" then
@@ -6080,9 +6193,12 @@ finalVal = Enum.KeyCode[targetVal] or targetVal
 elseif comp._compType == "ColorPicker" and type(targetVal) == "table" and targetVal.r then
 finalVal = Color3.new(targetVal.r, targetVal.g, targetVal.b)
 end
-pcall(function()
+local okSet = pcall(function()
 comp:SetValue(finalVal, true)
 end)
+if okSet then
+comp._restoredFromAutoLoad = true
+end
 self._flags[flag] = finalVal
 elseif comp.GetValue then
 pcall(function()
@@ -6092,7 +6208,7 @@ end
 return comp
 end
 function Window:SaveConfig(profileName)
-profileName = profileName or "Default"
+profileName = tostring(profileName or "Default"):gsub("[^%w_%-%s]", "")
 if profileName == "" then profileName = "Default" end
 local serialized = {}
 local HttpService = game:GetService("HttpService")
@@ -6144,8 +6260,9 @@ Duration = 2.5
 })
 return true, count
 end
-function Window:LoadConfig(profileName, silent)
-profileName = profileName or "Default"
+function Window:LoadConfig(profileName, silent, onlyUnrestored)
+profileName = tostring(profileName or "Default"):gsub("[^%w_%-%s]", "")
+if profileName == "" then profileName = "Default" end
 local folder = self._configFolder or "Liyhub/Configs"
 local HttpService = game:GetService("HttpService")
 local rawJson = nil
@@ -6154,11 +6271,6 @@ local path = folder .. "/" .. profileName .. ".json"
 if isfile(path) then
 pcall(function()
 rawJson = readfile(path)
-end)
-end
-if not rawJson and isfile("Liyhub/Configs/" .. profileName .. ".json") then
-pcall(function()
-rawJson = readfile("Liyhub/Configs/" .. profileName .. ".json")
 end)
 end
 end
@@ -6214,11 +6326,14 @@ end
 end
 end
 if comp and comp.SetValue then
+if onlyUnrestored and comp._restoredFromAutoLoad then
+loadedCount = loadedCount + 1
+else
 local finalVal = savedVal
 if type(savedVal) == "table" and savedVal.__type == "Color3" then
 finalVal = Color3.new(savedVal.r or 1, savedVal.g or 1, savedVal.b or 1)
 elseif type(savedVal) == "table" and savedVal.__type == "EnumItem" then
-if savedVal.enum == "KeyCode" and Enum.KeyCode[savedVal.name] then
+if (savedVal.enum == "KeyCode" or savedVal.enum == "Enum.KeyCode") and Enum.KeyCode[savedVal.name] then
 finalVal = Enum.KeyCode[savedVal.name]
 end
 elseif comp._compType == "Keybind" and type(savedVal) == "string" then
@@ -6230,20 +6345,25 @@ local setOk = pcall(function()
 comp:SetValue(finalVal, true)
 end)
 if setOk then
+comp._restoredFromAutoLoad = true
 self._flags[flag] = finalVal
 loadedCount = loadedCount + 1
 end
 end
 end
+end
+if not silent or loadedCount > 0 then
 self:Notify({
 Title = "Config Loaded",
 Content = string.format("Profile '%s' loaded (%d settings applied).", profileName, loadedCount),
 Duration = 2.5
 })
+end
 return true, loadedCount
 end
 function Window:DeleteConfig(profileName)
-profileName = profileName or "Default"
+profileName = tostring(profileName or "Default"):gsub("[^%w_%-%s]", "")
+if profileName == "" then profileName = "Default" end
 if profileName == "Default" then
 self:Notify({
 Title = "Cannot Delete",
@@ -6255,16 +6375,23 @@ end
 local folder = self._configFolder or "Liyhub/Configs"
 if typeof(delfile) == "function" then
 pcall(function()
-delfile(folder .. "/" .. profileName .. ".json")
-end)
-pcall(function()
-if isfile and isfile("Liyhub/Configs/" .. profileName .. ".json") then
-delfile("Liyhub/Configs/" .. profileName .. ".json")
+local p = folder .. "/" .. profileName .. ".json"
+if isfile and isfile(p) then
+delfile(p)
+else
+delfile(p)
 end
 end)
 end
 if self._inMemoryConfigs then
 self._inMemoryConfigs[profileName] = nil
+end
+local curAuto, curAutoProf = self:GetAutoLoadConfig()
+if curAuto and curAutoProf == profileName then
+self:SetAutoLoadConfig(false, "Default")
+if self._autoLoadToggle and self._autoLoadToggle.SetValue then
+self._autoLoadToggle:SetValue(false, false)
+end
 end
 self:Notify({
 Title = "Config Deleted",
@@ -6289,9 +6416,6 @@ end)
 end
 end
 scan(folder)
-if folder ~= "Liyhub/Configs" then
-scan("Liyhub/Configs")
-end
 if self._inMemoryConfigs then
 for name in pairs(self._inMemoryConfigs) do
 if name ~= "Default" and not table.find(list, name) then
@@ -6302,7 +6426,8 @@ end
 return list
 end
 function Window:SetAutoLoadConfig(enabled, profileName)
-profileName = profileName or "Default"
+profileName = tostring(profileName or "Default"):gsub("[^%w_%-%s]", "")
+if profileName == "" then profileName = "Default" end
 self._autoLoadConfig = (enabled == true)
 self._autoLoadProfile = profileName
 local HttpService = game:GetService("HttpService")
@@ -6335,9 +6460,6 @@ local path = folder .. "/_autoload.json"
 if isfile(path) then
 pcall(function() raw = readfile(path) end)
 end
-if not raw and isfile("Liyhub/Configs/_autoload.json") then
-pcall(function() raw = readfile("Liyhub/Configs/_autoload.json") end)
-end
 end
 if not raw then raw = self._autoloadData end
 if raw then
@@ -6362,9 +6484,6 @@ if typeof(readfile) == "function" and typeof(isfile) == "function" then
 local path = folder .. "/" .. prof .. ".json"
 if isfile(path) then
 pcall(function() raw = readfile(path) end)
-end
-if not raw and isfile("Liyhub/Configs/" .. prof .. ".json") then
-pcall(function() raw = readfile("Liyhub/Configs/" .. prof .. ".json") end)
 end
 end
 if not raw and self._inMemoryConfigs and self._inMemoryConfigs[prof] then
@@ -6393,7 +6512,7 @@ lastCount = curCount
 stableTime = 0
 end
 end
-self:LoadConfig(prof, true)
+self:LoadConfig(prof, true, true)
 end)
 end
 function Window:Minimize()
@@ -6975,6 +7094,7 @@ local profileNameInput = cfgSec:CreateInput({
 Name = "Profile Name",
 Placeholder = "Enter config name...",
 Default = currentProfileName,
+IgnoreConfig = true,
 Callback = function(text)
 if type(text) == "string" and #text > 0 then
 currentProfileName = text
@@ -6986,6 +7106,7 @@ savedConfigDropdown = cfgSec:CreateDropdown({
 Name = "Select Saved Config",
 Options = self:GetConfigList(),
 Default = currentProfileName,
+IgnoreConfig = true,
 Callback = function(val)
 if type(val) == "string" and #val > 0 then
 currentProfileName = val
@@ -7004,10 +7125,20 @@ Buttons = {
 {
 Name = "Save Config",
 Callback = function()
-local pName = currentProfileName or "Default"
+local typed = profileNameInput and profileNameInput.GetValue and profileNameInput:GetValue()
+if type(typed) == "string" and #typed > 0 then
+currentProfileName = typed
+end
+local pName = tostring(currentProfileName or "Default"):gsub("[^%w_%-%s]", "")
+if pName == "" then pName = "Default" end
+currentProfileName = pName
 self:SaveConfig(pName)
 savedConfigDropdown:SetOptions(self:GetConfigList())
 savedConfigDropdown:SetValue(pName, false)
+local isAuto = self:GetAutoLoadConfig()
+if isAuto then
+self:SetAutoLoadConfig(true, pName)
+end
 end
 },
 {
@@ -7029,14 +7160,20 @@ pName = currentProfileName or "Default"
 end
 self:DeleteConfig(pName)
 savedConfigDropdown:SetOptions(self:GetConfigList())
+local nextVal = savedConfigDropdown:GetValue() or "Default"
+currentProfileName = nextVal
+if profileNameInput and profileNameInput.SetValue then
+profileNameInput:SetValue(nextVal, false)
+end
 end
 }
 }
 })
-cfgSec:CreateToggle({
+local autoLoadToggle = cfgSec:CreateToggle({
 Name = "Auto Load Config",
 Desc = "Automatically restore the selected config on script startup.",
 Default = autoEnabled,
+IgnoreConfig = true,
 Callback = function(state)
 local pName = savedConfigDropdown:GetValue()
 if not pName or pName == "" then
@@ -7050,11 +7187,13 @@ Duration = 2
 })
 end
 })
+self._autoLoadToggle = autoLoadToggle
 local devSec = settingsTab:CreateSection("Device Layout Presets")
 local layoutModeDropdown = devSec:CreateDropdown({
 Name = "Layout Structure Mode",
 Options = { "2 Columns (Split View)", "1 Column (Single Flow)" },
 Default = (self._currentDevice == "Android") and "1 Column (Single Flow)" or "2 Columns (Split View)",
+IgnoreConfig = true,
 Callback = function(choice)
 local isTwo = string.find(choice, "2") ~= nil
 if self._forceTwoColumns ~= isTwo then
@@ -7099,6 +7238,7 @@ Min = 70,
 Max = 140,
 Default = 100,
 Unit = "%",
+IgnoreConfig = true,
 Callback = function(val)
 self:SetScale(val / 100, true)
 end
@@ -7107,8 +7247,10 @@ self._scaleSlider = scaleSlider
 local ifSec = settingsTab:CreateSection("Interface Management")
 ifSec:CreateKeybind({
 Name = "Menu Toggle Keybind",
-Default = Enum.KeyCode.RightControl,
+Default = self._toggleKey or Enum.KeyCode.RightControl,
+IgnoreConfig = true,
 Callback = function(key)
+self:SetToggleKey(key)
 self:Notify({ Title = "Keybind Updated", Content = "Toggle key set to " .. tostring(key.Name), Duration = 2 })
 end
 })
@@ -7682,37 +7824,8 @@ end
 return
 end
 if comp._selectBox then
-if comp._container then
-comp._container.BackgroundColor3 = targetTheme.Element
-local st = comp._container:FindFirstChildOfClass("UIStroke")
-if st then
-st.Enabled = true
-st.Color = targetTheme.Border
-end
-end
-if comp._titleLabel then
-comp._titleLabel.TextColor3 = targetTheme.TextPrimary
-end
-if comp._label then
-comp._label.TextColor3 = targetTheme.TextPrimary
-end
-comp._selectBox.BackgroundColor3 = targetTheme.Element
-local sbStroke = comp._selectBox:FindFirstChildOfClass("UIStroke")
-if sbStroke then
-sbStroke.Color = targetTheme.Border
-end
-if comp._selectionLabel then
-comp._selectionLabel.TextColor3 = targetTheme.TextSecondary
-end
-if comp._chevron then
-comp._chevron.ImageColor3 = targetTheme.TextMuted
-end
-if comp._listContainer then
-comp._listContainer.BackgroundColor3 = targetTheme.Card
-local lcStroke = comp._listContainer:FindFirstChildOfClass("UIStroke")
-if lcStroke then
-lcStroke.Color = targetTheme.Border
-end
+if comp.SetTheme then
+comp:SetTheme(targetTheme, isDark)
 end
 return
 end
@@ -8241,7 +8354,8 @@ Row.__index = Row
 function Row.new(parent, theme, cleanup, components, window, sectionName)
 local rowFrame = Instance.new("Frame")
 rowFrame.Name = "Row"
-rowFrame.Size = UDim2.new(1, 0, 0, theme.SmallElementHeight or 34)
+rowFrame.Size = UDim2.new(1, 0, 0, 0)
+rowFrame.AutomaticSize = Enum.AutomaticSize.Y
 rowFrame.BackgroundTransparency = 1
 rowFrame.BorderSizePixel = 0
 rowFrame.Parent = parent
@@ -8273,7 +8387,8 @@ for idx, item in ipairs(self._items) do
 local target = item._container or item
 if target and target:IsA("GuiObject") then
 target.LayoutOrder = idx
-target.Size = UDim2.new(widthScale, -math.floor(gapTotal / count), 1, 0)
+local h = item._closedHeight or (target.Size.Y.Offset > 0 and target.Size.Y.Offset) or (self._theme and self._theme.SmallElementHeight) or 34
+target.Size = UDim2.new(widthScale, -math.floor(gapTotal / count), 0, h)
 end
 end
 end
@@ -8672,7 +8787,9 @@ self._body,
 options,
 self._window._theme,
 self._window._cleanup,
-self._window._components
+self._window._components,
+self._window,
+self._name
 )
 return self:_registerItem(prg)
 end

@@ -13,7 +13,7 @@ end
 local Progression = {}
 Progression.__index = Progression
 
-function Progression.new(parent, options, theme, cleanup, componentRegistry)
+function Progression.new(parent, options, theme, cleanup, componentRegistry, window, sectionName)
     options = options or {}
     local isDark = (theme.IsLight ~= true and theme.Name ~= "Pure White")
     local titleText = options.Title or options.Name or "Progression"
@@ -275,6 +275,8 @@ function Progression.new(parent, options, theme, cleanup, componentRegistry)
         _callback = onStepChanged,
         _components = componentRegistry or {},
         _nestedComponents = {},
+        _window = window,
+        _sectionName = sectionName,
         _cleanup = cleanup,
         _conns = {},
     }, Progression)
@@ -376,6 +378,9 @@ function Progression:CreateToggle(options)
     if toggleCtor then
         local t = toggleCtor.new(self._nestedContainer, options, self._theme, self._cleanup)
         table.insert(self._nestedComponents, t)
+        if self._window and self._window.RegisterComponent then
+            self._window:RegisterComponent(t, options, self._sectionName, "Toggle")
+        end
         return t
     end
     return nil
@@ -389,6 +394,9 @@ function Progression:CreateDropdown(options)
     if dropdownCtor then
         local d = dropdownCtor.new(self._nestedContainer, options, self._theme, self._cleanup)
         table.insert(self._nestedComponents, d)
+        if self._window and self._window.RegisterComponent then
+            self._window:RegisterComponent(d, options, self._sectionName, "Dropdown")
+        end
         return d
     end
     return nil
@@ -402,6 +410,9 @@ function Progression:CreateSlider(options)
     if sliderCtor then
         local s = sliderCtor.new(self._nestedContainer, options, self._theme, self._cleanup)
         table.insert(self._nestedComponents, s)
+        if self._window and self._window.RegisterComponent then
+            self._window:RegisterComponent(s, options, self._sectionName, "Slider")
+        end
         return s
     end
     return nil
@@ -428,6 +439,9 @@ function Progression:CreateInput(options)
     if inputCtor then
         local inp = inputCtor.new(self._nestedContainer, options, self._theme, self._cleanup)
         table.insert(self._nestedComponents, inp)
+        if self._window and self._window.RegisterComponent then
+            self._window:RegisterComponent(inp, options, self._sectionName, "Input")
+        end
         return inp
     end
     return nil

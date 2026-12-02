@@ -12,7 +12,8 @@ function DropdownGroup.new(parent, options, theme, cleanup, dropdownModule)
     
     local row = Instance.new("Frame")
     row.Name = "DropdownGroup"
-    row.Size = UDim2.new(1, 0, 0, 52)
+    row.Size = UDim2.new(1, 0, 0, 0)
+    row.AutomaticSize = Enum.AutomaticSize.Y
     row.BackgroundTransparency = 1
     row.BorderSizePixel = 0
     row.Parent = parent
@@ -51,8 +52,12 @@ function DropdownGroup:_rebalanceSizes()
     local widthScale = 1 / count
     for idx, d in ipairs(self._dropdowns) do
         d._container.LayoutOrder = idx
-        d._container.Size = UDim2.new(widthScale, -math.floor(gapTotal / count), 1, 0)
+        d._container.Size = UDim2.new(widthScale, -math.floor(gapTotal / count), 0, d._closedHeight or 50)
     end
+end
+
+function DropdownGroup:GetDropdowns()
+    return self._dropdowns
 end
 
 function DropdownGroup:AddDropdown(options)
