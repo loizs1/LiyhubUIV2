@@ -116,8 +116,16 @@ function Layout:GetSectionParent(sectionOptions)
     self._sectionCount = self._sectionCount + 1
     local order = self._sectionCount
     local side = nil
-    if sectionOptions and sectionOptions.Side then
-        side = sectionOptions.Side
+    if sectionOptions then
+        if sectionOptions.Side then
+            side = sectionOptions.Side
+        elseif sectionOptions.Position then
+            side = sectionOptions.Position
+        elseif sectionOptions.Column == 2 then
+            side = "Right"
+        elseif sectionOptions.Column == 1 then
+            side = "Left"
+        end
     end
     if not side then
         side = (order % 2 == 1) and "Left" or "Right"

@@ -116,6 +116,7 @@ local LiyHubUI = {
     Emotes = IconService and (IconService.UniversalEmotes or IconService.Emotes or IconService.Icons),
     IconService = IconService,
     ResolveIcon = IconService and IconService.Resolve,
+    ApplyIcon = IconService and IconService.Apply,
     Sizes = {
         PC = PC,
         Android = Android,
@@ -258,6 +259,11 @@ end
 LiyHubUI.Create = LiyHubUI.CreateWindow
 LiyHubUI.Notification = LiyHubUI.CreateNotification
 LiyHubUI.CreateNotifier = LiyHubUI.CreateNotification
+pcall(function()
+    if getgenv then
+        getgenv().__LIYHUB_UI_V2_LIB = LiyHubUI
+    end
+end)
 
 return LiyHubUI
 """

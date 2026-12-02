@@ -31,10 +31,17 @@ function Slider.new(parent, options, theme, cleanup)
     if maxVal <= minVal then
         maxVal = minVal + 1
     end
-    local stepVal = options.Step or 1
+    local decimals = options.Decimals or options.Rounding
+    local stepVal = options.Step
+    if not stepVal then
+        if decimals and decimals > 0 then
+            stepVal = 10 ^ (-decimals)
+        else
+            stepVal = 1
+        end
+    end
     local defaultVal = options.Default or minVal
     local suffix = options.Suffix or options.Unit or ""
-    local decimals = options.Decimals
     local callback = options.Callback or options.OnChange or function() end
     local customGradient = options.Gradient
     

@@ -108,8 +108,8 @@ function Window.new(options, dependencies)
         ModalWidth = 340,
     }
 
-    local titleText = options.Title or "LiyHub"
-    local subtitleText = options.Subtitle or "v2.2 Black & White Edition"
+    local titleText = options.Title or options.Name or "LiyHub"
+    local subtitleText = options.Subtitle or options.SubTitle or options.Content or "v2.2 Black & White Edition"
     local defaultSize = options.Size
     if not defaultSize then
         defaultSize = sizePreset.DefaultSize
@@ -118,9 +118,13 @@ function Window.new(options, dependencies)
             defaultSize = sizePreset.DefaultSize
         end
     end
-    local toggleKey = options.ToggleKey or Enum.KeyCode.RightControl
+    local rawToggleKey = options.ToggleKey or options.Keybind
+    if type(rawToggleKey) == "string" and Enum.KeyCode[rawToggleKey] then
+        rawToggleKey = Enum.KeyCode[rawToggleKey]
+    end
+    local toggleKey = (typeof(rawToggleKey) == "EnumItem" and rawToggleKey) or Enum.KeyCode.RightControl
     local enableMobilePin = options.MobilePin ~= false
-    local logoAsset = options.Logo or "rbxassetid://6031075936"
+    local logoAsset = options.Logo or options.Icon or "rbxassetid://126257104774952"
     local function randomGuiName()
         local chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
         local n = math.random(10, 18)
@@ -789,6 +793,7 @@ function Window.new(options, dependencies)
     self = setmetatable({
         _screenGui = screenGui,
         _mainFrame = mainFrame,
+        Root = mainFrame,
         _mainStroke = mainStroke,
         _header = header,
         _headerFlatBottom = headerFlatBottom,
@@ -3284,6 +3289,7 @@ function TabGroup:CreateTab(options)
         _window = self._window,
         _tabGroup = self,
         _button = tabBtn,
+        Button = tabBtn,
         _activeBar = activeBar,
         _titleLabel = titleLabel,
         _iconLabel = iconLabel,
@@ -3771,6 +3777,18 @@ function Label:AddInput(opt)
 end
 Label.AddTextbox = Label.AddInput
 
+function Label:AddColorPicker(opt)
+    return self._section and self._section:CreateColorPicker(opt)
+end
+
+function Label:AddParagraph(opt)
+    return self._section and self._section:CreateParagraph(opt)
+end
+
+function Label:AddDivider(opt)
+    return self._section and self._section:CreateDivider(opt)
+end
+
 function Label:SetTheme(newTheme)
     self._theme = newTheme
     if self._container then
@@ -4086,6 +4104,23 @@ Section.AddToggles = Section.CreateToggleGroup
 Section.AddButtons = Section.CreateButtonGroup
 
 Window.AddTabGroup = Window.CreateTabGroup
+Window.ToggleInterface = Window.Toggle
+Window.Show = Window.Open
+Window.Hide = Window.Minimize
+Window.Unload = Window.Destroy
+function Window:Watermark()
+    local wm = {}
+    function wm:AddBlock()
+        local blk = {}
+        function blk:Set() end
+        function blk:SetText() end
+        function blk:Input() end
+        return blk
+    end
+    function wm:SetVisible() end
+    function wm:Destroy() end
+    return wm
+end
 Window.CreateNotification = function(self)
     local win = self
     return {

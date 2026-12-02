@@ -15,7 +15,7 @@ local SearchRectOffset = Vector2.new(650, 825)
 function Dropdown.new(parent, options, theme, cleanup)
     options = options or {}
     local text = options.Title or options.Name or options.Text or "Dropdown"
-    local rawOptions = options.Values or options.Options or {}
+    local rawOptions = options.Values or options.Options or options.Items or {}
     local isMulti = options.MultiSelect == true or options.Multi == true
     local defaultVal = options.Default
     local callback = options.Callback or options.OnChange or function() end
@@ -726,6 +726,7 @@ end
 
 Dropdown.Refresh = Dropdown.SetOptions
 Dropdown.SetValues = Dropdown.SetOptions
+Dropdown.SetItems = Dropdown.SetOptions
 Dropdown.Set = Dropdown.SetValue
 Dropdown.Get = Dropdown.GetValue
 

@@ -123,6 +123,8 @@ PureWhite.AccentStepInactive = Color3.fromRGB(215, 220, 228)
 PureWhite.ToggleActive = Color3.fromRGB(20, 22, 26)
 PureWhite.ToggleInactive = Color3.fromRGB(215, 218, 225)
 PureWhite.ToggleBorderInactive = Color3.fromRGB(190, 195, 205)
+PureWhite.ToggleKnob = Color3.fromRGB(255, 255, 255)
+PureWhite.ToggleKnobInactive = Color3.fromRGB(90, 95, 108)
 PureWhite.SliderTrack = Color3.fromRGB(220, 224, 232)
 PureWhite.SliderFill = Color3.fromRGB(20, 22, 26)
 PureWhite.Button = Color3.fromRGB(236, 238, 243)
@@ -656,8 +658,16 @@ function Layout:GetSectionParent(sectionOptions)
 self._sectionCount = self._sectionCount + 1
 local order = self._sectionCount
 local side = nil
-if sectionOptions and sectionOptions.Side then
+if sectionOptions then
+if sectionOptions.Side then
 side = sectionOptions.Side
+elseif sectionOptions.Position then
+side = sectionOptions.Position
+elseif sectionOptions.Column == 2 then
+side = "Right"
+elseif sectionOptions.Column == 1 then
+side = "Left"
+end
 end
 if not side then
 side = (order % 2 == 1) and "Left" or "Right"
@@ -1969,10 +1979,17 @@ local maxVal = options.Max or 100
 if maxVal <= minVal then
 maxVal = minVal + 1
 end
-local stepVal = options.Step or 1
+local decimals = options.Decimals or options.Rounding
+local stepVal = options.Step
+if not stepVal then
+if decimals and decimals > 0 then
+stepVal = 10 ^ (-decimals)
+else
+stepVal = 1
+end
+end
 local defaultVal = options.Default or minVal
 local suffix = options.Suffix or options.Unit or ""
-local decimals = options.Decimals
 local callback = options.Callback or options.OnChange or function() end
 local customGradient = options.Gradient
 local container = Instance.new("Frame")
@@ -2575,7 +2592,7 @@ local SearchRectOffset = Vector2.new(650, 825)
 function Dropdown.new(parent, options, theme, cleanup)
 options = options or {}
 local text = options.Title or options.Name or options.Text or "Dropdown"
-local rawOptions = options.Values or options.Options or {}
+local rawOptions = options.Values or options.Options or options.Items or {}
 local isMulti = options.MultiSelect == true or options.Multi == true
 local defaultVal = options.Default
 local callback = options.Callback or options.OnChange or function() end
@@ -3232,6 +3249,7 @@ end
 end
 Dropdown.Refresh = Dropdown.SetOptions
 Dropdown.SetValues = Dropdown.SetOptions
+Dropdown.SetItems = Dropdown.SetOptions
 Dropdown.Set = Dropdown.SetValue
 Dropdown.Get = Dropdown.GetValue
 return Dropdown
@@ -4799,6 +4817,25 @@ accept = "check",
 layers = "focus",
 dark = "moon",
 light = "sun",
+trophy = "star",
+award = "star",
+sparkles = "star",
+coins = "gem",
+["heart-pulse"] = "shield",
+["user-check"] = "user",
+users = "user",
+activity = "zap",
+["shopping-bag"] = "cart",
+clock = "settings",
+gift = "package",
+wind = "zap",
+gauge = "sliders",
+filter = "sliders",
+["circle-dot"] = "target",
+["refresh-cw"] = "wrench",
+unlock = "lock",
+["paw-print"] = "gamepad",
+brain = "focus",
 }
 local IconsProxy = setmetatable({}, {
 __index = function(_, key)
@@ -5059,8 +5096,8 @@ SidebarWidth = 190,
 HeaderHeight = 48,
 ModalWidth = 340,
 }
-local titleText = options.Title or "LiyHub"
-local subtitleText = options.Subtitle or "v2.2 Black & White Edition"
+local titleText = options.Title or options.Name or "LiyHub"
+local subtitleText = options.Subtitle or options.SubTitle or options.Content or "v2.2 Black & White Edition"
 local defaultSize = options.Size
 if not defaultSize then
 defaultSize = sizePreset.DefaultSize
@@ -5069,9 +5106,13 @@ if defaultSize == UDim2.fromOffset(740, 490) or defaultSize == UDim2.new(0, 740,
 defaultSize = sizePreset.DefaultSize
 end
 end
-local toggleKey = options.ToggleKey or Enum.KeyCode.RightControl
+local rawToggleKey = options.ToggleKey or options.Keybind
+if type(rawToggleKey) == "string" and Enum.KeyCode[rawToggleKey] then
+rawToggleKey = Enum.KeyCode[rawToggleKey]
+end
+local toggleKey = (typeof(rawToggleKey) == "EnumItem" and rawToggleKey) or Enum.KeyCode.RightControl
 local enableMobilePin = options.MobilePin ~= false
-local logoAsset = options.Logo or "rbxassetid://6031075936"
+local logoAsset = options.Logo or options.Icon or "rbxassetid://126257104774952"
 local function randomGuiName()
 local chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 local n = math.random(10, 18)
@@ -5669,6 +5710,7 @@ end
 self = setmetatable({
 _screenGui = screenGui,
 _mainFrame = mainFrame,
+Root = mainFrame,
 _mainStroke = mainStroke,
 _header = header,
 _headerFlatBottom = headerFlatBottom,
@@ -7972,6 +8014,7 @@ local tabObj = setmetatable({
 _window = self._window,
 _tabGroup = self,
 _button = tabBtn,
+Button = tabBtn,
 _activeBar = activeBar,
 _titleLabel = titleLabel,
 _iconLabel = iconLabel,
@@ -8398,6 +8441,15 @@ function Label:AddInput(opt)
 return self._section and self._section:CreateInput(opt)
 end
 Label.AddTextbox = Label.AddInput
+function Label:AddColorPicker(opt)
+return self._section and self._section:CreateColorPicker(opt)
+end
+function Label:AddParagraph(opt)
+return self._section and self._section:CreateParagraph(opt)
+end
+function Label:AddDivider(opt)
+return self._section and self._section:CreateDivider(opt)
+end
 function Label:SetTheme(newTheme)
 self._theme = newTheme
 if self._container then
@@ -8688,6 +8740,23 @@ Section.AddInputs = Section.CreateInputGroup
 Section.AddToggles = Section.CreateToggleGroup
 Section.AddButtons = Section.CreateButtonGroup
 Window.AddTabGroup = Window.CreateTabGroup
+Window.ToggleInterface = Window.Toggle
+Window.Show = Window.Open
+Window.Hide = Window.Minimize
+Window.Unload = Window.Destroy
+function Window:Watermark()
+local wm = {}
+function wm:AddBlock()
+local blk = {}
+function blk:Set() end
+function blk:SetText() end
+function blk:Input() end
+return blk
+end
+function wm:SetVisible() end
+function wm:Destroy() end
+return wm
+end
 Window.CreateNotification = function(self)
 local win = self
 return {
@@ -8746,6 +8815,7 @@ Icons = IconService and (IconService.UniversalEmotes or IconService.Icons),
 Emotes = IconService and (IconService.UniversalEmotes or IconService.Emotes or IconService.Icons),
 IconService = IconService,
 ResolveIcon = IconService and IconService.Resolve,
+ApplyIcon = IconService and IconService.Apply,
 Sizes = {
 PC = PC,
 Android = Android,
@@ -8879,4 +8949,9 @@ end
 LiyHubUI.Create = LiyHubUI.CreateWindow
 LiyHubUI.Notification = LiyHubUI.CreateNotification
 LiyHubUI.CreateNotifier = LiyHubUI.CreateNotification
+pcall(function()
+if getgenv then
+getgenv().__LIYHUB_UI_V2_LIB = LiyHubUI
+end
+end)
 return LiyHubUI
