@@ -9071,4 +9071,50 @@ if getgenv then
 getgenv().__LIYHUB_UI_V2_LIB = LiyHubUI
 end
 end)
+do
+local setIdentity = setthreadidentity or setidentity or set_thread_identity
+local guarded = setmetatable({}, { __mode = "k" })
+local harden
+local function guard(method)
+return function(...)
+if setIdentity then
+pcall(setIdentity, 8)
+end
+local args = table.pack(...)
+local results = table.pack(pcall(method, table.unpack(args, 1, args.n)))
+if not results[1] and tostring(results[2]):find("lacking capability", 1, true) then
+task.spawn(function()
+results = table.pack(pcall(method, table.unpack(args, 1, args.n)))
+end)
+end
+if not results[1] then
+error(results[2], 2)
+end
+for index = 2, results.n do
+harden(results[index])
+end
+return table.unpack(results, 2, results.n)
+end
+end
+harden = function(object)
+if type(object) ~= "table" or guarded[object] then
+return
+end
+guarded[object] = true
+local meta = getmetatable(object)
+local class = type(meta) == "table" and type(meta.__index) == "table" and meta.__index or nil
+local methods = {}
+for _, source in ipairs({ class or {}, object }) do
+for name, value in pairs(source) do
+if type(name) == "string" and type(value) == "function" and name:match("^%u") then
+methods[name] = value
+end
+end
+end
+for name, method in pairs(methods) do
+pcall(rawset, object, name, guard(method))
+end
+end
+harden(LiyHubUI)
+end
 return LiyHubUI
