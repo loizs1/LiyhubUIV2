@@ -35,7 +35,7 @@ function Toggle.new(parent, options, theme, cleanup)
     
     local label = Instance.new("TextLabel")
     label.Name = "Label"
-    label.Size = UDim2.new(1, -44, 0, 18)
+    label.Size = UDim2.new(1, -54, 0, 18)
     label.Position = UDim2.new(0, 10, 0, desc and 6 or 8)
     label.BackgroundTransparency = 1
     label.Text = text
@@ -43,6 +43,7 @@ function Toggle.new(parent, options, theme, cleanup)
     label.Font = theme.FontBold
     label.TextSize = 11
     label.TextXAlignment = Enum.TextXAlignment.Left
+    label.TextTruncate = Enum.TextTruncate.AtEnd
     label.Active = false
     label.Parent = container
     
@@ -50,7 +51,7 @@ function Toggle.new(parent, options, theme, cleanup)
     if desc then
         descLabel = Instance.new("TextLabel")
         descLabel.Name = "Description"
-        descLabel.Size = UDim2.new(1, -44, 0, 14)
+        descLabel.Size = UDim2.new(1, -54, 0, 14)
         descLabel.Position = UDim2.new(0, 10, 0, 26)
         descLabel.BackgroundTransparency = 1
         descLabel.Text = desc

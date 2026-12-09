@@ -50,16 +50,23 @@ end
 function ToggleGroup:_rebalanceSizes()
     local count = #self._toggles
     if count == 0 then return end
-    local h = self._theme.SmallElementHeight or 34
+    local defaultH = self._theme.SmallElementHeight or 34
     if self._isDown then
-        local totalH = count * h + (count - 1) * 6
-        self._container.Size = UDim2.new(1, 0, 0, totalH)
+        local totalH = 0
         for idx, t in ipairs(self._toggles) do
+            local itemH = (t._container and t._container.Size.Y.Offset > 0) and t._container.Size.Y.Offset or defaultH
             t._container.LayoutOrder = idx
-            t._container.Size = UDim2.new(1, 0, 0, h)
+            t._container.Size = UDim2.new(1, 0, 0, itemH)
+            totalH = totalH + itemH + (idx > 1 and 6 or 0)
         end
+        self._container.Size = UDim2.new(1, 0, 0, totalH)
     else
-        self._container.Size = UDim2.new(1, 0, 0, h)
+        local maxH = defaultH
+        for _, t in ipairs(self._toggles) do
+            local itemH = (t._container and t._container.Size.Y.Offset > 0) and t._container.Size.Y.Offset or defaultH
+            if itemH > maxH then maxH = itemH end
+        end
+        self._container.Size = UDim2.new(1, 0, 0, maxH)
         local gapTotal = (count - 1) * 6
         local widthScale = 1 / count
         for idx, t in ipairs(self._toggles) do

@@ -1705,7 +1705,7 @@ stroke.Parent = container
 end
 local label = Instance.new("TextLabel")
 label.Name = "Label"
-label.Size = UDim2.new(1, -44, 0, 18)
+label.Size = UDim2.new(1, -54, 0, 18)
 label.Position = UDim2.new(0, 10, 0, desc and 6 or 8)
 label.BackgroundTransparency = 1
 label.Text = text
@@ -1713,13 +1713,14 @@ label.TextColor3 = theme.TextPrimary
 label.Font = theme.FontBold
 label.TextSize = 11
 label.TextXAlignment = Enum.TextXAlignment.Left
+label.TextTruncate = Enum.TextTruncate.AtEnd
 label.Active = false
 label.Parent = container
 local descLabel = nil
 if desc then
 descLabel = Instance.new("TextLabel")
 descLabel.Name = "Description"
-descLabel.Size = UDim2.new(1, -44, 0, 14)
+descLabel.Size = UDim2.new(1, -54, 0, 14)
 descLabel.Position = UDim2.new(0, 10, 0, 26)
 descLabel.BackgroundTransparency = 1
 descLabel.Text = desc
@@ -1906,16 +1907,23 @@ end
 function ToggleGroup:_rebalanceSizes()
 local count = #self._toggles
 if count == 0 then return end
-local h = self._theme.SmallElementHeight or 34
+local defaultH = self._theme.SmallElementHeight or 34
 if self._isDown then
-local totalH = count * h + (count - 1) * 6
-self._container.Size = UDim2.new(1, 0, 0, totalH)
+local totalH = 0
 for idx, t in ipairs(self._toggles) do
+local itemH = (t._container and t._container.Size.Y.Offset > 0) and t._container.Size.Y.Offset or defaultH
 t._container.LayoutOrder = idx
-t._container.Size = UDim2.new(1, 0, 0, h)
+t._container.Size = UDim2.new(1, 0, 0, itemH)
+totalH = totalH + itemH + (idx > 1 and 6 or 0)
 end
+self._container.Size = UDim2.new(1, 0, 0, totalH)
 else
-self._container.Size = UDim2.new(1, 0, 0, h)
+local maxH = defaultH
+for _, t in ipairs(self._toggles) do
+local itemH = (t._container and t._container.Size.Y.Offset > 0) and t._container.Size.Y.Offset or defaultH
+if itemH > maxH then maxH = itemH end
+end
+self._container.Size = UDim2.new(1, 0, 0, maxH)
 local gapTotal = (count - 1) * 6
 local widthScale = 1 / count
 for idx, t in ipairs(self._toggles) do
