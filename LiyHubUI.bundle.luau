@@ -12,6 +12,47 @@ local result = loader()
 _cache[name] = result
 return result
 end
+local function _liyScale(gui)
+local scale = 1
+local node = gui
+while node do
+local uiScale = node:FindFirstChildOfClass("UIScale")
+if uiScale then
+scale = scale * uiScale.Scale
+end
+node = node.Parent
+end
+if scale <= 0 then
+return 1
+end
+return scale
+end
+local function _liyFitCanvas(scroll, list)
+scroll.AutomaticCanvasSize = Enum.AutomaticSize.None
+local queued = false
+local function update()
+queued = false
+if not scroll.Parent then
+return
+end
+local pad = scroll:FindFirstChildOfClass("UIPadding")
+local height = list.AbsoluteContentSize.Y / _liyScale(scroll)
+if pad then
+height = height + pad.PaddingTop.Offset + pad.PaddingBottom.Offset
+end
+scroll.CanvasSize = UDim2.new(0, 0, 0, math.ceil(height))
+end
+local function schedule()
+if not queued then
+queued = true
+task.defer(update)
+end
+end
+list:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(schedule)
+scroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(schedule)
+scroll.AncestryChanged:Connect(schedule)
+schedule()
+end
 _modules["src/themes/PureBlackWhite"] = function()
 local PureBlackWhite = {
 Name = "Pure Black & White",
@@ -642,6 +683,9 @@ self._dualContainer = dualContainer
 self._leftColumn = leftCol
 self._rightColumn = rightCol
 self._singleColumn = singleCol
+_liyFitCanvas(leftCol, leftList)
+_liyFitCanvas(rightCol, rightList)
+_liyFitCanvas(singleCol, singleList)
 end
 function Layout:GetSectionParent(sectionOptions)
 self._sectionCount = self._sectionCount + 1
@@ -2801,6 +2845,7 @@ local sfList = Instance.new("UIListLayout")
 sfList.SortOrder = Enum.SortOrder.LayoutOrder
 sfList.Padding = UDim.new(0, 2)
 sfList.Parent = scrollFrame
+_liyFitCanvas(scrollFrame, sfList)
 local self = setmetatable({
 _container = container,
 _titleLabel = titleLabel,
@@ -5067,6 +5112,7 @@ pad.PaddingLeft = UDim.new(0, 12)
 pad.PaddingRight = UDim.new(0, 14)
 pad.PaddingBottom = UDim.new(0, 12)
 pad.Parent = scroll
+_liyFitCanvas(scroll, list)
 self._overlay = overlay
 self._panel = panel
 self._panelScale = scale
@@ -7029,6 +7075,7 @@ tabGroupsPadding.PaddingBottom = UDim.new(0, 8)
 tabGroupsPadding.PaddingLeft = UDim.new(0, 8)
 tabGroupsPadding.PaddingRight = UDim.new(0, 8)
 tabGroupsPadding.Parent = tabGroupsScroll
+_liyFitCanvas(tabGroupsScroll, tabGroupsList)
 local profileCard = Instance.new("TextButton")
 profileCard.Name = "ProfileCard"
 profileCard.Size = UDim2.new(1, -16, 0, 46)
@@ -8569,7 +8616,7 @@ _tabsList = tList,
 local function updateTabsHeight()
 local count = #tabGroupObj._tabs
 local calculatedH = count > 0 and (count * 32 + (count - 1) * 3) or 0
-local h = math.max(tList.AbsoluteContentSize.Y, calculatedH)
+local h = math.max(tList.AbsoluteContentSize.Y / _liyScale(tList), calculatedH)
 tabsFrame.Size = UDim2.new(1, 0, 0, h)
 if not tabGroupObj._collapsed then
 groupContainer.Size = UDim2.new(1, 0, 0, 22 + (h > 0 and (3 + h) or 0))
@@ -9571,7 +9618,7 @@ _itemCount = 0,
 _name = sectionName,
 }, Section)
 local function updateBodyHeight()
-local h = bList.AbsoluteContentSize.Y
+local h = bList.AbsoluteContentSize.Y / _liyScale(sBody)
 if h == 0 and sBody then
 local calcH = 0
 for _, child in ipairs(sBody:GetChildren()) do
