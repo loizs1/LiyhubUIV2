@@ -4708,6 +4708,640 @@ end
 end
 return Progress
 end
+_modules["src/components/Popup"] = function()
+local TweenService = game:GetService("TweenService")
+local Popup = {}
+Popup.__index = Popup
+local CustomColors = {
+lightblue = "rgb(120, 200, 255)",
+blue = "rgb(75, 165, 255)",
+green = "rgb(115, 220, 150)",
+red = "rgb(235, 110, 110)",
+yellow = "rgb(245, 200, 105)",
+orange = "rgb(255, 160, 80)",
+gray = "rgb(150, 156, 170)",
+grey = "rgb(150, 156, 170)",
+}
+-- Makes script text safe for RichText: custom color tags become <font>, stray & and < are escaped.
+local function rich(text)
+local s = tostring(text or "")
+for name, color in pairs(CustomColors) do
+s = s:gsub("<" .. name .. ">", '<font color="' .. color .. '">'):gsub("</" .. name .. ">", "</font>")
+end
+s = s:gsub("&([%w#]*;?)", function(rest)
+if rest:match("^%a+;$") or rest:match("^#%d+;$") then
+return "&" .. rest
+end
+return "&amp;" .. rest
+end)
+s = s:gsub("<([^%a/])", "&lt;%1")
+s = s:gsub("<$", "&lt;")
+return s
+end
+local function plainText(text)
+return (tostring(text or ""):gsub("<[^>]->", ""))
+end
+local function colorToRich(c)
+return string.format("rgb(%d, %d, %d)", math.floor(c.R * 255), math.floor(c.G * 255), math.floor(c.B * 255))
+end
+local function label(parent, props)
+local l = Instance.new("TextLabel")
+l.BackgroundTransparency = 1
+l.BorderSizePixel = 0
+l.RichText = props.Rich ~= false
+l.TextWrapped = true
+l.TextXAlignment = props.AlignX or Enum.TextXAlignment.Left
+l.TextYAlignment = Enum.TextYAlignment.Top
+l.Font = props.Font
+l.TextSize = props.Size or 11
+l.TextColor3 = props.Color
+l.Size = props.FrameSize or UDim2.new(1, 0, 0, 0)
+l.AutomaticSize = props.Auto or Enum.AutomaticSize.Y
+l.Text = props.Rich == false and tostring(props.Text or "") or rich(props.Text)
+l.LayoutOrder = props.Order or 0
+l.ZIndex = props.Z or 62
+l.Name = props.Name or "Text"
+l.Parent = parent
+return l
+end
+function Popup.new(parent, options, theme, cleanup, window)
+options = type(options) == "table" and options or {}
+local self = setmetatable({
+_window = window,
+_theme = theme,
+_payload = {},
+_open = false,
+_overlay = nil,
+_query = "",
+_buttonText = tostring(options.ButtonText or "Open"),
+_onOpen = options.OnOpen,
+_onClose = options.OnClose,
+}, Popup)
+local container = Instance.new("Frame")
+container.Name = "Popup_" .. plainText(options.Title or "Details")
+container.Size = UDim2.new(1, 0, 0, 42)
+container.BackgroundColor3 = theme.Element
+container.BorderSizePixel = 0
+container.Parent = parent
+local corner = Instance.new("UICorner")
+corner.CornerRadius = theme.SmallCornerRadius or UDim.new(0, 6)
+corner.Parent = container
+if theme.UseStrokes then
+local stroke = Instance.new("UIStroke")
+stroke.Name = "BorderStroke"
+stroke.Color = theme.Border
+stroke.Thickness = 1
+stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+stroke.Parent = container
+self._stroke = stroke
+end
+local title = Instance.new("TextLabel")
+title.Name = "Title"
+title.Size = UDim2.new(1, -40, 0, 16)
+title.Position = UDim2.new(0, 10, 0, 5)
+title.BackgroundTransparency = 1
+title.RichText = true
+title.Font = theme.FontBold
+title.TextSize = (theme.FontSizeSmall or 10) + 1
+title.TextColor3 = theme.TextPrimary
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.TextTruncate = Enum.TextTruncate.AtEnd
+title.Parent = container
+local sub = Instance.new("TextLabel")
+sub.Name = "Summary"
+sub.Size = UDim2.new(1, -40, 0, 14)
+sub.Position = UDim2.new(0, 10, 0, 22)
+sub.BackgroundTransparency = 1
+sub.RichText = true
+sub.Font = theme.FontRegular
+sub.TextSize = 10
+sub.TextColor3 = theme.TextMuted
+sub.TextXAlignment = Enum.TextXAlignment.Left
+sub.TextTruncate = Enum.TextTruncate.AtEnd
+sub.Parent = container
+local button = Instance.new("TextButton")
+button.Name = "OpenButton"
+button.Size = UDim2.fromScale(1, 1)
+button.BackgroundTransparency = 1
+button.AutoButtonColor = false
+button.Text = ""
+button.ZIndex = 3
+button.Parent = container
+local chevron = Instance.new("Frame")
+chevron.Name = "Chevron"
+chevron.Size = UDim2.fromOffset(10, 14)
+chevron.AnchorPoint = Vector2.new(1, 0.5)
+chevron.Position = UDim2.new(1, -14, 0.5, 0)
+chevron.BackgroundTransparency = 1
+chevron.ZIndex = 2
+chevron.Parent = container
+local chevronBars = {}
+for index, rot in ipairs({ 45, -45 }) do
+local bar = Instance.new("Frame")
+bar.Name = "Bar" .. index
+bar.Size = UDim2.fromOffset(9, 2)
+bar.AnchorPoint = Vector2.new(0.5, 0.5)
+bar.Position = UDim2.new(0.5, 0, 0.5, index == 1 and -3 or 3)
+bar.Rotation = rot
+bar.BackgroundColor3 = theme.TextSecondary
+bar.BorderSizePixel = 0
+bar.ZIndex = 2
+bar.Parent = chevron
+local bc = Instance.new("UICorner")
+bc.CornerRadius = UDim.new(1, 0)
+bc.Parent = bar
+chevronBars[index] = bar
+end
+self._container = container
+self._titleLbl = title
+self._subLbl = sub
+self._button = button
+self._chevron = chevron
+self._chevronBars = chevronBars
+local clickConn = button.Activated:Connect(function()
+self:Toggle()
+end)
+local hoverInfo = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local hoverIn = button.MouseEnter:Connect(function()
+TweenService:Create(container, hoverInfo, { BackgroundColor3 = self._theme.ElementHover or self._theme.Element }):Play()
+TweenService:Create(chevron, hoverInfo, { Position = UDim2.new(1, -10, 0.5, 0) }):Play()
+for _, bar in ipairs(chevronBars) do
+TweenService:Create(bar, hoverInfo, { BackgroundColor3 = self._theme.TextPrimary }):Play()
+end
+end)
+local hoverOut = button.MouseLeave:Connect(function()
+TweenService:Create(container, hoverInfo, { BackgroundColor3 = self._theme.Element }):Play()
+TweenService:Create(chevron, hoverInfo, { Position = UDim2.new(1, -14, 0.5, 0) }):Play()
+for _, bar in ipairs(chevronBars) do
+TweenService:Create(bar, hoverInfo, { BackgroundColor3 = self._theme.TextSecondary }):Play()
+end
+end)
+if cleanup then
+cleanup:Add(clickConn)
+cleanup:Add(hoverIn)
+cleanup:Add(hoverOut)
+cleanup:Add(container)
+end
+self:Set({
+Title = options.Title or "Details",
+SubTitle = options.SubTitle or options.Desc,
+Content = options.Content,
+Items = options.Items,
+Footer = options.Footer,
+LeftHeader = options.LeftHeader,
+RightHeader = options.RightHeader,
+MissingLabel = options.MissingLabel,
+})
+return self
+end
+function Popup:_summary()
+local p = self._payload
+if p.Summary and p.Summary ~= "" then
+return p.Summary
+end
+if p.SubTitle and p.SubTitle ~= "" then
+return p.SubTitle
+end
+if type(p.Items) == "table" and #p.Items > 0 then
+return tostring(#p.Items) .. " entries"
+end
+return plainText(p.Content or "")
+end
+function Popup:Set(payload)
+payload = type(payload) == "table" and payload or {}
+local merged = {}
+for k, v in pairs(self._payload or {}) do
+merged[k] = v
+end
+for k, v in pairs(payload) do
+merged[k] = v
+end
+self._payload = merged
+self._titleLbl.Text = rich(merged.Title or "Details")
+self._subLbl.Text = rich(self:_summary())
+if self._open and not self._renderQueued then
+self._renderQueued = true
+task.defer(function()
+self._renderQueued = false
+if self._open then
+self:_render()
+end
+end)
+end
+return true
+end
+function Popup:SetTitle(text)
+self:Set({ Title = text })
+end
+function Popup:SetContent(text)
+self:Set({ Content = text })
+end
+function Popup:SetItems(items)
+self:Set({ Items = items })
+end
+function Popup:_mainFrame()
+local w = self._window
+return w and w._mainFrame
+end
+function Popup:_buildOverlay()
+local host = self:_mainFrame()
+if not host then
+return nil
+end
+local theme = self._theme
+local overlay = Instance.new("TextButton")
+overlay.Name = "LiyPopupOverlay"
+overlay.Size = UDim2.fromScale(1, 1)
+overlay.BackgroundColor3 = Color3.new(0, 0, 0)
+overlay.BackgroundTransparency = 1
+overlay.AutoButtonColor = false
+overlay.Text = ""
+overlay.ZIndex = 60
+overlay.Parent = host
+local panel = Instance.new("TextButton")
+panel.Name = "Panel"
+panel.AutoButtonColor = false
+panel.Text = ""
+panel.AnchorPoint = Vector2.new(0.5, 0.5)
+panel.Position = UDim2.fromScale(0.5, 0.53)
+panel.Size = UDim2.new(0.86, 0, 0.84, 0)
+panel.BackgroundColor3 = theme.Card or theme.Background
+panel.BorderSizePixel = 0
+panel.ZIndex = 61
+panel.Parent = overlay
+local pc = Instance.new("UICorner")
+pc.CornerRadius = theme.CornerRadius or UDim.new(0, 8)
+pc.Parent = panel
+local ps = Instance.new("UIStroke")
+ps.Color = theme.BorderWindow or theme.Border
+ps.Thickness = 1
+ps.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+ps.Parent = panel
+local scale = Instance.new("UIScale")
+scale.Scale = 0.94
+scale.Parent = panel
+local head = Instance.new("Frame")
+head.Name = "Header"
+head.Size = UDim2.new(1, -24, 0, 40)
+head.Position = UDim2.fromOffset(12, 10)
+head.BackgroundTransparency = 1
+head.ZIndex = 62
+head.Parent = panel
+local hTitle = label(head, { Name = "Title", Font = theme.FontBold, Size = 14, Color = theme.TextPrimary, FrameSize = UDim2.new(1, -40, 0, 18), Auto = Enum.AutomaticSize.None })
+hTitle.TextTruncate = Enum.TextTruncate.AtEnd
+hTitle.TextWrapped = false
+local hSub = label(head, { Name = "SubTitle", Font = theme.FontRegular, Size = 11, Color = theme.TextSecondary, FrameSize = UDim2.new(1, -40, 0, 14), Auto = Enum.AutomaticSize.None })
+hSub.Position = UDim2.fromOffset(0, 21)
+hSub.TextTruncate = Enum.TextTruncate.AtEnd
+hSub.TextWrapped = false
+local close = Instance.new("TextButton")
+close.Name = "Close"
+close.Size = UDim2.fromOffset(28, 28)
+close.AnchorPoint = Vector2.new(1, 0)
+close.Position = UDim2.new(1, 0, 0, 2)
+close.BackgroundColor3 = theme.Element
+close.AutoButtonColor = false
+close.Text = ""
+close.ZIndex = 63
+close.Parent = head
+local cc = Instance.new("UICorner")
+cc.CornerRadius = UDim.new(0, 7)
+cc.Parent = close
+for _, rot in ipairs({ 45, -45 }) do
+local bar = Instance.new("Frame")
+bar.Size = UDim2.fromOffset(13, 2)
+bar.AnchorPoint = Vector2.new(0.5, 0.5)
+bar.Position = UDim2.fromScale(0.5, 0.5)
+bar.Rotation = rot
+bar.BackgroundColor3 = theme.TextSecondary
+bar.BorderSizePixel = 0
+bar.ZIndex = 64
+bar.Parent = close
+local bc = Instance.new("UICorner")
+bc.CornerRadius = UDim.new(1, 0)
+bc.Parent = bar
+end
+local search = Instance.new("TextBox")
+search.Name = "Search"
+search.Size = UDim2.new(1, -24, 0, 26)
+search.Position = UDim2.fromOffset(12, 54)
+search.BackgroundColor3 = theme.Element
+search.BorderSizePixel = 0
+search.ClearTextOnFocus = false
+search.PlaceholderText = "Search..."
+search.PlaceholderColor3 = theme.TextMuted
+search.Text = ""
+search.Font = theme.FontRegular
+search.TextSize = 11
+search.TextColor3 = theme.TextPrimary
+search.TextXAlignment = Enum.TextXAlignment.Left
+search.ZIndex = 62
+search.Parent = panel
+local sc = Instance.new("UICorner")
+sc.CornerRadius = UDim.new(0, 6)
+sc.Parent = search
+local sp = Instance.new("UIPadding")
+sp.PaddingLeft = UDim.new(0, 10)
+sp.Parent = search
+local scroll = Instance.new("ScrollingFrame")
+scroll.Name = "Body"
+scroll.BackgroundTransparency = 1
+scroll.BorderSizePixel = 0
+scroll.ScrollBarThickness = 3
+scroll.ScrollBarImageColor3 = theme.Scrollbar or theme.Border
+scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+scroll.ScrollingDirection = Enum.ScrollingDirection.Y
+scroll.ZIndex = 62
+scroll.Parent = panel
+local list = Instance.new("UIListLayout")
+list.SortOrder = Enum.SortOrder.LayoutOrder
+list.Padding = UDim.new(0, 8)
+list.Parent = scroll
+local pad = Instance.new("UIPadding")
+pad.PaddingLeft = UDim.new(0, 12)
+pad.PaddingRight = UDim.new(0, 14)
+pad.PaddingBottom = UDim.new(0, 12)
+pad.Parent = scroll
+self._overlay = overlay
+self._panel = panel
+self._panelScale = scale
+self._headTitle = hTitle
+self._headSub = hSub
+self._search = search
+self._scroll = scroll
+close.Activated:Connect(function()
+self:Close()
+end)
+overlay.Activated:Connect(function()
+self:Close()
+end)
+search:GetPropertyChangedSignal("Text"):Connect(function()
+self._query = string.lower(search.Text or "")
+self:_applyFilter()
+end)
+return overlay
+end
+function Popup:_render()
+if not self._overlay then
+return
+end
+local theme = self._theme
+local p = self._payload
+local scroll = self._scroll
+for _, child in ipairs(scroll:GetChildren()) do
+if child:IsA("GuiObject") then
+child:Destroy()
+end
+end
+self._cards = {}
+self._headTitle.Text = rich(p.Title or "Details")
+self._headSub.Text = rich(p.SubTitle or "")
+local items = type(p.Items) == "table" and p.Items or {}
+local showSearch = #items > 5
+self._search.Visible = showSearch
+local top = showSearch and 88 or 56
+scroll.Position = UDim2.fromOffset(0, top)
+scroll.Size = UDim2.new(1, 0, 1, -(top + 6))
+local order = 0
+local function nextOrder()
+order = order + 1
+return order
+end
+if p.Content and p.Content ~= "" then
+local note = Instance.new("Frame")
+note.Name = "Note"
+note.Size = UDim2.new(1, 0, 0, 0)
+note.AutomaticSize = Enum.AutomaticSize.Y
+note.BackgroundColor3 = theme.Element
+note.BorderSizePixel = 0
+note.LayoutOrder = nextOrder()
+note.ZIndex = 62
+note.Parent = scroll
+local nc = Instance.new("UICorner")
+nc.CornerRadius = UDim.new(0, 6)
+nc.Parent = note
+local np = Instance.new("UIPadding")
+np.PaddingTop = UDim.new(0, 8)
+np.PaddingBottom = UDim.new(0, 8)
+np.PaddingLeft = UDim.new(0, 10)
+np.PaddingRight = UDim.new(0, 10)
+np.Parent = note
+label(note, { Text = p.Content, Font = theme.FontRegular, Size = 11, Color = theme.TextSecondary })
+end
+if #items > 0 and (p.LeftHeader or p.RightHeader) then
+local headRow = Instance.new("Frame")
+headRow.Name = "Columns"
+headRow.Size = UDim2.new(1, 0, 0, 14)
+headRow.BackgroundTransparency = 1
+headRow.LayoutOrder = nextOrder()
+headRow.ZIndex = 62
+headRow.Parent = scroll
+local l = label(headRow, { Text = string.upper(plainText(p.LeftHeader or "")), Rich = false, Font = theme.FontBold, Size = 10, Color = theme.TextMuted, FrameSize = UDim2.new(0.6, 0, 1, 0), Auto = Enum.AutomaticSize.None })
+l.Position = UDim2.fromOffset(10, 0)
+local r = label(headRow, { Text = string.upper(plainText(p.RightHeader or "")), Rich = false, Font = theme.FontBold, Size = 10, Color = theme.TextMuted, FrameSize = UDim2.new(0.4, -10, 1, 0), Auto = Enum.AutomaticSize.None, AlignX = Enum.TextXAlignment.Right })
+r.Position = UDim2.new(0.6, 0, 0, 0)
+end
+for _, item in ipairs(items) do
+local card = Instance.new("Frame")
+card.Name = "Item"
+card.Size = UDim2.new(1, 0, 0, 0)
+card.AutomaticSize = Enum.AutomaticSize.Y
+card.BackgroundColor3 = theme.Element
+card.BorderSizePixel = 0
+card.LayoutOrder = nextOrder()
+card.ZIndex = 62
+card.Parent = scroll
+local cc = Instance.new("UICorner")
+cc.CornerRadius = UDim.new(0, 6)
+cc.Parent = card
+local cs = Instance.new("UIStroke")
+cs.Color = theme.BorderSubtle or theme.Border
+cs.Thickness = 1
+cs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+cs.Parent = card
+local cp = Instance.new("UIPadding")
+cp.PaddingTop = UDim.new(0, 8)
+cp.PaddingBottom = UDim.new(0, 9)
+cp.PaddingLeft = UDim.new(0, 10)
+cp.PaddingRight = UDim.new(0, 10)
+cp.Parent = card
+local cl = Instance.new("UIListLayout")
+cl.SortOrder = Enum.SortOrder.LayoutOrder
+cl.Padding = UDim.new(0, 4)
+cl.Parent = card
+local top = Instance.new("Frame")
+top.Name = "Top"
+top.Size = UDim2.new(1, 0, 0, 18)
+top.BackgroundTransparency = 1
+top.LayoutOrder = 1
+top.ZIndex = 62
+top.Parent = card
+local t = label(top, { Text = item.Title or item.Name or "", Font = theme.FontBold, Size = 12, Color = theme.TextPrimary, FrameSize = UDim2.new(1, -130, 1, 0), Auto = Enum.AutomaticSize.None })
+t.TextTruncate = Enum.TextTruncate.AtEnd
+t.TextWrapped = false
+t.TextYAlignment = Enum.TextYAlignment.Center
+if item.Status and item.Status ~= "" then
+local statusColor = typeof(item.StatusColor) == "Color3" and item.StatusColor or (theme.Accent or Color3.fromRGB(0, 170, 255))
+local pill = Instance.new("TextLabel")
+pill.Name = "Status"
+pill.AutomaticSize = Enum.AutomaticSize.X
+pill.Size = UDim2.new(0, 0, 0, 18)
+pill.AnchorPoint = Vector2.new(1, 0)
+pill.Position = UDim2.new(1, 0, 0, 0)
+pill.BackgroundColor3 = statusColor
+pill.BackgroundTransparency = 0.82
+pill.BorderSizePixel = 0
+pill.Font = theme.FontBold
+pill.TextSize = 10
+pill.TextColor3 = statusColor
+pill.Text = plainText(item.Status)
+pill.ZIndex = 63
+pill.Parent = top
+local pcorner = Instance.new("UICorner")
+pcorner.CornerRadius = UDim.new(1, 0)
+pcorner.Parent = pill
+local ppad = Instance.new("UIPadding")
+ppad.PaddingLeft = UDim.new(0, 8)
+ppad.PaddingRight = UDim.new(0, 8)
+ppad.Parent = pill
+end
+if item.Description and item.Description ~= "" then
+label(card, { Text = item.Description, Font = theme.FontRegular, Size = 11, Color = theme.TextSecondary, Order = 2 })
+end
+local missing = item.Missing
+if type(missing) == "string" and missing ~= "" then
+missing = { missing }
+end
+if type(missing) == "table" and #missing > 0 then
+if p.MissingLabel then
+label(card, { Text = plainText(p.MissingLabel), Rich = false, Font = theme.FontBold, Size = 10, Color = theme.TextMuted, Order = 3 })
+end
+for index, entry in ipairs(missing) do
+local text, done = entry, nil
+if type(entry) == "table" then
+text = entry.Text or entry.Title or entry.Name or ""
+done = entry.Done
+end
+local mark
+if done == true then
+mark = '<font color="' .. colorToRich(theme.Success or Color3.fromRGB(46, 204, 113)) .. '">✓</font>  '
+elseif done == false then
+mark = '<font color="' .. colorToRich(theme.Warning or Color3.fromRGB(241, 196, 15)) .. '">•</font>  '
+else
+mark = "•  "
+end
+label(card, { Text = mark .. tostring(text), Rich = true, Font = theme.FontRegular, Size = 11, Color = done == true and theme.TextMuted or theme.TextPrimary, Order = 3 + index })
+end
+end
+table.insert(self._cards, { frame = card, key = string.lower(plainText((item.Title or "") .. " " .. (item.Status or "") .. " " .. (item.Description or ""))) })
+end
+if p.Footer and p.Footer ~= "" then
+label(scroll, { Text = p.Footer, Font = theme.FontRegular, Size = 10, Color = theme.TextMuted, Order = nextOrder() })
+end
+self:_applyFilter()
+end
+function Popup:_applyFilter()
+local q = self._query or ""
+for _, card in ipairs(self._cards or {}) do
+card.frame.Visible = q == "" or string.find(card.key, q, 1, true) ~= nil
+end
+end
+function Popup:Open()
+if self._open then
+return
+end
+if not self._overlay or not self._overlay.Parent then
+if not self:_buildOverlay() then
+return
+end
+end
+self._open = true
+self._overlay.Visible = true
+self._query = ""
+self._search.Text = ""
+self:_render()
+self._scroll.CanvasPosition = Vector2.new(0, 0)
+local info = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+self._overlay.BackgroundTransparency = 1
+self._panelScale.Scale = 0.94
+TweenService:Create(self._overlay, info, { BackgroundTransparency = 0.45 }):Play()
+TweenService:Create(self._panelScale, info, { Scale = 1 }):Play()
+if type(self._onOpen) == "function" then
+task.spawn(self._onOpen)
+end
+end
+function Popup:Close()
+if not self._open then
+return
+end
+self._open = false
+local overlay = self._overlay
+if overlay then
+local info = TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+TweenService:Create(overlay, info, { BackgroundTransparency = 1 }):Play()
+local t = TweenService:Create(self._panelScale, info, { Scale = 0.94 })
+t:Play()
+t.Completed:Connect(function()
+if not self._open and overlay.Parent then
+overlay.Visible = false
+for _, child in ipairs(self._scroll:GetChildren()) do
+if child:IsA("GuiObject") then
+child:Destroy()
+end
+end
+self._cards = {}
+end
+end)
+end
+if type(self._onClose) == "function" then
+task.spawn(self._onClose)
+end
+end
+function Popup:Toggle()
+if self._open then
+self:Close()
+else
+self:Open()
+end
+end
+function Popup:IsOpen()
+return self._open
+end
+function Popup:SetTheme(newTheme)
+self._theme = newTheme
+if self._container then
+self._container.BackgroundColor3 = newTheme.Element
+if self._stroke then
+self._stroke.Color = newTheme.Border
+end
+self._titleLbl.TextColor3 = newTheme.TextPrimary
+self._subLbl.TextColor3 = newTheme.TextMuted
+for _, bar in ipairs(self._chevronBars or {}) do
+bar.BackgroundColor3 = newTheme.TextSecondary
+end
+end
+if self._overlay then
+self._overlay:Destroy()
+self._overlay = nil
+if self._open then
+self._open = false
+self:Open()
+end
+end
+end
+function Popup:Destroy()
+if self._overlay then
+self._overlay:Destroy()
+self._overlay = nil
+end
+if self._container then
+self._container:Destroy()
+self._container = nil
+end
+end
+return Popup
+end
 _modules["src/components/Divider"] = function()
 local Divider = {}
 Divider.__index = Divider
@@ -5834,6 +6468,7 @@ local Keybind = deps.Keybind
 local Paragraph = deps.Paragraph
 local Panel = deps.Panel
 local Progress = deps.Progress
+local Popup = deps.Popup
 local Divider = deps.Divider
 local Banner = deps.Banner
 local Progression = deps.Progression
@@ -6562,6 +7197,7 @@ Keybind = Keybind,
 Paragraph = Paragraph,
 Panel = Panel,
 Progress = Progress,
+Popup = Popup,
 Divider = Divider,
 Banner = Banner,
 Progression = Progression,
@@ -9428,6 +10064,18 @@ end
 Section.AddProgress = Section.CreateProgress
 Section.CreateProgressBar = Section.CreateProgress
 Section.AddProgressBar = Section.CreateProgress
+function Section:CreatePopup(options)
+local pop = self._window._components.Popup.new(
+self._body,
+options,
+self._window._theme,
+self._window._cleanup,
+self._window
+)
+return self:_registerItem(pop)
+end
+Section.AddPopup = Section.CreatePopup
+Section.CreatePopupPanel = Section.CreatePopup
 function Section:CreateDivider(options)
 local div = self._window._components.Divider.new(
 self._body,
@@ -9537,6 +10185,7 @@ local ColorPicker = _require("src/components/ColorPicker")
 local Paragraph = _require("src/components/Paragraph")
 local Panel = _require("src/components/Panel")
 local Progress = _require("src/components/Progress")
+local Popup = _require("src/components/Popup")
 local Divider = _require("src/components/Divider")
 local Banner = _require("src/components/Banner")
 local Progression = _require("src/components/Progression")
@@ -9593,6 +10242,7 @@ ColorPicker = ColorPicker,
 Paragraph = Paragraph,
 Panel = Panel,
 Progress = Progress,
+Popup = Popup,
 Divider = Divider,
 Banner = Banner,
 Progression = Progression,
