@@ -3029,7 +3029,7 @@ end
 local searchConn = searchBox:GetPropertyChangedSignal("Text"):Connect(function()
 self:_filterOptions(searchBox.Text)
 end)
-table.insert(self._optionConns, searchConn)
+self._searchConn = searchConn
 self:_updateSummary()
 self:_rebuildOptions()
 local lastHeader = 0
@@ -3219,6 +3219,10 @@ for _, conn in ipairs(self._optionConns or {}) do
 pcall(function() conn:Disconnect() end)
 end
 self._optionConns = {}
+if self._searchConn then
+pcall(function() self._searchConn:Disconnect() end)
+self._searchConn = nil
+end
 if self._headerClick then
 pcall(function() self._headerClick:Disconnect() end)
 end
