@@ -1,27 +1,3 @@
-local function LiyObject(object, class)
-for key, value in pairs(class) do
-if object[key] == nil then
-object[key] = value
-end
-end
-return object
-end
-local LiySetIdentity = setthreadidentity or setidentity or set_thread_identity
-local function LiyAccess(action)
-if LiySetIdentity then
-pcall(LiySetIdentity, 8)
-end
-local results = table.pack(pcall(action))
-if not results[1] and tostring(results[2]):find("lacking capability", 1, true) then
-task.spawn(function()
-results = table.pack(pcall(action))
-end)
-end
-if not results[1] then
-error(results[2], 0)
-end
-return table.unpack(results, 2, results.n)
-end
 local _modules = {}
 local _cache = {}
 local function _require(name)
@@ -45,37 +21,37 @@ DefaultLogo = "rbxassetid://126257104774952",
 DefaultBanner = "rbxassetid://108339444679489",
 FallbackLogo = "rbxassetid://126257104774952",
 FallbackBanner = "rbxassetid://108339444679489",
-Background = Color3.fromRGB(13, 13, 15),
-Header = Color3.fromRGB(16, 16, 19),
-Sidebar = Color3.fromRGB(15, 15, 18),
-SidebarItem = Color3.fromRGB(20, 20, 24),
-SidebarItemActive = Color3.fromRGB(28, 28, 34),
-SectionHeader = Color3.fromRGB(18, 18, 22),
-Card = Color3.fromRGB(18, 18, 22),
-CardHover = Color3.fromRGB(24, 24, 29),
-Element = Color3.fromRGB(22, 22, 27),
-ElementHover = Color3.fromRGB(28, 28, 35),
-ElementActive = Color3.fromRGB(36, 36, 44),
-Scrollbar = Color3.fromRGB(50, 50, 60),
+Background = Color3.fromRGB(11, 12, 15),
+Header = Color3.fromRGB(13, 14, 18),
+Sidebar = Color3.fromRGB(13, 14, 18),
+SidebarItem = Color3.fromRGB(18, 19, 24),
+SidebarItemActive = Color3.fromRGB(24, 26, 32),
+SectionHeader = Color3.fromRGB(16, 17, 21),
+Card = Color3.fromRGB(15, 16, 20),
+CardHover = Color3.fromRGB(20, 22, 27),
+Element = Color3.fromRGB(20, 21, 26),
+ElementHover = Color3.fromRGB(26, 28, 34),
+ElementActive = Color3.fromRGB(32, 35, 42),
+Scrollbar = Color3.fromRGB(48, 52, 62),
 Overlay = Color3.fromRGB(0, 0, 0),
-Border = Color3.fromRGB(34, 34, 40),
-BorderSubtle = Color3.fromRGB(28, 28, 34),
-BorderFocus = Color3.fromRGB(75, 75, 90),
-BorderWindow = Color3.fromRGB(42, 42, 50),
-TextPrimary = Color3.fromRGB(255, 255, 255),
-TextSecondary = Color3.fromRGB(160, 160, 172),
-TextMuted = Color3.fromRGB(110, 110, 122),
-TextDisabled = Color3.fromRGB(65, 65, 75),
-Accent = Color3.fromRGB(255, 255, 255),
-AccentStep = Color3.fromRGB(0, 174, 255),
-AccentStepInactive = Color3.fromRGB(38, 38, 46),
-ToggleActive = Color3.fromRGB(255, 255, 255),
-ToggleInactive = Color3.fromRGB(22, 22, 28),
-ToggleBorderInactive = Color3.fromRGB(55, 55, 66),
-ToggleKnob = Color3.fromRGB(14, 14, 16),
-ToggleKnobInactive = Color3.fromRGB(190, 190, 200),
-SliderTrack = Color3.fromRGB(34, 34, 42),
-SliderFill = Color3.fromRGB(255, 255, 255),
+Border = Color3.fromRGB(36, 38, 46),
+BorderSubtle = Color3.fromRGB(28, 30, 36),
+BorderFocus = Color3.fromRGB(0, 170, 255),
+BorderWindow = Color3.fromRGB(46, 48, 58),
+TextPrimary = Color3.fromRGB(228, 232, 240),
+TextSecondary = Color3.fromRGB(152, 158, 170),
+TextMuted = Color3.fromRGB(108, 114, 126),
+TextDisabled = Color3.fromRGB(70, 72, 84),
+Accent = Color3.fromRGB(0, 170, 255),
+AccentStep = Color3.fromRGB(0, 170, 255),
+AccentStepInactive = Color3.fromRGB(34, 36, 44),
+ToggleActive = Color3.fromRGB(0, 170, 255),
+ToggleInactive = Color3.fromRGB(34, 36, 44),
+ToggleBorderInactive = Color3.fromRGB(54, 57, 68),
+ToggleKnob = Color3.fromRGB(240, 244, 250),
+ToggleKnobInactive = Color3.fromRGB(185, 190, 202),
+SliderTrack = Color3.fromRGB(36, 38, 46),
+SliderFill = Color3.fromRGB(0, 170, 255),
 Success = Color3.fromRGB(46, 204, 113),
 Warning = Color3.fromRGB(241, 196, 15),
 Error = Color3.fromRGB(231, 76, 60),
@@ -121,43 +97,41 @@ local PureWhite = table.clone(PureBlackWhite or {})
 PureWhite.Name = "Pure White"
 PureWhite.IsDark = false
 PureWhite.IsLight = true
-PureWhite.Background = Color3.fromRGB(244, 245, 248)
-PureWhite.Header = Color3.fromRGB(255, 255, 255)
-PureWhite.Sidebar = Color3.fromRGB(238, 240, 244)
-PureWhite.SidebarItem = Color3.fromRGB(228, 231, 237)
-PureWhite.SidebarItemActive = Color3.fromRGB(255, 255, 255)
-PureWhite.SectionHeader = Color3.fromRGB(255, 255, 255)
-PureWhite.Card = Color3.fromRGB(255, 255, 255)
-PureWhite.CardHover = Color3.fromRGB(248, 249, 252)
-PureWhite.Element = Color3.fromRGB(236, 238, 243)
-PureWhite.ElementHover = Color3.fromRGB(226, 229, 236)
-PureWhite.ElementActive = Color3.fromRGB(216, 220, 228)
-PureWhite.Scrollbar = Color3.fromRGB(195, 200, 210)
-PureWhite.Border = Color3.fromRGB(218, 222, 230)
-PureWhite.BorderSubtle = Color3.fromRGB(228, 231, 238)
-PureWhite.BorderFocus = Color3.fromRGB(140, 145, 160)
-PureWhite.BorderWindow = Color3.fromRGB(210, 215, 224)
-PureWhite.TextPrimary = Color3.fromRGB(18, 20, 24)
-PureWhite.TextSecondary = Color3.fromRGB(80, 85, 96)
-PureWhite.TextMuted = Color3.fromRGB(130, 136, 148)
-PureWhite.TextDisabled = Color3.fromRGB(180, 185, 195)
-PureWhite.Accent = Color3.fromRGB(20, 22, 26)
+PureWhite.Background = Color3.fromRGB(224, 227, 234)
+PureWhite.Header = Color3.fromRGB(232, 235, 241)
+PureWhite.Sidebar = Color3.fromRGB(218, 221, 229)
+PureWhite.SidebarItem = Color3.fromRGB(208, 212, 220)
+PureWhite.SidebarItemActive = Color3.fromRGB(232, 235, 241)
+PureWhite.SectionHeader = Color3.fromRGB(230, 233, 239)
+PureWhite.Card = Color3.fromRGB(234, 237, 242)
+PureWhite.CardHover = Color3.fromRGB(226, 229, 236)
+PureWhite.Element = Color3.fromRGB(216, 220, 228)
+PureWhite.ElementHover = Color3.fromRGB(206, 210, 220)
+PureWhite.ElementActive = Color3.fromRGB(196, 200, 212)
+PureWhite.Scrollbar = Color3.fromRGB(178, 184, 196)
+PureWhite.Border = Color3.fromRGB(184, 190, 204)
+PureWhite.BorderSubtle = Color3.fromRGB(198, 203, 215)
+PureWhite.BorderFocus = Color3.fromRGB(122, 130, 148)
+PureWhite.BorderWindow = Color3.fromRGB(172, 178, 192)
+PureWhite.TextPrimary = Color3.fromRGB(22, 24, 30)
+PureWhite.TextSecondary = Color3.fromRGB(76, 82, 94)
+PureWhite.TextMuted = Color3.fromRGB(120, 126, 140)
+PureWhite.TextDisabled = Color3.fromRGB(168, 174, 186)
+PureWhite.Accent = Color3.fromRGB(28, 30, 36)
 PureWhite.AccentStep = Color3.fromRGB(0, 130, 220)
-PureWhite.AccentStepInactive = Color3.fromRGB(215, 220, 228)
-PureWhite.ToggleActive = Color3.fromRGB(20, 22, 26)
-PureWhite.ToggleInactive = Color3.fromRGB(215, 218, 225)
-PureWhite.ToggleBorderInactive = Color3.fromRGB(190, 195, 205)
-PureWhite.ToggleKnob = Color3.fromRGB(255, 255, 255)
-PureWhite.ToggleKnobInactive = Color3.fromRGB(90, 95, 108)
-PureWhite.SliderTrack = Color3.fromRGB(220, 224, 232)
-PureWhite.SliderFill = Color3.fromRGB(20, 22, 26)
-PureWhite.Button = Color3.fromRGB(236, 238, 243)
-PureWhite.ButtonText = Color3.fromRGB(18, 20, 24)
-PureWhite.ButtonHover = Color3.fromRGB(226, 229, 236)
-PureWhite.ButtonActive = Color3.fromRGB(216, 220, 228)
-PureWhite.ButtonSecondary = Color3.fromRGB(236, 238, 243)
-PureWhite.ButtonSecondaryText = Color3.fromRGB(18, 20, 24)
-PureWhite.ButtonSecondaryHover = Color3.fromRGB(226, 229, 236)
+PureWhite.AccentStepInactive = Color3.fromRGB(202, 207, 218)
+PureWhite.ToggleActive = Color3.fromRGB(28, 30, 36)
+PureWhite.ToggleInactive = Color3.fromRGB(200, 204, 214)
+PureWhite.ToggleBorderInactive = Color3.fromRGB(174, 180, 192)
+PureWhite.SliderTrack = Color3.fromRGB(204, 209, 219)
+PureWhite.SliderFill = Color3.fromRGB(28, 30, 36)
+PureWhite.Button = Color3.fromRGB(216, 220, 228)
+PureWhite.ButtonText = Color3.fromRGB(22, 24, 30)
+PureWhite.ButtonHover = Color3.fromRGB(206, 210, 220)
+PureWhite.ButtonActive = Color3.fromRGB(196, 200, 212)
+PureWhite.ButtonSecondary = Color3.fromRGB(216, 220, 228)
+PureWhite.ButtonSecondaryText = Color3.fromRGB(22, 24, 30)
+PureWhite.ButtonSecondaryHover = Color3.fromRGB(206, 210, 220)
 return PureWhite
 end
 _modules["src/themes/ThemeManager"] = function()
@@ -185,8 +159,6 @@ Themes = {
 ["Pure Black & White"] = PureBlackWhite,
 ["Default"] = PureBlackWhite,
 ["Dark"] = PureBlackWhite,
-["Pure Black"] = PureBlackWhite,
-["Black"] = PureBlackWhite,
 ["Pure White"] = PureWhite,
 ["Light"] = PureWhite,
 ["White"] = PureWhite,
@@ -194,49 +166,34 @@ Themes = {
 _subscribers = {},
 }
 function ThemeManager:GetTheme()
-return LiyAccess(function()
-return self.CurrentTheme or self.Themes["Pure Black & White"]
-end)
+return self.CurrentTheme
 end
 function ThemeManager:RegisterTheme(name, themeTable)
-return LiyAccess(function()
 assert(type(name) == "string", "Theme name must be a string")
 assert(type(themeTable) == "table", "Theme definition must be a table")
 self.Themes[name] = themeTable
-end)
 end
 function ThemeManager:SetTheme(nameOrTable)
-return LiyAccess(function()
 local target = nil
 if type(nameOrTable) == "string" then
 target = self.Themes[nameOrTable]
-if not target then
-local lower = string.lower(nameOrTable)
-if string.find(lower, "light") or string.find(lower, "white") then
-target = self.Themes["Pure White"]
-else
-target = self.Themes["Pure Black & White"]
-end
-end
+assert(target, "Theme '" .. tostring(nameOrTable) .. "' is not registered")
 elseif type(nameOrTable) == "table" then
 target = nameOrTable
 else
-target = self.Themes["Pure Black & White"]
+error("Invalid theme argument: expected string or table")
 end
-self.CurrentTheme = target or self.Themes["Pure Black & White"]
+self.CurrentTheme = target
 for callback, _ in pairs(self._subscribers) do
-task.spawn(callback, self.CurrentTheme)
+task.spawn(callback, target)
 end
-end)
 end
 function ThemeManager:Subscribe(callback)
-return LiyAccess(function()
 assert(type(callback) == "function", "Callback must be a function")
 self._subscribers[callback] = true
 return function()
 self._subscribers[callback] = nil
 end
-end)
 end
 return ThemeManager
 end
@@ -356,7 +313,6 @@ SizePresets = SizePresets,
 _currentPreset = PC,
 }
 function SizeManager.DetectDevice()
-return LiyAccess(function()
 local isTouch = UserInputService.TouchEnabled
 local isKeyboard = UserInputService.KeyboardEnabled
 local cam = Workspace.CurrentCamera
@@ -381,10 +337,8 @@ return "PC"
 end
 end
 return "PC"
-end)
 end
 function SizeManager.GetPreset(name)
-return LiyAccess(function()
 if type(name) == "table" and name.DefaultSize then
 return name
 end
@@ -405,10 +359,8 @@ elseif detected == "Tablet" then
 return Tablet
 end
 return PC
-end)
 end
 function SizeManager.GetScaleMultiplier(scaleOrPreset)
-return LiyAccess(function()
 if type(scaleOrPreset) == "number" then
 return math.clamp(scaleOrPreset, 0.5, 1.5)
 end
@@ -416,22 +368,22 @@ if type(scaleOrPreset) == "string" and SizePresets[scaleOrPreset] then
 return SizePresets[scaleOrPreset]
 end
 return 1.0
-end)
 end
 return SizeManager
 end
 _modules["src/core/Signals"] = function()
 local Signal = {}
+Signal.__index = Signal
 local Connection = {}
+Connection.__index = Connection
 function Connection.new(signal, fn)
-return LiyObject({
+return setmetatable({
 _signal = signal,
 _fn = fn,
 Connected = true,
 }, Connection)
 end
 function Connection:Disconnect()
-return LiyAccess(function()
 if not self.Connected then return end
 self.Connected = false
 if self._signal and self._signal._connections then
@@ -444,17 +396,15 @@ end
 end
 self._signal = nil
 self._fn = nil
-end)
 end
 Connection.Destroy = Connection.Disconnect
 function Signal.new()
-return LiyObject({
+return setmetatable({
 _connections = {},
 _destroyed = false,
 }, Signal)
 end
 function Signal:Connect(fn)
-return LiyAccess(function()
 assert(type(fn) == "function", "Signal:Connect expected a function")
 if self._destroyed then
 error("Cannot connect to a destroyed Signal")
@@ -462,7 +412,6 @@ end
 local conn = Connection.new(self, fn)
 table.insert(self._connections, conn)
 return conn
-end)
 end
 function Signal:Fire(...)
 if self._destroyed then return end
@@ -474,7 +423,6 @@ end
 end
 end
 function Signal:Wait()
-return LiyAccess(function()
 if self._destroyed then return nil end
 local runningThread = coroutine.running()
 local conn
@@ -483,10 +431,8 @@ conn:Disconnect()
 task.spawn(runningThread, ...)
 end)
 return coroutine.yield()
-end)
 end
 function Signal:Destroy()
-return LiyAccess(function()
 if self._destroyed then return end
 self._destroyed = true
 for _, conn in ipairs(self._connections) do
@@ -495,30 +441,27 @@ conn._signal = nil
 conn._fn = nil
 end
 table.clear(self._connections)
-end)
 end
 return Signal
 end
 _modules["src/core/Cleanup"] = function()
 local Cleanup = {}
+Cleanup.__index = Cleanup
 function Cleanup.new()
-return LiyObject({
+return setmetatable({
 _tasks = {},
 _destroyed = false,
 }, Cleanup)
 end
 function Cleanup:Add(taskItem)
-return LiyAccess(function()
 if self._destroyed then
 self:_cleanupItem(taskItem)
 return nil
 end
 table.insert(self._tasks, taskItem)
 return taskItem
-end)
 end
 function Cleanup:Remove(taskItem)
-return LiyAccess(function()
 for i, item in ipairs(self._tasks) do
 if item == taskItem then
 table.remove(self._tasks, i)
@@ -526,7 +469,6 @@ return item
 end
 end
 return nil
-end)
 end
 function Cleanup:_cleanupItem(item)
 if item == nil then return end
@@ -560,20 +502,16 @@ end
 end
 end
 function Cleanup:Clean()
-return LiyAccess(function()
 local tasks = self._tasks
 self._tasks = {}
 for i = #tasks, 1, -1 do
 self:_cleanupItem(tasks[i])
 end
-end)
 end
 function Cleanup:Destroy()
-return LiyAccess(function()
 if self._destroyed then return end
 self._destroyed = true
 self:Clean()
-end)
 end
 return Cleanup
 end
@@ -581,7 +519,6 @@ _modules["src/core/Tween"] = function()
 local TweenService = game:GetService("TweenService")
 local TweenUtil = {}
 function TweenUtil.Tween(instance, duration, properties, easingStyle, easingDirection)
-return LiyAccess(function()
 if not instance or not instance.Parent then return nil end
 local info = TweenInfo.new(
 duration or 0.2,
@@ -591,39 +528,31 @@ easingDirection or Enum.EasingDirection.Out
 local tween = TweenService:Create(instance, info, properties)
 tween:Play()
 return tween
-end)
 end
 function TweenUtil.Color(instance, propertyName, targetColor, duration)
-return LiyAccess(function()
 return TweenUtil.Tween(instance, duration or 0.2, { [propertyName] = targetColor })
-end)
 end
 function TweenUtil.Transparency(instance, propertyName, targetTransparency, duration)
-return LiyAccess(function()
 return TweenUtil.Tween(instance, duration or 0.2, { [propertyName] = targetTransparency })
-end)
 end
 function TweenUtil.Size(instance, targetSize, duration)
-return LiyAccess(function()
 return TweenUtil.Tween(instance, duration or 0.2, { Size = targetSize })
-end)
 end
 function TweenUtil.Position(instance, targetPosition, duration)
-return LiyAccess(function()
 return TweenUtil.Tween(instance, duration or 0.2, { Position = targetPosition })
-end)
 end
 return TweenUtil
 end
 _modules["src/core/Layout"] = function()
 local Layout = {}
+Layout.__index = Layout
 function Layout.new(container, options, theme)
 options = options or {}
 local initialTwoColumns = options.TwoColumns
 if initialTwoColumns == nil then
 initialTwoColumns = true
 end
-local self = LiyObject({
+local self = setmetatable({
 _container = container,
 _theme = theme,
 _twoColumns = initialTwoColumns,
@@ -715,20 +644,11 @@ self._rightColumn = rightCol
 self._singleColumn = singleCol
 end
 function Layout:GetSectionParent(sectionOptions)
-return LiyAccess(function()
 self._sectionCount = self._sectionCount + 1
 local order = self._sectionCount
 local side = nil
-if sectionOptions then
-if sectionOptions.Side then
+if sectionOptions and sectionOptions.Side then
 side = sectionOptions.Side
-elseif sectionOptions.Position then
-side = sectionOptions.Position
-elseif sectionOptions.Column == 2 then
-side = "Right"
-elseif sectionOptions.Column == 1 then
-side = "Left"
-end
 end
 if not side then
 side = (order % 2 == 1) and "Left" or "Right"
@@ -746,10 +666,8 @@ SectionCard = nil,
 }
 table.insert(self._sections, sectionEntry)
 return targetParent
-end)
 end
 function Layout:RegisterSectionInstance(sectionCard)
-return LiyAccess(function()
 for _, sec in ipairs(self._sections) do
 if sec.SectionCard == nil then
 sec.SectionCard = sectionCard
@@ -759,10 +677,8 @@ sectionCard.LayoutOrder = sec.Order or 1
 break
 end
 end
-end)
 end
 function Layout:SetTwoColumns(enabled)
-return LiyAccess(function()
 if self._twoColumns == enabled then return end
 self._twoColumns = enabled
 local allCards = {}
@@ -816,24 +732,18 @@ if self._singleColumn then
 self._singleColumn.CanvasPosition = Vector2.new(0, 0)
 end
 end
-end)
 end
 function Layout:SetTheme(newTheme)
-return LiyAccess(function()
 self._theme = newTheme
 local sbColor = (newTheme and newTheme.Scrollbar) or Color3.fromRGB(50, 50, 60)
 if self._leftColumn then self._leftColumn.ScrollBarImageColor3 = sbColor end
 if self._rightColumn then self._rightColumn.ScrollBarImageColor3 = sbColor end
 if self._singleColumn then self._singleColumn.ScrollBarImageColor3 = sbColor end
-end)
 end
 function Layout:IsTwoColumns()
-return LiyAccess(function()
 return self._twoColumns
-end)
 end
 function Layout:UpdateForDevice(deviceName, isMinimized, forceOverride)
-return LiyAccess(function()
 if forceOverride ~= nil then
 self:SetTwoColumns(forceOverride)
 return
@@ -848,7 +758,6 @@ else
 self:SetTwoColumns(false)
 end
 end
-end)
 end
 return Layout
 end
@@ -856,8 +765,6 @@ _modules["src/components/Modal"] = function()
 local TweenService = game:GetService("TweenService")
 local Modal = {}
 function Modal.ShowConfirmation(parentScreenGui, options, theme, cleanup)
-return LiyAccess(function()
-if not parentScreenGui or typeof(parentScreenGui) ~= "Instance" then return end
 options = options or {}
 local title = options.Title or "Confirmation"
 local message = options.Message or options.Text or "Are you sure you want to proceed?"
@@ -877,8 +784,8 @@ overlay.ZIndex = 100
 overlay.Parent = parentScreenGui
 local uiScaleVal = options.Scale
 if not uiScaleVal then
-local mf = parentScreenGui:FindFirstChild("MainFrame") or parentScreenGui:FindFirstChildOfClass("Frame")
-local ws = mf and (mf:FindFirstChild("WindowScale") or mf:FindFirstChildOfClass("UIScale"))
+local mf = parentScreenGui:FindFirstChild("MainFrame")
+local ws = mf and mf:FindFirstChild("WindowScale")
 if ws and ws:IsA("UIScale") then
 uiScaleVal = ws.Scale
 end
@@ -1070,26 +977,14 @@ BackgroundTransparency = isDark and 0.5 or 0.65
 if cleanup then
 cleanup:Add(overlay)
 end
-end)
 end
 function Modal.Notify(parentScreenGui, options, theme, cleanup)
-return LiyAccess(function()
-if not parentScreenGui or typeof(parentScreenGui) ~= "Instance" then return end
 options = options or {}
 local title = options.Title or "Notification"
 local message = options.Content or options.Message or ""
 local duration = options.Duration or 3.0
 local isDark = (theme.IsLight ~= true and theme.Name ~= "Pure White")
-local holder = nil
-for _, child in ipairs(parentScreenGui:GetChildren()) do
-if child:IsA("Frame") and child:FindFirstChildOfClass("UIListLayout") and child.Size.X.Offset == 260 then
-holder = child
-break
-end
-end
-if not holder then
-holder = parentScreenGui:FindFirstChild("NotificationHolder")
-end
+local holder = parentScreenGui:FindFirstChild("NotificationHolder")
 if not holder then
 holder = Instance.new("Frame")
 holder.Name = "NotificationHolder"
@@ -1179,7 +1074,6 @@ end
 end)
 end
 end)
-end)
 end
 return Modal
 end
@@ -1187,6 +1081,7 @@ _modules["src/components/MobilePin"] = function()
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local MobilePin = {}
+MobilePin.__index = MobilePin
 function MobilePin.new(screenGui, window, options, theme, cleanup)
 options = options or {}
 local titleText = options.Title or "LiyHub"
@@ -1284,7 +1179,7 @@ subLabel.TextXAlignment = Enum.TextXAlignment.Left
 subLabel.Active = false
 subLabel.ZIndex = 1000001
 subLabel.Parent = textContainer
-local self = LiyObject({
+local self = setmetatable({
 _container = container,
 _window = window,
 _titleLabel = titleLabel,
@@ -1341,7 +1236,6 @@ end
 return self
 end
 function MobilePin:SetTheme(targetTheme, isDark)
-return LiyAccess(function()
 self._theme = targetTheme
 if self._container then
 self._container.BackgroundColor3 = isDark and Color3.fromRGB(16, 17, 20) or Color3.fromRGB(255, 255, 255)
@@ -1361,29 +1255,21 @@ end
 if self._subLabel then
 self._subLabel.TextColor3 = isDark and Color3.fromRGB(130, 140, 160) or Color3.fromRGB(130, 136, 148)
 end
-end)
 end
 function MobilePin:SetVisible(visible)
-return LiyAccess(function()
 self._container.Visible = visible == true
-end)
 end
 function MobilePin:SetUserText(userText)
-return LiyAccess(function()
 self._userText = userText or ""
 self:SetOpenState(not self._container.Visible)
-end)
 end
 function MobilePin:SetScale(scaleFactor)
-return LiyAccess(function()
 local s = tonumber(scaleFactor) or 1.0
 if self._pinScale then
 self._pinScale.Scale = math.clamp(s, 0.7, 1.5)
 end
-end)
 end
 function MobilePin:SetOpenState(isOpen)
-return LiyAccess(function()
 if isOpen then
 self._subLabel.Text = self._closeText
 else
@@ -1393,10 +1279,8 @@ else
 self._subLabel.Text = self._openText
 end
 end
-end)
 end
 function MobilePin:Destroy()
-return LiyAccess(function()
 if self._downConn then
 pcall(function() self._downConn:Disconnect() end)
 self._downConn = nil
@@ -1413,13 +1297,13 @@ if self._container then
 self._container:Destroy()
 self._container = nil
 end
-end)
 end
 return MobilePin
 end
 _modules["src/components/Button"] = function()
 local TweenService = game:GetService("TweenService")
 local Button = {}
+Button.__index = Button
 function Button.new(parent, options, theme, cleanup)
 local self
 options = options or {}
@@ -1454,7 +1338,7 @@ stroke.Parent = rowContainer
 end
 local titleLabel = Instance.new("TextLabel")
 titleLabel.Name = "Title"
-titleLabel.Size = UDim2.new(1, -90, 0, 18)
+titleLabel.Size = UDim2.new(1, -92, 0, 18)
 titleLabel.Position = UDim2.new(0, 10, 0, descText ~= "" and 6 or 9)
 titleLabel.BackgroundTransparency = 1
 titleLabel.Text = titleText
@@ -1462,6 +1346,7 @@ titleLabel.TextColor3 = theme.TextPrimary
 titleLabel.Font = theme.FontBold
 titleLabel.TextSize = theme.FontSizeRegular
 titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.TextTruncate = Enum.TextTruncate.AtEnd
 titleLabel.Active = false
 titleLabel.Parent = rowContainer
 if descText ~= "" then
@@ -1530,7 +1415,7 @@ cleanup:Add(hConn)
 cleanup:Add(lConn)
 cleanup:Add(rowContainer)
 end
-self = LiyObject({
+self = setmetatable({
 _container = rowContainer,
 _actionBtn = actionBtn,
 _actionStroke = abStroke,
@@ -1540,7 +1425,7 @@ _conns = { clickConn, hConn, lConn },
 }, Button)
 return self
 end
-local text = options.Text or options.Name or "Button"
+local text = options.Text or options.Name or options.Title or "Button"
 local container = Instance.new("TextButton")
 container.Name = "Button_" .. text
 container.Size = UDim2.new(1, 0, 0, theme.SmallElementHeight or 32)
@@ -1576,7 +1461,7 @@ local sizeConstraint = Instance.new("UITextSizeConstraint")
 sizeConstraint.MinTextSize = 9
 sizeConstraint.MaxTextSize = options.TextSize or (theme.FontSizeRegular or 13)
 sizeConstraint.Parent = label
-self = LiyObject({
+self = setmetatable({
 _container = container,
 _label = label,
 _stroke = stroke,
@@ -1630,13 +1515,10 @@ end
 return self
 end
 function Button:SetText(text)
-return LiyAccess(function()
 if self._label then self._label.Text = text end
 if self._actionBtn then self._actionBtn.Text = text end
-end)
 end
 function Button:SetDisabled(state)
-return LiyAccess(function()
 self._disabled = state == true
 if self._container:IsA("TextButton") then
 self._container.AutoButtonColor = not self._disabled
@@ -1644,10 +1526,8 @@ end
 if self._label then
 self._label.TextColor3 = self._disabled and self._theme.TextDisabled or (self._theme.IsLight and Color3.fromRGB(18, 20, 24) or Color3.fromRGB(255, 255, 255))
 end
-end)
 end
 function Button:SetTheme(newTheme, isDark)
-return LiyAccess(function()
 self._theme = newTheme
 if isDark == nil then
 isDark = (newTheme.IsLight ~= true and newTheme.Name ~= "Pure White")
@@ -1679,13 +1559,11 @@ if self._label then
 self._label.TextColor3 = defaultTextCol
 end
 end
-end)
 end
 function Button:Destroy()
-return LiyAccess(function()
 if self._conns then
 for _, c in ipairs(self._conns) do
-pcall(function() c:Disconnect() end)
+if c and c.Connected then c:Disconnect() end
 end
 self._conns = {}
 end
@@ -1693,7 +1571,6 @@ if self._container then
 self._container:Destroy()
 self._container = nil
 end
-end)
 end
 return Button
 end
@@ -1703,6 +1580,7 @@ pcall(function()
 Button = require(script.Parent.Button)
 end)
 local ButtonGroup = {}
+ButtonGroup.__index = ButtonGroup
 function ButtonGroup.new(parent, options, theme, cleanup, buttonModule)
 options = options or {}
 local buttonCtor = buttonModule or Button
@@ -1717,7 +1595,7 @@ layout.FillDirection = Enum.FillDirection.Horizontal
 layout.SortOrder = Enum.SortOrder.LayoutOrder
 layout.Padding = UDim.new(0, 6)
 layout.Parent = row
-local self = LiyObject({
+local self = setmetatable({
 _container = row,
 _buttons = {},
 _theme = theme,
@@ -1745,36 +1623,31 @@ btn._container.Size = UDim2.new(widthScale, -math.floor(gapTotal / count), 1, 0)
 end
 end
 function ButtonGroup:AddButton(options)
-return LiyAccess(function()
 options = options or {}
 local btn = self._buttonCtor.new(self._container, options, self._theme, self._cleanup)
 table.insert(self._buttons, btn)
 self:_rebalanceSizes()
 return btn
-end)
 end
 function ButtonGroup:SetTheme(newTheme, isDark)
-return LiyAccess(function()
 self._theme = newTheme
 for _, btn in ipairs(self._buttons or {}) do
 if btn.SetTheme then
 btn:SetTheme(newTheme, isDark)
 end
 end
-end)
 end
 function ButtonGroup:Destroy()
-return LiyAccess(function()
 if self._container then
 self._container:Destroy()
 end
-end)
 end
 return ButtonGroup
 end
 _modules["src/components/Toggle"] = function()
 local TweenService = game:GetService("TweenService")
 local Toggle = {}
+Toggle.__index = Toggle
 function Toggle.new(parent, options, theme, cleanup)
 options = options or {}
 local text = options.Title or options.Text or options.Name or "Toggle"
@@ -1818,7 +1691,7 @@ local descLabel = nil
 if desc then
 descLabel = Instance.new("TextLabel")
 descLabel.Name = "Description"
-descLabel.Size = UDim2.new(1, -54, 0, 14)
+descLabel.Size = UDim2.new(1, -44, 0, 14)
 descLabel.Position = UDim2.new(0, 10, 0, 26)
 descLabel.BackgroundTransparency = 1
 descLabel.Text = desc
@@ -1858,7 +1731,7 @@ knob.Parent = switch
 local knobCorner = Instance.new("UICorner")
 knobCorner.CornerRadius = UDim.new(1, 0)
 knobCorner.Parent = knob
-local self = LiyObject({
+local self = setmetatable({
 _container = container,
 _label = label,
 _descLabel = descLabel,
@@ -1910,8 +1783,7 @@ cleanup:Add(container)
 end
 return self
 end
-function Toggle:SetValue(state, fireCallback)
-return LiyAccess(function()
+function Toggle:SetValue(state)
 self._state = state == true
 local animTime = self._theme.AnimationFast or 0.15
 local targetSwitchColor = self._state and self._theme.ToggleActive or self._theme.ToggleInactive
@@ -1924,18 +1796,12 @@ TweenService:Create(self._knob, TweenInfo.new(animTime), {
 BackgroundColor3 = targetKnobColor,
 Position = targetKnobPos,
 }):Play()
-if fireCallback ~= false and self._callback then
 task.spawn(self._callback, self._state)
 end
-end)
-end
 function Toggle:GetValue()
-return LiyAccess(function()
 return self._state
-end)
 end
 function Toggle:SetTheme(newTheme)
-return LiyAccess(function()
 self._theme = newTheme
 if self._container then
 self._container.BackgroundColor3 = newTheme.Element
@@ -1951,22 +1817,17 @@ end
 if self._updateVisual then
 self._updateVisual(false)
 end
-end)
 end
 function Toggle:Destroy()
-return LiyAccess(function()
-if self._clickConn then
-pcall(function() self._clickConn:Disconnect() end)
+if self._clickConn and self._clickConn.Connected then
+self._clickConn:Disconnect()
 self._clickConn = nil
 end
 if self._container then
 self._container:Destroy()
 self._container = nil
 end
-end)
 end
-Toggle.Set = Toggle.SetValue
-Toggle.Get = Toggle.GetValue
 return Toggle
 end
 _modules["src/components/ToggleGroup"] = function()
@@ -1975,6 +1836,7 @@ pcall(function()
 Toggle = require(script.Parent.Toggle)
 end)
 local ToggleGroup = {}
+ToggleGroup.__index = ToggleGroup
 function ToggleGroup.new(parent, options, theme, cleanup, toggleModule)
 options = options or {}
 local toggleCtor = toggleModule or Toggle
@@ -1991,7 +1853,7 @@ layout.FillDirection = isDown and Enum.FillDirection.Vertical or Enum.FillDirect
 layout.SortOrder = Enum.SortOrder.LayoutOrder
 layout.Padding = UDim.new(0, 6)
 layout.Parent = row
-local self = LiyObject({
+local self = setmetatable({
 _container = row,
 _toggles = {},
 _theme = theme,
@@ -2012,23 +1874,16 @@ end
 function ToggleGroup:_rebalanceSizes()
 local count = #self._toggles
 if count == 0 then return end
-local defaultH = self._theme.SmallElementHeight or 34
+local h = self._theme.SmallElementHeight or 34
 if self._isDown then
-local totalH = 0
-for idx, t in ipairs(self._toggles) do
-local itemH = (t._container and t._container.Size.Y.Offset > 0) and t._container.Size.Y.Offset or defaultH
-t._container.LayoutOrder = idx
-t._container.Size = UDim2.new(1, 0, 0, itemH)
-totalH = totalH + itemH + (idx > 1 and 6 or 0)
-end
+local totalH = count * h + (count - 1) * 6
 self._container.Size = UDim2.new(1, 0, 0, totalH)
-else
-local maxH = defaultH
-for _, t in ipairs(self._toggles) do
-local itemH = (t._container and t._container.Size.Y.Offset > 0) and t._container.Size.Y.Offset or defaultH
-if itemH > maxH then maxH = itemH end
+for idx, t in ipairs(self._toggles) do
+t._container.LayoutOrder = idx
+t._container.Size = UDim2.new(1, 0, 0, h)
 end
-self._container.Size = UDim2.new(1, 0, 0, maxH)
+else
+self._container.Size = UDim2.new(1, 0, 0, h)
 local gapTotal = (count - 1) * 6
 local widthScale = 1 / count
 for idx, t in ipairs(self._toggles) do
@@ -2038,34 +1893,26 @@ end
 end
 end
 function ToggleGroup:AddToggle(options)
-return LiyAccess(function()
 local t = self._toggleCtor.new(self._container, options, self._theme, self._cleanup)
 table.insert(self._toggles, t)
 self:_rebalanceSizes()
 return t
-end)
 end
 function ToggleGroup:GetToggles()
-return LiyAccess(function()
 return self._toggles
-end)
 end
 function ToggleGroup:SetTheme(newTheme, isDark)
-return LiyAccess(function()
 self._theme = newTheme
 for _, t in ipairs(self._toggles or {}) do
 if t.SetTheme then
 t:SetTheme(newTheme, isDark)
 end
 end
-end)
 end
 function ToggleGroup:Destroy()
-return LiyAccess(function()
 if self._container then
 self._container:Destroy()
 end
-end)
 end
 return ToggleGroup
 end
@@ -2073,6 +1920,7 @@ _modules["src/components/Slider"] = function()
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local Slider = {}
+Slider.__index = Slider
 local function formatValue(val, step, suffix, decimals)
 local dec = decimals
 if not dec then
@@ -2099,17 +1947,10 @@ local maxVal = options.Max or 100
 if maxVal <= minVal then
 maxVal = minVal + 1
 end
-local decimals = options.Decimals or options.Rounding
-local stepVal = options.Step
-if not stepVal then
-if decimals and decimals > 0 then
-stepVal = 10 ^ (-decimals)
-else
-stepVal = 1
-end
-end
+local stepVal = options.Step or 1
 local defaultVal = options.Default or minVal
 local suffix = options.Suffix or options.Unit or ""
+local decimals = options.Decimals
 local callback = options.Callback or options.OnChange or function() end
 local customGradient = options.Gradient
 local container = Instance.new("Frame")
@@ -2132,7 +1973,7 @@ stroke.Parent = container
 end
 local label = Instance.new("TextLabel")
 label.Name = "Label"
-label.Size = UDim2.new(1, -20, 0, 16)
+label.Size = UDim2.new(1, -84, 0, 16)
 label.Position = UDim2.new(0, 10, 0, 5)
 label.BackgroundTransparency = 1
 label.Text = text
@@ -2140,6 +1981,7 @@ label.TextColor3 = theme.TextPrimary
 label.Font = theme.FontBold
 label.TextSize = theme.FontSizeSmall or 12
 label.TextXAlignment = Enum.TextXAlignment.Left
+label.TextTruncate = Enum.TextTruncate.AtEnd
 label.Parent = container
 local track = Instance.new("TextButton")
 track.Name = "Track"
@@ -2197,7 +2039,7 @@ valueLabel.TextSize = 12
 valueLabel.TextXAlignment = Enum.TextXAlignment.Right
 valueLabel.ZIndex = 10
 valueLabel.Parent = track
-local self = LiyObject({
+local self = setmetatable({
 _container = container,
 _label = label,
 _valueLabel = valueLabel,
@@ -2263,8 +2105,7 @@ cleanup:Add(container)
 end
 return self
 end
-function Slider:SetValue(val, fireCallback)
-return LiyAccess(function()
+function Slider:SetValue(val)
 val = math.clamp(val, self._min, self._max)
 self._value = val
 local rel = (val - self._min) / (self._max - self._min)
@@ -2272,18 +2113,12 @@ self._fill.Size = UDim2.new(rel, 0, 1, 0)
 self._valueLabel.Text = formatValue(val, self._step, self._suffix, self._decimals)
 local isLight = self._theme and (self._theme.IsLight == true or self._theme.Name == "Pure White")
 self._valueLabel.TextColor3 = isLight and ((rel > 0.72) and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24)) or ((rel > 0.72) and Color3.fromRGB(16, 17, 24) or Color3.fromRGB(240, 245, 255))
-if fireCallback ~= false and self._callback then
 task.spawn(self._callback, val)
 end
-end)
-end
 function Slider:GetValue()
-return LiyAccess(function()
 return self._value
-end)
 end
 function Slider:SetTheme(newTheme)
-return LiyAccess(function()
 self._theme = newTheme
 if self._container then
 self._container.BackgroundColor3 = newTheme.Element
@@ -2317,10 +2152,8 @@ local rel = (self._value - self._min) / (self._max - self._min)
 local isLight = self._theme and (self._theme.IsLight == true or self._theme.Name == "Pure White")
 self._valueLabel.TextColor3 = isLight and ((rel > 0.72) and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24)) or ((rel > 0.72) and Color3.fromRGB(16, 17, 24) or Color3.fromRGB(240, 245, 255))
 end
-end)
 end
 function Slider:Destroy()
-return LiyAccess(function()
 if self._trackDown then
 pcall(function() self._trackDown:Disconnect() end)
 self._trackDown = nil
@@ -2337,10 +2170,7 @@ if self._container then
 self._container:Destroy()
 self._container = nil
 end
-end)
 end
-Slider.Set = Slider.SetValue
-Slider.Get = Slider.GetValue
 return Slider
 end
 _modules["src/components/SliderGroup"] = function()
@@ -2349,6 +2179,7 @@ pcall(function()
 Slider = require(script.Parent.Slider)
 end)
 local SliderGroup = {}
+SliderGroup.__index = SliderGroup
 function SliderGroup.new(parent, options, theme, cleanup, sliderModule)
 options = options or {}
 local sliderCtor = sliderModule or Slider
@@ -2381,7 +2212,7 @@ list.FillDirection = isDown and Enum.FillDirection.Vertical or Enum.FillDirectio
 list.SortOrder = Enum.SortOrder.LayoutOrder
 list.Padding = UDim.new(0, 6)
 list.Parent = container
-local self = LiyObject({
+local self = setmetatable({
 _container = container,
 _sliders = {},
 _theme = theme,
@@ -2420,20 +2251,15 @@ end
 end
 end
 function SliderGroup:AddSlider(options)
-return LiyAccess(function()
 local s = self._sliderCtor.new(self._container, options, self._theme, self._cleanup)
 table.insert(self._sliders, s)
 self:_rebalanceSizes()
 return s
-end)
 end
 function SliderGroup:GetSliders()
-return LiyAccess(function()
 return self._sliders
-end)
 end
 function SliderGroup:SetTheme(newTheme, isDark)
-return LiyAccess(function()
 self._theme = newTheme
 if self._container then
 self._container.BackgroundColor3 = newTheme.Card
@@ -2445,21 +2271,19 @@ if s.SetTheme then
 s:SetTheme(newTheme, isDark)
 end
 end
-end)
 end
 function SliderGroup:Destroy()
-return LiyAccess(function()
 if self._container then
 self._container:Destroy()
 self._container = nil
 end
-end)
 end
 return SliderGroup
 end
 _modules["src/components/Input"] = function()
 local TweenService = game:GetService("TweenService")
 local Input = {}
+Input.__index = Input
 function Input.new(parent, options, theme, cleanup)
 options = options or {}
 local text = options.Title or options.Text or options.Name or "Input"
@@ -2479,7 +2303,7 @@ corner.CornerRadius = theme.CornerRadius
 corner.Parent = container
 local label = Instance.new("TextLabel")
 label.Name = "Label"
-label.Size = UDim2.new(0.45, 0, 1, 0)
+label.Size = UDim2.new(0.45, -16, 1, 0)
 label.Position = UDim2.new(0, 12, 0, 0)
 label.BackgroundTransparency = 1
 label.Text = text
@@ -2487,6 +2311,7 @@ label.TextColor3 = theme.TextPrimary
 label.Font = theme.FontBold
 label.TextSize = theme.FontSizeRegular
 label.TextXAlignment = Enum.TextXAlignment.Left
+label.TextTruncate = Enum.TextTruncate.AtEnd
 label.Parent = container
 local boxBg = Instance.new("Frame")
 boxBg.Name = "BoxBackground"
@@ -2512,7 +2337,7 @@ textBox.TextSize = theme.FontSizeSmall
 textBox.ClearTextOnFocus = clearOnFocus
 textBox.TextXAlignment = Enum.TextXAlignment.Left
 textBox.Parent = boxBg
-local self = LiyObject({
+local self = setmetatable({
 _container = container,
 _label = label,
 _boxBg = boxBg,
@@ -2552,26 +2377,19 @@ end
 return self
 end
 function Input:GetValue()
-return LiyAccess(function()
 return self._value
-end)
 end
 function Input:SetValue(val, fireCallback)
-return LiyAccess(function()
 self._value = tostring(val or "")
 self._textBox.Text = self._value
 if fireCallback ~= false then
 task.spawn(self._callback, self._value)
 end
-end)
 end
 function Input:SetPlaceholder(text)
-return LiyAccess(function()
 self._textBox.PlaceholderText = tostring(text)
-end)
 end
 function Input:SetTheme(newTheme)
-return LiyAccess(function()
 self._theme = newTheme
 if self._container then
 self._container.BackgroundColor3 = newTheme.Element
@@ -2588,28 +2406,21 @@ if self._textBox then
 self._textBox.TextColor3 = newTheme.TextPrimary
 self._textBox.PlaceholderColor3 = newTheme.TextMuted
 end
-end)
 end
 function Input:Destroy()
-return LiyAccess(function()
-if self._focusInConn then
-pcall(function() self._focusInConn:Disconnect() end)
+if self._focusInConn and self._focusInConn.Connected then
+self._focusInConn:Disconnect()
 self._focusInConn = nil
 end
-if self._focusLostConn then
-pcall(function() self._focusLostConn:Disconnect() end)
+if self._focusLostConn and self._focusLostConn.Connected then
+self._focusLostConn:Disconnect()
 self._focusLostConn = nil
 end
 if self._container then
 self._container:Destroy()
 self._container = nil
 end
-end)
 end
-Input.Set = Input.SetValue
-Input.Get = Input.GetValue
-Input.SetText = Input.SetValue
-Input.GetText = Input.GetValue
 return Input
 end
 _modules["src/components/InputGroup"] = function()
@@ -2618,6 +2429,7 @@ pcall(function()
 Input = require(script.Parent.Input)
 end)
 local InputGroup = {}
+InputGroup.__index = InputGroup
 function InputGroup.new(parent, options, theme, cleanup, inputModule)
 options = options or {}
 local inputCtor = inputModule or Input
@@ -2651,7 +2463,7 @@ list.FillDirection = isDown and Enum.FillDirection.Vertical or Enum.FillDirectio
 list.SortOrder = Enum.SortOrder.LayoutOrder
 list.Padding = UDim.new(0, 6)
 list.Parent = container
-local self = LiyObject({
+local self = setmetatable({
 _container = container,
 _inputs = {},
 _theme = theme,
@@ -2691,20 +2503,15 @@ end
 end
 end
 function InputGroup:AddInput(options)
-return LiyAccess(function()
 local inp = self._inputCtor.new(self._container, options, self._theme, self._cleanup)
 table.insert(self._inputs, inp)
 self:_rebalanceSizes()
 return inp
-end)
 end
 function InputGroup:GetInputs()
-return LiyAccess(function()
 return self._inputs
-end)
 end
 function InputGroup:SetTheme(newTheme, isDark)
-return LiyAccess(function()
 self._theme = newTheme
 if self._container then
 self._container.BackgroundColor3 = newTheme.Card
@@ -2716,22 +2523,19 @@ if inp.SetTheme then
 inp:SetTheme(newTheme, isDark)
 end
 end
-end)
 end
 function InputGroup:Destroy()
-return LiyAccess(function()
 if self._container then
 self._container:Destroy()
 self._container = nil
 end
-end)
 end
 return InputGroup
 end
 _modules["src/components/Dropdown"] = function()
 local TweenService = game:GetService("TweenService")
-local RunService = game:GetService("RunService")
 local Dropdown = {}
+Dropdown.__index = Dropdown
 local LucideSheet = "rbxassetid://136111683851629"
 local ChevronRectSize = Vector2.new(24, 24)
 local ChevronRectOffset = Vector2.new(625, 25)
@@ -2742,7 +2546,7 @@ local SearchRectOffset = Vector2.new(650, 825)
 function Dropdown.new(parent, options, theme, cleanup)
 options = options or {}
 local text = options.Title or options.Name or options.Text or "Dropdown"
-local rawOptions = options.Values or options.Options or options.Items or {}
+local rawOptions = options.Values or options.Options or {}
 local isMulti = options.MultiSelect == true or options.Multi == true
 local defaultVal = options.Default
 local callback = options.Callback or options.OnChange or function() end
@@ -2768,6 +2572,7 @@ titleLabel.TextColor3 = theme.TextPrimary
 titleLabel.Font = theme.FontBold
 titleLabel.TextSize = theme.FontSizeSmall or 11
 titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.TextTruncate = Enum.TextTruncate.AtEnd
 titleLabel.Active = false
 titleLabel.Visible = hasTitle
 titleLabel.LayoutOrder = 1
@@ -2853,23 +2658,20 @@ lcPad.PaddingLeft = UDim.new(0, 4)
 lcPad.PaddingRight = UDim.new(0, 4)
 lcPad.Parent = listContainer
 local actionsBar = nil
-local selectAllBtn = nil
-local clearBtn = nil
-if isMulti then
+if isMulti and #rawOptions >= 3 then
 actionsBar = Instance.new("Frame")
 actionsBar.Name = "ActionsBar"
 actionsBar.Size = UDim2.new(1, 0, 0, 22)
 actionsBar.BackgroundTransparency = 1
 actionsBar.LayoutOrder = 1
 actionsBar.ZIndex = 26
-actionsBar.Visible = (#rawOptions >= 3)
 actionsBar.Parent = listContainer
 local abLayout = Instance.new("UIListLayout")
 abLayout.FillDirection = Enum.FillDirection.Horizontal
 abLayout.SortOrder = Enum.SortOrder.LayoutOrder
 abLayout.Padding = UDim.new(0, 6)
 abLayout.Parent = actionsBar
-selectAllBtn = Instance.new("TextButton")
+local selectAllBtn = Instance.new("TextButton")
 selectAllBtn.Name = "SelectAll"
 selectAllBtn.Size = UDim2.new(0.5, -3, 1, 0)
 selectAllBtn.BackgroundColor3 = theme.Element
@@ -2884,7 +2686,7 @@ selectAllBtn.Parent = actionsBar
 local saCorner = Instance.new("UICorner")
 saCorner.CornerRadius = UDim.new(0, 4)
 saCorner.Parent = selectAllBtn
-clearBtn = Instance.new("TextButton")
+local clearBtn = Instance.new("TextButton")
 clearBtn.Name = "Clear"
 clearBtn.Size = UDim2.new(0.5, -3, 1, 0)
 clearBtn.BackgroundColor3 = theme.Element
@@ -2962,7 +2764,7 @@ local sfList = Instance.new("UIListLayout")
 sfList.SortOrder = Enum.SortOrder.LayoutOrder
 sfList.Padding = UDim.new(0, 2)
 sfList.Parent = scrollFrame
-local self = LiyObject({
+local self = setmetatable({
 _container = container,
 _titleLabel = titleLabel,
 _selectBox = selectBox,
@@ -2971,8 +2773,6 @@ _chevron = chevron,
 _listContainer = listContainer,
 _scrollFrame = scrollFrame,
 _actionsBar = actionsBar,
-_selectAllBtn = selectAllBtn,
-_clearBtn = clearBtn,
 _searchBar = searchBar,
 _searchBox = searchBox,
 _searchIcon = searchIcon,
@@ -2984,33 +2784,20 @@ _isMulti = isMulti,
 _selected = isMulti and {} or nil,
 _callback = callback,
 _open = false,
-_lastSearchText = "",
 _optionButtons = {},
 _optionConns = {},
 _cleanup = cleanup,
 }, Dropdown)
 if isMulti then
 if type(defaultVal) == "table" then
-if #defaultVal > 0 then
 for _, item in ipairs(defaultVal) do
 self._selected[item] = true
-end
-else
-for k, v in pairs(defaultVal) do
-if v == true then
-self._selected[k] = true
-end
-end
 end
 elseif defaultVal ~= nil then
 self._selected[defaultVal] = true
 end
 else
-if defaultVal ~= nil then
-self._selected = defaultVal
-else
-self._selected = rawOptions[1]
-end
+self._selected = defaultVal or rawOptions[1]
 end
 function self:_updateSummary()
 if self._isMulti then
@@ -3059,7 +2846,7 @@ optData.check.Visible = isChecked
 end
 end
 function self:_filterOptions(query)
-query = string.lower((tostring(query or ""):gsub("^%s*(.-)%s*$", "%1")))
+query = string.lower(query or "")
 local visibleCount = 0
 for _, optData in ipairs(self._optionButtons) do
 local optStr = tostring(optData.value)
@@ -3075,8 +2862,7 @@ self._scrollFrame.Size = UDim2.new(1, 0, 0, scrollHeight)
 local extraH = 8 + ((self._actionsBar and self._actionsBar.Visible) and 26 or 0) + ((self._searchBar and self._searchBar.Visible) and 28 or 0)
 local totalHeight = scrollHeight + extraH
 self._listContainer.Size = UDim2.new(1, 0, 0, totalHeight)
-local sx = self._container.Size.X
-self._container.Size = UDim2.new(sx.Scale, sx.Offset, 0, self._closedHeight + 4 + totalHeight)
+self._container.Size = UDim2.new(1, 0, 0, self._closedHeight + 4 + totalHeight)
 end
 end
 function self:_rebuildOptions()
@@ -3171,34 +2957,37 @@ check = checkIcon,
 value = opt,
 })
 end
-if self._open and self._searchBox and self._searchBox.Text ~= "" then
-self:_filterOptions(self._searchBox.Text)
 end
+if actionsBar then
+local saBtn = actionsBar:FindFirstChild("SelectAll")
+if saBtn then
+saBtn.Activated:Connect(function()
+for _, item in ipairs(self._options) do
+self._selected[item] = true
 end
-if self._selectAllBtn then
-self._selectAllConn = self._selectAllBtn.Activated:Connect(function()
-self:SelectAll()
+self:_updateSummary()
+self:_syncVisuals()
+local outList = {}
+for _, item in ipairs(self._options) do
+table.insert(outList, item)
+end
+task.spawn(self._callback, outList)
 end)
-if cleanup then cleanup:Add(self._selectAllConn) end
 end
-if self._clearBtn then
-self._clearConn = self._clearBtn.Activated:Connect(function()
-self:Clear()
+local clBtn = actionsBar:FindFirstChild("Clear")
+if clBtn then
+clBtn.Activated:Connect(function()
+self._selected = {}
+self:_updateSummary()
+self:_syncVisuals()
+task.spawn(self._callback, {})
 end)
-if cleanup then cleanup:Add(self._clearConn) end
-end
-local function handleSearchChange()
-local cur = searchBox.Text or ""
-if cur ~= self._lastSearchText then
-self._lastSearchText = cur
-self:_filterOptions(cur)
 end
 end
-self._searchPropConn = searchBox:GetPropertyChangedSignal("Text"):Connect(handleSearchChange)
-self._searchConn = RunService.Heartbeat:Connect(function()
-if not self._open then return end
-handleSearchChange()
+local searchConn = searchBox:GetPropertyChangedSignal("Text"):Connect(function()
+self:_filterOptions(searchBox.Text)
 end)
+table.insert(self._optionConns, searchConn)
 self:_updateSummary()
 self:_rebuildOptions()
 local lastHeader = 0
@@ -3216,18 +3005,15 @@ local headerClick = selectBox.Activated:Connect(toggleDropdown)
 self._headerClick = headerClick
 if cleanup then
 cleanup:Add(headerClick)
-cleanup:Add(self._searchPropConn)
-cleanup:Add(self._searchConn)
+cleanup:Add(searchConn)
 cleanup:Add(container)
 end
 return self
 end
 function Dropdown:Open()
-return LiyAccess(function()
 self._open = true
 self._chevron.Rotation = 180
 self._listContainer.Visible = true
-self._lastSearchText = ""
 if self._searchBox then
 self._searchBox.Text = ""
 end
@@ -3237,25 +3023,25 @@ local scrollHeight = math.clamp(itemCount * 28 + math.max(0, itemCount - 1) * 2,
 self._scrollFrame.Size = UDim2.new(1, 0, 0, scrollHeight)
 local extraH = 8 + ((self._actionsBar and self._actionsBar.Visible) and 26 or 0) + ((self._searchBar and self._searchBar.Visible) and 28 or 0)
 local totalHeight = scrollHeight + extraH
-local sx = self._container.Size.X
-self._container.Size = UDim2.new(sx.Scale, sx.Offset, 0, self._closedHeight + 4 + totalHeight)
-self._listContainer.Size = UDim2.new(1, 0, 0, 0)
+self._container.Size = UDim2.new(1, 0, 0, self._closedHeight + 4 + totalHeight)
+if self._section and self._section.UpdateHeight then
+pcall(function() self._section:UpdateHeight() end)
+end
 TweenService:Create(self._listContainer, TweenInfo.new(self._theme.AnimationFast), {
 Size = UDim2.new(1, 0, 0, totalHeight)
 }):Play()
-end)
 end
 function Dropdown:Close()
-return LiyAccess(function()
 self._open = false
 self._chevron.Rotation = 0
-self._lastSearchText = ""
 if self._searchBox then
 self._searchBox.Text = ""
 end
 self:_filterOptions("")
-local sx = self._container.Size.X
-self._container.Size = UDim2.new(sx.Scale, sx.Offset, 0, self._closedHeight)
+self._container.Size = UDim2.new(1, 0, 0, self._closedHeight)
+if self._section and self._section.UpdateHeight then
+pcall(function() self._section:UpdateHeight() end)
+end
 local t = TweenService:Create(self._listContainer, TweenInfo.new(self._theme.AnimationFast), {
 Size = UDim2.new(1, 0, 0, 0)
 })
@@ -3265,56 +3051,16 @@ if not self._open then
 self._listContainer.Visible = false
 end
 end)
-end)
 end
 function Dropdown:Toggle()
-return LiyAccess(function()
 if self._open then self:Close() else self:Open() end
-end)
 end
-function Dropdown:SelectAll(fireCallback)
-return LiyAccess(function()
-if not self._isMulti then return end
-self._selected = {}
-for _, item in ipairs(self._options) do
-self._selected[item] = true
-end
-self:_updateSummary()
-self:_syncVisuals()
-if fireCallback ~= false and self._callback then
-task.spawn(self._callback, self:GetValue())
-end
-end)
-end
-function Dropdown:Clear(fireCallback)
-return LiyAccess(function()
-if self._isMulti then
-self._selected = {}
-else
-self._selected = nil
-end
-self:_updateSummary()
-self:_syncVisuals()
-if fireCallback ~= false and self._callback then
-task.spawn(self._callback, self:GetValue())
-end
-end)
-end
-function Dropdown:SetValue(value, fireCallback)
-return LiyAccess(function()
+function Dropdown:SetValue(value)
 if self._isMulti then
 self._selected = {}
 if type(value) == "table" then
-if #value > 0 then
 for _, item in ipairs(value) do
 self._selected[item] = true
-end
-else
-for k, v in pairs(value) do
-if v == true then
-self._selected[k] = true
-end
-end
 end
 elseif value ~= nil then
 self._selected[value] = true
@@ -3324,13 +3070,8 @@ self._selected = value
 end
 self:_updateSummary()
 self:_rebuildOptions()
-if fireCallback ~= false and self._callback then
-task.spawn(self._callback, self:GetValue())
-end
-end)
 end
 function Dropdown:GetValue()
-return LiyAccess(function()
 if self._isMulti then
 local out = {}
 for _, opt in ipairs(self._options) do
@@ -3341,33 +3082,10 @@ end
 return out
 end
 return self._selected
-end)
 end
-function Dropdown:SetOptions(newOptions, newDefault)
-return LiyAccess(function()
+function Dropdown:SetOptions(newOptions)
 self._options = newOptions or {}
-if newDefault ~= nil then
-if self._isMulti then
-self._selected = {}
-if type(newDefault) == "table" then
-if #newDefault > 0 then
-for _, item in ipairs(newDefault) do
-self._selected[item] = true
-end
-else
-for k, v in pairs(newDefault) do
-if v == true then
-self._selected[k] = true
-end
-end
-end
-else
-self._selected[newDefault] = true
-end
-else
-self._selected = newDefault
-end
-elseif not self._isMulti then
+if not self._isMulti then
 local found = false
 for _, v in ipairs(self._options) do
 if v == self._selected then
@@ -3387,9 +3105,6 @@ end
 if not found then self._selected[k] = nil end
 end
 end
-if self._actionsBar then
-self._actionsBar.Visible = (self._isMulti and #self._options >= 3)
-end
 if self._searchBar then
 self._searchBar.Visible = (#self._options >= 3)
 end
@@ -3402,13 +3117,10 @@ self._scrollFrame.Size = UDim2.new(1, 0, 0, scrollHeight)
 local extraH = 8 + ((self._actionsBar and self._actionsBar.Visible) and 26 or 0) + ((self._searchBar and self._searchBar.Visible) and 28 or 0)
 local totalHeight = scrollHeight + extraH
 self._listContainer.Size = UDim2.new(1, 0, 0, totalHeight)
-local sx = self._container.Size.X
-self._container.Size = UDim2.new(sx.Scale, sx.Offset, 0, self._closedHeight + 4 + totalHeight)
+self._container.Size = UDim2.new(1, 0, 0, self._closedHeight + 4 + totalHeight)
 end
-end)
 end
 function Dropdown:SetTheme(newTheme)
-return LiyAccess(function()
 self._theme = newTheme
 if self._titleLabel then
 self._titleLabel.TextColor3 = newTheme.TextPrimary
@@ -3442,55 +3154,34 @@ end
 if self._scrollFrame then
 self._scrollFrame.ScrollBarImageColor3 = newTheme.Scrollbar
 end
-if self._selectAllBtn then
-self._selectAllBtn.BackgroundColor3 = newTheme.Element
-self._selectAllBtn.TextColor3 = newTheme.TextPrimary
+if self._actionsBar then
+local sa = self._actionsBar:FindFirstChild("SelectAll")
+if sa then
+sa.BackgroundColor3 = newTheme.Element
+sa.TextColor3 = newTheme.TextPrimary
 end
-if self._clearBtn then
-self._clearBtn.BackgroundColor3 = newTheme.Element
-self._clearBtn.TextColor3 = newTheme.TextMuted
+local cl = self._actionsBar:FindFirstChild("Clear")
+if cl then
+cl.BackgroundColor3 = newTheme.Element
+cl.TextColor3 = newTheme.TextMuted
+end
 end
 self:_updateSummary()
 self:_syncVisuals()
-end)
 end
 function Dropdown:Destroy()
-return LiyAccess(function()
 for _, conn in ipairs(self._optionConns or {}) do
 pcall(function() conn:Disconnect() end)
 end
 self._optionConns = {}
-if self._searchPropConn then
-pcall(function() self._searchPropConn:Disconnect() end)
-self._searchPropConn = nil
-end
-if self._searchConn then
-pcall(function() self._searchConn:Disconnect() end)
-self._searchConn = nil
-end
 if self._headerClick then
 pcall(function() self._headerClick:Disconnect() end)
-self._headerClick = nil
-end
-if self._selectAllConn then
-pcall(function() self._selectAllConn:Disconnect() end)
-self._selectAllConn = nil
-end
-if self._clearConn then
-pcall(function() self._clearConn:Disconnect() end)
-self._clearConn = nil
 end
 if self._container then
 self._container:Destroy()
 self._container = nil
 end
-end)
 end
-Dropdown.Refresh = Dropdown.SetOptions
-Dropdown.SetValues = Dropdown.SetOptions
-Dropdown.SetItems = Dropdown.SetOptions
-Dropdown.Set = Dropdown.SetValue
-Dropdown.Get = Dropdown.GetValue
 return Dropdown
 end
 _modules["src/components/DropdownGroup"] = function()
@@ -3499,13 +3190,13 @@ pcall(function()
 Dropdown = require(script.Parent.Dropdown)
 end)
 local DropdownGroup = {}
+DropdownGroup.__index = DropdownGroup
 function DropdownGroup.new(parent, options, theme, cleanup, dropdownModule)
 options = options or {}
 local dropdownCtor = dropdownModule or Dropdown
 local row = Instance.new("Frame")
 row.Name = "DropdownGroup"
-row.Size = UDim2.new(1, 0, 0, 0)
-row.AutomaticSize = Enum.AutomaticSize.Y
+row.Size = UDim2.new(1, 0, 0, 52)
 row.BackgroundTransparency = 1
 row.BorderSizePixel = 0
 row.Parent = parent
@@ -3514,7 +3205,7 @@ layout.FillDirection = Enum.FillDirection.Horizontal
 layout.SortOrder = Enum.SortOrder.LayoutOrder
 layout.Padding = UDim.new(0, 8)
 layout.Parent = row
-local self = LiyObject({
+local self = setmetatable({
 _container = row,
 _dropdowns = {},
 _theme = theme,
@@ -3538,38 +3229,27 @@ local gapTotal = (count - 1) * 8
 local widthScale = 1 / count
 for idx, d in ipairs(self._dropdowns) do
 d._container.LayoutOrder = idx
-d._container.Size = UDim2.new(widthScale, -math.floor(gapTotal / count), 0, d._closedHeight or 50)
+d._container.Size = UDim2.new(widthScale, -math.floor(gapTotal / count), 1, 0)
 end
-end
-function DropdownGroup:GetDropdowns()
-return LiyAccess(function()
-return self._dropdowns
-end)
 end
 function DropdownGroup:AddDropdown(options)
-return LiyAccess(function()
 local d = self._dropdownCtor.new(self._container, options, self._theme, self._cleanup)
 table.insert(self._dropdowns, d)
 self:_rebalanceSizes()
 return d
-end)
 end
 function DropdownGroup:SetTheme(newTheme, isDark)
-return LiyAccess(function()
 self._theme = newTheme
 for _, d in ipairs(self._dropdowns or {}) do
 if d.SetTheme then
 d:SetTheme(newTheme, isDark)
 end
 end
-end)
 end
 function DropdownGroup:Destroy()
-return LiyAccess(function()
 if self._container then
 self._container:Destroy()
 end
-end)
 end
 return DropdownGroup
 end
@@ -3577,6 +3257,7 @@ _modules["src/components/Keybind"] = function()
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local Keybind = {}
+Keybind.__index = Keybind
 function Keybind.new(parent, options, theme, cleanup)
 options = options or {}
 local text = options.Text or options.Name or "Keybind"
@@ -3594,7 +3275,7 @@ corner.CornerRadius = theme.CornerRadius
 corner.Parent = container
 local label = Instance.new("TextLabel")
 label.Name = "Label"
-label.Size = UDim2.new(0.6, 0, 1, 0)
+label.Size = UDim2.new(0.6, -16, 1, 0)
 label.Position = UDim2.new(0, 12, 0, 0)
 label.BackgroundTransparency = 1
 label.Text = text
@@ -3602,6 +3283,7 @@ label.TextColor3 = theme.TextPrimary
 label.Font = theme.FontBold
 label.TextSize = theme.FontSizeRegular
 label.TextXAlignment = Enum.TextXAlignment.Left
+label.TextTruncate = Enum.TextTruncate.AtEnd
 label.Parent = container
 local keyButton = Instance.new("TextButton")
 keyButton.Name = "KeyButton"
@@ -3618,7 +3300,7 @@ keyButton.Parent = container
 local keyCorner = Instance.new("UICorner")
 keyCorner.CornerRadius = theme.SmallCornerRadius
 keyCorner.Parent = keyButton
-local self = LiyObject({
+local self = setmetatable({
 _container = container,
 _label = label,
 _keyButton = keyButton,
@@ -3666,12 +3348,9 @@ end
 return self
 end
 function Keybind:GetValue()
-return LiyAccess(function()
 return self._key
-end)
 end
 function Keybind:SetValue(keyCode, fireCallback)
-return LiyAccess(function()
 if typeof(keyCode) == "EnumItem" and keyCode.EnumType == Enum.KeyCode then
 self._key = keyCode
 self._keyButton.Text = keyCode.Name
@@ -3679,15 +3358,11 @@ if fireCallback ~= false then
 task.spawn(self._callback, self._key)
 end
 end
-end)
 end
 function Keybind:SetText(text)
-return LiyAccess(function()
 self._label.Text = tostring(text)
-end)
 end
 function Keybind:SetTheme(newTheme)
-return LiyAccess(function()
 self._theme = newTheme
 if self._container then
 self._container.BackgroundColor3 = newTheme.Element
@@ -3703,10 +3378,8 @@ self._keyButton.TextColor3 = newTheme.TextPrimary
 local st = self._keyButton:FindFirstChild("BorderStroke")
 if st then st.Color = newTheme.Border end
 end
-end)
 end
 function Keybind:Destroy()
-return LiyAccess(function()
 if self._keyClickConn then
 pcall(function() self._keyClickConn:Disconnect() end)
 self._keyClickConn = nil
@@ -3719,7 +3392,6 @@ if self._container then
 self._container:Destroy()
 self._container = nil
 end
-end)
 end
 return Keybind
 end
@@ -3727,6 +3399,7 @@ _modules["src/components/ColorPicker"] = function()
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local ColorPicker = {}
+ColorPicker.__index = ColorPicker
 local PRESET_COLORS = {
 Color3.fromRGB(255, 255, 255),
 Color3.fromRGB(255, 60, 60),
@@ -3778,6 +3451,7 @@ titleLabel.TextColor3 = theme.TextPrimary
 titleLabel.Font = theme.FontBold
 titleLabel.TextSize = 11
 titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.TextTruncate = Enum.TextTruncate.AtEnd
 titleLabel.Active = false
 titleLabel.Parent = headerBtn
 local colorChip = Instance.new("Frame")
@@ -3813,7 +3487,7 @@ pLayout.FillDirection = Enum.FillDirection.Horizontal
 pLayout.SortOrder = Enum.SortOrder.LayoutOrder
 pLayout.Padding = UDim.new(0, 5)
 pLayout.Parent = presetsRow
-local self = LiyObject({
+local self = setmetatable({
 _container = container,
 _titleLabel = titleLabel,
 _chip = colorChip,
@@ -3962,7 +3636,6 @@ end
 return self
 end
 function ColorPicker:SetValue(color, fireCallback)
-return LiyAccess(function()
 if typeof(color) ~= "Color3" then return end
 self._color = color
 self._chip.BackgroundColor3 = color
@@ -3986,15 +3659,11 @@ end
 if fireCallback ~= false then
 task.spawn(self._callback, self._color)
 end
-end)
 end
 function ColorPicker:GetValue()
-return LiyAccess(function()
 return self._color
-end)
 end
 function ColorPicker:SetTheme(newTheme)
-return LiyAccess(function()
 self._theme = newTheme
 if self._container then
 self._container.BackgroundColor3 = newTheme.Element
@@ -4015,15 +3684,13 @@ track.BackgroundColor3 = newTheme.SliderTrack or Color3.fromRGB(34, 34, 42)
 end
 end
 end
-end)
 end
 function ColorPicker:Destroy()
-return LiyAccess(function()
 for _, c in ipairs(self._conns) do
-pcall(function() c:Disconnect() end)
+if c and c.Connected then c:Disconnect() end
 end
 for _, c in ipairs(self._sliderConns) do
-pcall(function() c:Disconnect() end)
+if c and c.Connected then c:Disconnect() end
 end
 self._conns = {}
 self._sliderConns = {}
@@ -4031,12 +3698,12 @@ if self._container then
 self._container:Destroy()
 self._container = nil
 end
-end)
 end
 return ColorPicker
 end
 _modules["src/components/Paragraph"] = function()
 local Paragraph = {}
+Paragraph.__index = Paragraph
 function Paragraph.new(parent, options, theme, cleanup)
 options = options or {}
 local titleText = options.Title or options.Name or "Information"
@@ -4085,7 +3752,7 @@ contentLabel.TextXAlignment = Enum.TextXAlignment.Left
 contentLabel.TextWrapped = true
 contentLabel.LayoutOrder = 2
 contentLabel.Parent = container
-local self = LiyObject({
+local self = setmetatable({
 _container = container,
 _titleLabel = titleLabel,
 _contentLabel = contentLabel,
@@ -4097,17 +3764,12 @@ end
 return self
 end
 function Paragraph:SetTitle(title)
-return LiyAccess(function()
 self._titleLabel.Text = tostring(title)
-end)
 end
 function Paragraph:SetContent(content)
-return LiyAccess(function()
 self._contentLabel.Text = tostring(content)
-end)
 end
 function Paragraph:SetTheme(newTheme)
-return LiyAccess(function()
 self._theme = newTheme
 if self._container then
 self._container.BackgroundColor3 = newTheme.Element
@@ -4120,22 +3782,210 @@ end
 if self._contentLabel then
 self._contentLabel.TextColor3 = newTheme.TextSecondary
 end
-end)
 end
 function Paragraph:Destroy()
-return LiyAccess(function()
 if self._container then
 self._container:Destroy()
 self._container = nil
 end
-end)
 end
-Paragraph.Set = Paragraph.SetContent
-Paragraph.SetText = Paragraph.SetContent
 return Paragraph
+end
+_modules["src/components/Panel"] = function()
+local Panel = {}
+Panel.__index = Panel
+local function createRow(self, keyText, valText, order)
+local theme = self._theme
+local row = Instance.new("Frame")
+row.Name = "Row_" .. tostring(keyText)
+row.Size = UDim2.new(1, 0, 0, 26)
+row.BackgroundTransparency = 1
+row.BorderSizePixel = 0
+row.LayoutOrder = order
+row.Parent = self._rowsHolder
+local div = Instance.new("Frame")
+div.Name = "Divider"
+div.Size = UDim2.new(1, 0, 0, 1)
+div.Position = UDim2.new(0, 0, 0, 0)
+div.BackgroundColor3 = theme.BorderSubtle or theme.Border
+div.BorderSizePixel = 0
+div.Parent = row
+local keyLbl = Instance.new("TextLabel")
+keyLbl.Name = "Key"
+keyLbl.Size = UDim2.new(0.46, -6, 1, -2)
+keyLbl.Position = UDim2.new(0, 0, 0, 2)
+keyLbl.BackgroundTransparency = 1
+keyLbl.Text = tostring(keyText)
+keyLbl.TextColor3 = theme.TextSecondary
+keyLbl.Font = theme.FontRegular
+keyLbl.TextSize = theme.FontSizeSmall or 11
+keyLbl.TextXAlignment = Enum.TextXAlignment.Left
+keyLbl.TextTruncate = Enum.TextTruncate.AtEnd
+keyLbl.Parent = row
+local valLbl = Instance.new("TextLabel")
+valLbl.Name = "Value"
+valLbl.Size = UDim2.new(0.54, -6, 1, -2)
+valLbl.Position = UDim2.new(0.46, 6, 0, 2)
+valLbl.BackgroundTransparency = 1
+valLbl.Text = tostring(valText ~= nil and valText or "-")
+valLbl.TextColor3 = theme.TextPrimary
+valLbl.Font = theme.FontBold
+valLbl.TextSize = theme.FontSizeSmall or 11
+valLbl.TextXAlignment = Enum.TextXAlignment.Right
+valLbl.TextTruncate = Enum.TextTruncate.AtEnd
+valLbl.Parent = row
+local entry = { frame = row, divider = div, keyLabel = keyLbl, valueLabel = valLbl, value = valText }
+self._rows[tostring(keyText)] = entry
+return entry
+end
+function Panel.new(parent, options, theme, cleanup)
+options = options or {}
+local titleText = options.Title or options.Name or "Panel"
+local container = Instance.new("Frame")
+container.Name = "Panel_" .. titleText
+container.Size = UDim2.new(1, 0, 0, 0)
+container.AutomaticSize = Enum.AutomaticSize.Y
+container.BackgroundColor3 = theme.Element
+container.BorderSizePixel = 0
+container.Parent = parent
+local corner = Instance.new("UICorner")
+corner.CornerRadius = theme.CornerRadius or UDim.new(0, 7)
+corner.Parent = container
+if theme.UseStrokes then
+local stroke = Instance.new("UIStroke")
+stroke.Name = "BorderStroke"
+stroke.Color = theme.Border
+stroke.Thickness = 1
+stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+stroke.Parent = container
+end
+local padding = Instance.new("UIPadding")
+padding.PaddingTop = UDim.new(0, 10)
+padding.PaddingBottom = UDim.new(0, 8)
+padding.PaddingLeft = UDim.new(0, 12)
+padding.PaddingRight = UDim.new(0, 12)
+padding.Parent = container
+local list = Instance.new("UIListLayout")
+list.SortOrder = Enum.SortOrder.LayoutOrder
+list.Padding = UDim.new(0, 4)
+list.Parent = container
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Name = "Title"
+titleLabel.Size = UDim2.new(1, 0, 0, 20)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Text = titleText
+titleLabel.TextColor3 = theme.TextPrimary
+titleLabel.Font = theme.FontBold
+titleLabel.TextSize = theme.FontSizeRegular or 12
+titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.TextTruncate = Enum.TextTruncate.AtEnd
+titleLabel.LayoutOrder = 1
+titleLabel.Parent = container
+local rowsHolder = Instance.new("Frame")
+rowsHolder.Name = "Rows"
+rowsHolder.Size = UDim2.new(1, 0, 0, 0)
+rowsHolder.AutomaticSize = Enum.AutomaticSize.Y
+rowsHolder.BackgroundTransparency = 1
+rowsHolder.LayoutOrder = 2
+rowsHolder.Parent = container
+local rowsLayout = Instance.new("UIListLayout")
+rowsLayout.SortOrder = Enum.SortOrder.LayoutOrder
+rowsLayout.Padding = UDim.new(0, 0)
+rowsLayout.Parent = rowsHolder
+local self = setmetatable({
+_container = container,
+_titleLabel = titleLabel,
+_rowsHolder = rowsHolder,
+_rows = {},
+_order = 0,
+_theme = theme,
+}, Panel)
+if type(options.Rows) == "table" then
+self:SetRows(options.Rows)
+end
+if cleanup then
+cleanup:Add(container)
+end
+return self
+end
+function Panel:SetTitle(title)
+if self._titleLabel then
+self._titleLabel.Text = tostring(title or "")
+end
+end
+function Panel:Clear()
+for _, entry in pairs(self._rows) do
+if entry.frame then entry.frame:Destroy() end
+end
+self._rows = {}
+self._order = 0
+end
+function Panel:SetRows(rows)
+self:Clear()
+if type(rows) ~= "table" then return end
+for k, v in ipairs(rows) do
+if type(v) == "table" then
+local rk = v.Key or v.Name or v[1]
+local rv = v.Value ~= nil and v.Value or v[2]
+if rk ~= nil then
+self._order = self._order + 1
+createRow(self, rk, rv, self._order)
+end
+end
+end
+for k, v in pairs(rows) do
+if type(k) == "string" then
+self._order = self._order + 1
+createRow(self, k, v, self._order)
+end
+end
+end
+function Panel:Set(key, value)
+local k = tostring(key)
+local entry = self._rows[k]
+if not entry then
+self._order = self._order + 1
+entry = createRow(self, k, value, self._order)
+else
+entry.value = value
+if entry.valueLabel then
+entry.valueLabel.Text = tostring(value ~= nil and value or "-")
+end
+end
+end
+function Panel:Add(key, delta)
+local k = tostring(key)
+local entry = self._rows[k]
+local cur = entry and tonumber(entry.value) or 0
+self:Set(k, cur + (tonumber(delta) or 1))
+end
+function Panel:SetTheme(newTheme)
+self._theme = newTheme
+if self._container then
+self._container.BackgroundColor3 = newTheme.Element
+local st = self._container:FindFirstChildOfClass("UIStroke")
+if st then st.Color = newTheme.Border end
+end
+if self._titleLabel then
+self._titleLabel.TextColor3 = newTheme.TextPrimary
+end
+for _, entry in pairs(self._rows) do
+if entry.divider then entry.divider.BackgroundColor3 = newTheme.BorderSubtle or newTheme.Border end
+if entry.keyLabel then entry.keyLabel.TextColor3 = newTheme.TextSecondary end
+if entry.valueLabel then entry.valueLabel.TextColor3 = newTheme.TextPrimary end
+end
+end
+function Panel:Destroy()
+if self._container then
+self._container:Destroy()
+self._container = nil
+end
+end
+return Panel
 end
 _modules["src/components/Divider"] = function()
 local Divider = {}
+Divider.__index = Divider
 function Divider.new(parent, options, theme, cleanup)
 local container = Instance.new("Frame")
 container.Name = "Divider"
@@ -4143,7 +3993,7 @@ container.Size = UDim2.new(1, 0, 0, 1)
 container.BackgroundColor3 = theme.SidebarItem
 container.BorderSizePixel = 0
 container.Parent = parent
-local self = LiyObject({
+local self = setmetatable({
 _container = container,
 _theme = theme,
 }, Divider)
@@ -4153,26 +4003,23 @@ end
 return self
 end
 function Divider:SetTheme(newTheme)
-return LiyAccess(function()
 self._theme = newTheme
 if self._container then
 self._container.BackgroundColor3 = newTheme.SidebarItem or newTheme.Border
 end
-end)
 end
 function Divider:Destroy()
-return LiyAccess(function()
 if self._container then
 self._container:Destroy()
 self._container = nil
 end
-end)
 end
 return Divider
 end
 _modules["src/components/Banner"] = function()
 local TweenService = game:GetService("TweenService")
 local Banner = {}
+Banner.__index = Banner
 local function resolveAsset(asset)
 if not asset or asset == "" then
 return "rbxassetid://108339444679489"
@@ -4245,10 +4092,11 @@ titleLabel.Name = "Title"
 titleLabel.Size = UDim2.new(1, -24, 1, 0)
 titleLabel.BackgroundTransparency = 1
 titleLabel.Text = titleText
-titleLabel.TextColor3 = theme.TextPrimary
+titleLabel.TextColor3 = theme.Accent or theme.TextPrimary
 titleLabel.Font = theme.FontBold
 titleLabel.TextSize = theme.FontSizeSection or 11
 titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.TextTruncate = Enum.TextTruncate.AtEnd
 titleLabel.Active = false
 titleLabel.Parent = header
 if isCollapsible then
@@ -4379,7 +4227,7 @@ table.insert(btnConns, bConn)
 if cleanup then cleanup:Add(bConn) end
 end
 end
-local self = LiyObject({
+local self = setmetatable({
 _container = container,
 _header = header,
 _titleLabel = titleLabel,
@@ -4414,7 +4262,6 @@ end
 return self
 end
 function Banner:Toggle()
-return LiyAccess(function()
 self._collapsed = not self._collapsed
 self._contentBox.Visible = not self._collapsed
 if self._arrow then
@@ -4422,20 +4269,14 @@ TweenService:Create(self._arrow, TweenInfo.new(self._theme.AnimationFast or 0.15
 Rotation = self._collapsed and 0 or 180
 }):Play()
 end
-end)
 end
 function Banner:SetImage(assetId)
-return LiyAccess(function()
 self._imageLabel.Image = resolveAsset(assetId)
-end)
 end
 function Banner:SetText(text)
-return LiyAccess(function()
 self._descLabel.Text = text
-end)
 end
 function Banner:SetTheme(newTheme, isDark)
-return LiyAccess(function()
 self._theme = newTheme
 if isDark == nil then
 isDark = (newTheme.IsLight ~= true and newTheme.Name ~= "Pure White")
@@ -4478,21 +4319,19 @@ end
 end
 end
 end
-end)
 end
 function Banner:Destroy()
-return LiyAccess(function()
-if self._toggleConn then
-pcall(function() self._toggleConn:Disconnect() end)
+if self._toggleConn and self._toggleConn.Connected then
+self._toggleConn:Disconnect()
 self._toggleConn = nil
 end
-if self._absConn then
-pcall(function() self._absConn:Disconnect() end)
+if self._absConn and self._absConn.Connected then
+self._absConn:Disconnect()
 self._absConn = nil
 end
 if self._btnConns then
 for _, c in ipairs(self._btnConns) do
-pcall(function() c:Disconnect() end)
+if c and c.Connected then c:Disconnect() end
 end
 self._btnConns = {}
 end
@@ -4500,7 +4339,6 @@ if self._container then
 self._container:Destroy()
 self._container = nil
 end
-end)
 end
 return Banner
 end
@@ -4516,7 +4354,8 @@ IconService = require(script.Parent.Parent.services.IconService)
 end)
 end
 local Progression = {}
-function Progression.new(parent, options, theme, cleanup, componentRegistry, window, sectionName)
+Progression.__index = Progression
+function Progression.new(parent, options, theme, cleanup, componentRegistry)
 options = options or {}
 local isDark = (theme.IsLight ~= true and theme.Name ~= "Pure White")
 local titleText = options.Title or options.Name or "Progression"
@@ -4576,6 +4415,7 @@ titleLabel.TextColor3 = isDark and (theme.TextPrimary or Color3.fromRGB(255, 255
 titleLabel.Font = theme.FontBold or Enum.Font.GothamBold
 titleLabel.TextSize = theme.FontSizeRegular or 12
 titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.TextTruncate = Enum.TextTruncate.AtEnd
 titleLabel.Active = false
 titleLabel.Parent = headerFrame
 local subLabel = Instance.new("TextLabel")
@@ -4736,7 +4576,7 @@ local nestedList = Instance.new("UIListLayout")
 nestedList.SortOrder = Enum.SortOrder.LayoutOrder
 nestedList.Padding = UDim.new(0, 6)
 nestedList.Parent = nestedContainer
-local self = LiyObject({
+local self = setmetatable({
 _container = container,
 _nestedContainer = nestedContainer,
 _stepNodes = stepNodes,
@@ -4749,8 +4589,6 @@ _numSteps = numSteps,
 _callback = onStepChanged,
 _components = componentRegistry or {},
 _nestedComponents = {},
-_window = window,
-_sectionName = sectionName,
 _cleanup = cleanup,
 _conns = {},
 }, Progression)
@@ -4793,7 +4631,6 @@ if cleanup then cleanup:Add(container) end
 return self
 end
 function Progression:SetStep(stepIndex)
-return LiyAccess(function()
 self._currentStep = math.clamp(stepIndex, 1, #self._steps)
 local numSteps = self._numSteps
 local progressRel = numSteps > 1 and ((self._currentStep - 1) / (numSteps - 1)) or 0
@@ -4821,29 +4658,21 @@ node.Label.TextColor3 = targetLabelColor
 node.Label.Font = isActive and (self._theme.FontBold or Enum.Font.GothamBold) or (self._theme.FontRegular or Enum.Font.GothamMedium)
 end
 task.spawn(self._callback, self._currentStep, self._steps[self._currentStep])
-end)
 end
 function Progression:Next()
-return LiyAccess(function()
 if self._currentStep < #self._steps then
 self:SetStep(self._currentStep + 1)
 end
-end)
 end
 function Progression:Previous()
-return LiyAccess(function()
 if self._currentStep > 1 then
 self:SetStep(self._currentStep - 1)
 end
-end)
 end
 function Progression:GetStep()
-return LiyAccess(function()
 return self._currentStep
-end)
 end
 function Progression:CreateToggle(options)
-return LiyAccess(function()
 local toggleCtor = self._components.Toggle
 if not toggleCtor then
 pcall(function() toggleCtor = _require("src/components/Toggle") end)
@@ -4851,16 +4680,11 @@ end
 if toggleCtor then
 local t = toggleCtor.new(self._nestedContainer, options, self._theme, self._cleanup)
 table.insert(self._nestedComponents, t)
-if self._window and self._window.RegisterComponent then
-self._window:RegisterComponent(t, options, self._sectionName, "Toggle")
-end
 return t
 end
 return nil
-end)
 end
 function Progression:CreateDropdown(options)
-return LiyAccess(function()
 local dropdownCtor = self._components.Dropdown
 if not dropdownCtor then
 pcall(function() dropdownCtor = _require("src/components/Dropdown") end)
@@ -4868,16 +4692,11 @@ end
 if dropdownCtor then
 local d = dropdownCtor.new(self._nestedContainer, options, self._theme, self._cleanup)
 table.insert(self._nestedComponents, d)
-if self._window and self._window.RegisterComponent then
-self._window:RegisterComponent(d, options, self._sectionName, "Dropdown")
-end
 return d
 end
 return nil
-end)
 end
 function Progression:CreateSlider(options)
-return LiyAccess(function()
 local sliderCtor = self._components.Slider
 if not sliderCtor then
 pcall(function() sliderCtor = _require("src/components/Slider") end)
@@ -4885,16 +4704,11 @@ end
 if sliderCtor then
 local s = sliderCtor.new(self._nestedContainer, options, self._theme, self._cleanup)
 table.insert(self._nestedComponents, s)
-if self._window and self._window.RegisterComponent then
-self._window:RegisterComponent(s, options, self._sectionName, "Slider")
-end
 return s
 end
 return nil
-end)
 end
 function Progression:CreateButton(options)
-return LiyAccess(function()
 local buttonCtor = self._components.Button
 if not buttonCtor then
 pcall(function() buttonCtor = _require("src/components/Button") end)
@@ -4905,10 +4719,8 @@ table.insert(self._nestedComponents, b)
 return b
 end
 return nil
-end)
 end
 function Progression:CreateInput(options)
-return LiyAccess(function()
 local inputCtor = self._components.Input
 if not inputCtor then
 pcall(function() inputCtor = _require("src/components/Input") end)
@@ -4916,53 +4728,21 @@ end
 if inputCtor then
 local inp = inputCtor.new(self._nestedContainer, options, self._theme, self._cleanup)
 table.insert(self._nestedComponents, inp)
-if self._window and self._window.RegisterComponent then
-self._window:RegisterComponent(inp, options, self._sectionName, "Input")
-end
 return inp
 end
 return nil
-end)
 end
-function Progression:Destroy()
-return LiyAccess(function()
-if self._prevConn then
-pcall(function() self._prevConn:Disconnect() end)
-self._prevConn = nil
-end
-if self._nextConn then
-pcall(function() self._nextConn:Disconnect() end)
-self._nextConn = nil
-end
-if self._nestedComponents then
-for _, comp in ipairs(self._nestedComponents) do
-if comp and comp.Destroy then
-pcall(function() comp:Destroy() end)
-end
-end
-self._nestedComponents = {}
-end
-if self._container then
-self._container:Destroy()
-self._container = nil
-end
-end)
-end
-Progression.AddToggle = Progression.CreateToggle
-Progression.AddDropdown = Progression.CreateDropdown
-Progression.AddSlider = Progression.CreateSlider
-Progression.AddButton = Progression.CreateButton
-Progression.AddInput = Progression.CreateInput
 return Progression
 end
 _modules["src/services/ConfigService"] = function()
 local HttpService = game:GetService("HttpService")
 local ConfigService = {}
+ConfigService.__index = ConfigService
 function ConfigService.new(options)
 options = options or {}
 local folderName = options.FolderName or "LiyHubUI"
 local fileName = options.FileName or "default_config.json"
-local self = LiyObject({
+local self = setmetatable({
 _folderName = folderName,
 _fileName = fileName,
 _cache = {},
@@ -4971,32 +4751,23 @@ _hasFileSystem = (typeof(writefile) == "function" and typeof(readfile) == "funct
 return self
 end
 function ConfigService:Set(key, value)
-return LiyAccess(function()
 assert(type(key) == "string", "Config key must be a string")
 self._cache[key] = value
-end)
 end
 function ConfigService:Get(key, defaultValue)
-return LiyAccess(function()
 if self._cache[key] ~= nil then
 return self._cache[key]
 end
 return defaultValue
-end)
 end
 function ConfigService:GetAll()
-return LiyAccess(function()
 return table.clone(self._cache)
-end)
 end
 function ConfigService:SetAll(data)
-return LiyAccess(function()
 assert(type(data) == "table", "Config data must be a table")
 self._cache = table.clone(data)
-end)
 end
 function ConfigService:ExportJSON()
-return LiyAccess(function()
 local success, json = pcall(function()
 return HttpService:JSONEncode(self._cache)
 end)
@@ -5004,10 +4775,8 @@ if success then
 return json
 end
 return "{}"
-end)
 end
 function ConfigService:ImportJSON(jsonString)
-return LiyAccess(function()
 if type(jsonString) ~= "string" or #jsonString == 0 then
 return false, "Invalid JSON string"
 end
@@ -5019,10 +4788,8 @@ self._cache = decoded
 return true
 end
 return false, "Failed to parse JSON"
-end)
 end
 function ConfigService:Save()
-return LiyAccess(function()
 local json = self:ExportJSON()
 if self._hasFileSystem then
 local pcallOk, err = pcall(function()
@@ -5040,10 +4807,8 @@ return false, tostring(err)
 end
 end
 return true
-end)
 end
 function ConfigService:Load()
-return LiyAccess(function()
 if self._hasFileSystem then
 local filePath = self._folderName .. "/" .. self._fileName
 local pcallOk, content = pcall(function()
@@ -5057,7 +4822,6 @@ return self:ImportJSON(content)
 end
 end
 return true
-end)
 end
 return ConfigService
 end
@@ -5150,33 +4914,16 @@ accept = "check",
 layers = "focus",
 dark = "moon",
 light = "sun",
-trophy = "star",
-award = "star",
-sparkles = "star",
-coins = "gem",
-["heart-pulse"] = "shield",
-["user-check"] = "user",
-users = "user",
-activity = "zap",
-["shopping-bag"] = "cart",
-clock = "settings",
-gift = "package",
-wind = "zap",
-gauge = "sliders",
-filter = "sliders",
-["circle-dot"] = "target",
-["refresh-cw"] = "wrench",
-unlock = "lock",
-["paw-print"] = "gamepad",
-brain = "focus",
 }
-local IconsProxy = {}
-for name in pairs(Icons) do
-IconsProxy[name] = name
+local IconsProxy = setmetatable({}, {
+__index = function(_, key)
+local s = string.lower(tostring(key))
+if Aliases[s] then
+return Aliases[s]
 end
-for alias, target in pairs(Aliases) do
-IconsProxy[alias] = target
+return tostring(key)
 end
+})
 IconService.UniversalEmotes = IconsProxy
 IconService.Emotes = IconsProxy
 IconService.Icons = IconsProxy
@@ -5185,7 +4932,6 @@ IconService.Aliases = Aliases
 IconService.Sheet1 = Sheet1
 IconService.Sheet2 = Sheet2
 function IconService.Preload()
-return LiyAccess(function()
 task.spawn(function()
 pcall(function()
 ContentProvider:PreloadAsync({
@@ -5194,10 +4940,8 @@ ContentProvider:PreloadAsync({
 })
 end)
 end)
-end)
 end
 function IconService.Get(name)
-return LiyAccess(function()
 if not name or name == "" then return nil end
 local s = string.lower(tostring(name))
 if Aliases[s] and Icons[Aliases[s]] then
@@ -5212,10 +4956,8 @@ return v
 end
 end
 return Icons.focus
-end)
 end
 function IconService.Apply(imageInstance, name, color)
-return LiyAccess(function()
 if not imageInstance or not (imageInstance:IsA("ImageLabel") or imageInstance:IsA("ImageButton")) then
 return
 end
@@ -5252,10 +4994,8 @@ if color then
 imageInstance.ImageColor3 = color
 end
 end
-end)
 end
 function IconService.Resolve(input)
-return LiyAccess(function()
 if not input or input == "" then return nil end
 local data = IconService.Get(input)
 if data then
@@ -5265,14 +5005,14 @@ if tonumber(input) then
 return "rbxassetid://" .. tostring(input)
 end
 return input
-end)
 end
 return IconService
 end
 _modules["src/services/ProfileService"] = function()
 local ProfileService = {}
+ProfileService.__index = ProfileService
 function ProfileService.new(configService)
-local self = LiyObject({
+local self = setmetatable({
 _configService = configService,
 _profiles = {
 ["Default"] = {},
@@ -5282,31 +5022,24 @@ _activeProfile = "Default",
 return self
 end
 function ProfileService:GetProfiles()
-return LiyAccess(function()
 local list = {}
 for name, _ in pairs(self._profiles) do
 table.insert(list, name)
 end
 table.sort(list)
 return list
-end)
 end
 function ProfileService:GetActiveProfile()
-return LiyAccess(function()
 return self._activeProfile
-end)
 end
 function ProfileService:CreateProfile(name)
-return LiyAccess(function()
 assert(type(name) == "string" and #name > 0, "Profile name must be a non-empty string")
 if not self._profiles[name] then
 self._profiles[name] = {}
 end
 return true
-end)
 end
 function ProfileService:DeleteProfile(name)
-return LiyAccess(function()
 if name == "Default" then
 return false, "Cannot delete Default profile"
 end
@@ -5318,10 +5051,8 @@ end
 return true
 end
 return false, "Profile does not exist"
-end)
 end
 function ProfileService:SwitchProfile(name)
-return LiyAccess(function()
 if not self._profiles[name] then
 return false, "Profile does not exist"
 end
@@ -5331,16 +5062,13 @@ self._configService:SetAll(self._profiles[name])
 end
 self._activeProfile = name
 return true
-end)
 end
 function ProfileService:SaveActiveProfile()
-return LiyAccess(function()
 if self._configService then
 self._profiles[self._activeProfile] = self._configService:GetAll()
 return self._configService:Save()
 end
 return true
-end)
 end
 return ProfileService
 end
@@ -5351,51 +5079,18 @@ local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local Window = {}
+Window.__index = Window
 local TabGroup = {}
+TabGroup.__index = TabGroup
 local Tab = {}
+Tab.__index = Tab
 local Section = {}
+Section.__index = Section
 function Window.new(options, dependencies)
 local self
 options = options or {}
 local deps = dependencies or {}
 local theme = deps.Theme
-local ThemeManager = deps.ThemeManager
-if type(theme) == "string" and ThemeManager and ThemeManager.Themes then
-local lower = string.lower(theme)
-if lower == "light" or lower == "pure white" or (string.find(lower, "white") and not string.find(lower, "black")) then
-theme = ThemeManager.Themes["Pure White"]
-else
-theme = ThemeManager.Themes[theme] or ThemeManager.Themes["Pure Black & White"]
-end
-end
-if type(theme) ~= "table" and ThemeManager and ThemeManager.GetTheme then
-theme = ThemeManager:GetTheme()
-end
-if type(theme) ~= "table" and ThemeManager and ThemeManager.Themes then
-theme = ThemeManager.Themes["Pure Black & White"]
-end
-if type(theme) ~= "table" then
-theme = {}
-end
-theme.Background = theme.Background or Color3.fromRGB(15, 15, 18)
-theme.Header = theme.Header or Color3.fromRGB(18, 18, 22)
-theme.Sidebar = theme.Sidebar or Color3.fromRGB(14, 14, 17)
-theme.SidebarItem = theme.SidebarItem or Color3.fromRGB(22, 22, 27)
-theme.SidebarItemActive = theme.SidebarItemActive or Color3.fromRGB(28, 28, 34)
-theme.Card = theme.Card or Color3.fromRGB(18, 18, 22)
-theme.Element = theme.Element or Color3.fromRGB(22, 22, 27)
-theme.Border = theme.Border or Color3.fromRGB(36, 40, 56)
-theme.TextPrimary = theme.TextPrimary or Color3.fromRGB(245, 245, 250)
-theme.TextSecondary = theme.TextSecondary or Color3.fromRGB(150, 155, 170)
-theme.TextMuted = theme.TextMuted or Color3.fromRGB(90, 95, 110)
-theme.SliderTrack = theme.SliderTrack or Color3.fromRGB(20, 22, 30)
-theme.SliderFill = theme.SliderFill or Color3.fromRGB(255, 255, 255)
-theme.ToggleActive = theme.ToggleActive or Color3.fromRGB(255, 255, 255)
-theme.ToggleInactive = theme.ToggleInactive or Color3.fromRGB(22, 22, 27)
-theme.ToggleKnob = theme.ToggleKnob or Color3.fromRGB(18, 18, 22)
-theme.ToggleKnobInactive = theme.ToggleKnobInactive or Color3.fromRGB(150, 155, 170)
-theme.Scrollbar = theme.Scrollbar or Color3.fromRGB(40, 44, 56)
-theme.ElementActive = theme.ElementActive or Color3.fromRGB(35, 38, 48)
 local cleanup = deps.Cleanup
 local Layout = deps.Layout
 local Modal = deps.Modal
@@ -5412,6 +5107,7 @@ local Dropdown = deps.Dropdown
 local DropdownGroup = deps.DropdownGroup
 local Keybind = deps.Keybind
 local Paragraph = deps.Paragraph
+local Panel = deps.Panel
 local Divider = deps.Divider
 local Banner = deps.Banner
 local Progression = deps.Progression
@@ -5442,8 +5138,8 @@ SidebarWidth = 190,
 HeaderHeight = 48,
 ModalWidth = 340,
 }
-local titleText = options.Title or options.Name or "LiyHub"
-local subtitleText = options.Subtitle or options.SubTitle or options.Content or "v2.2 Black & White Edition"
+local titleText = options.Title or "LiyHub"
+local subtitleText = options.Subtitle or "v2.2 Black & White Edition"
 local defaultSize = options.Size
 if not defaultSize then
 defaultSize = sizePreset.DefaultSize
@@ -5452,24 +5148,9 @@ if defaultSize == UDim2.fromOffset(740, 490) or defaultSize == UDim2.new(0, 740,
 defaultSize = sizePreset.DefaultSize
 end
 end
-local rawToggleKey = options.ToggleKey or options.Keybind
-if type(rawToggleKey) == "string" and Enum.KeyCode[rawToggleKey] then
-rawToggleKey = Enum.KeyCode[rawToggleKey]
-end
-local toggleKey = (typeof(rawToggleKey) == "EnumItem" and rawToggleKey) or Enum.KeyCode.RightControl
+local toggleKey = options.ToggleKey or Enum.KeyCode.RightControl
 local enableMobilePin = options.MobilePin ~= false
-local logoAsset = options.Logo or options.Icon or "rbxassetid://126257104774952"
-local function randomGuiName()
-local chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
-local n = math.random(10, 18)
-local s = {}
-for i = 1, n do
-local pool = (i == 1) and chars or (chars .. "0123456789")
-local idx = math.random(1, #pool)
-s[i] = pool:sub(idx, idx)
-end
-return table.concat(s)
-end
+local logoAsset = options.Logo or "rbxassetid://6031075936"
 local function resolveParentGui(customParent)
 if customParent then return customParent end
 local okH, h = pcall(function() return gethui and gethui() end)
@@ -5493,7 +5174,7 @@ end
 return game:GetService("StarterGui")
 end
 local screenGui = Instance.new("ScreenGui")
-screenGui.Name = randomGuiName()
+screenGui.Name = "LiyHubUI_" .. titleText
 screenGui.ResetOnSpawn = false
 screenGui.DisplayOrder = 2147483647
 screenGui.IgnoreGuiInset = true
@@ -6053,10 +5734,9 @@ end
 end)
 if cleanup then cleanup:Add(unsub) end
 end
-self = LiyObject({
+self = setmetatable({
 _screenGui = screenGui,
 _mainFrame = mainFrame,
-Root = mainFrame,
 _mainStroke = mainStroke,
 _header = header,
 _headerFlatBottom = headerFlatBottom,
@@ -6094,6 +5774,7 @@ Dropdown = Dropdown,
 DropdownGroup = DropdownGroup,
 Keybind = Keybind,
 Paragraph = Paragraph,
+Panel = Panel,
 Divider = Divider,
 Banner = Banner,
 Progression = Progression,
@@ -6102,6 +5783,13 @@ ColorPicker = ColorPicker,
 },
 _tabGroups = {},
 _sidebarCollapsed = false,
+_forceTwoColumns = (function()
+    if tonumber(options.Mode) == 1 then return false end
+    if tonumber(options.Mode) == 2 then return true end
+    if options.TwoColumns ~= nil then return options.TwoColumns == true end
+    return nil
+end)(),
+_windowMode = tonumber(options.Mode) or ((options.TwoColumns == false) and 1 or 2),
 _allTabs = {},
 _activeTab = nil,
 _toggleKey = toggleKey,
@@ -6125,19 +5813,9 @@ _controlIconColor = controlIconColor,
 _flags = {},
 _componentsByFlag = {},
 _registeredComponents = {},
-_configFolder = (function()
-local rawGame = options.ConfigFolder or options.FolderName or options.Subtitle or options.GameName
-local cleanGame = "Universal"
-if rawGame and type(rawGame) == "string" and rawGame ~= "" then
-cleanGame = rawGame:gsub("[^%w_%-]", "")
-if cleanGame == "" then cleanGame = "Universal" end
-elseif game and game.PlaceId then
-cleanGame = tostring(game.PlaceId)
-end
-return "Liyhub/Configs/" .. cleanGame
-end)(),
-_autoLoadConfig = (options.AutoConfig == true or options.AutoLoadConfig == true),
-_autoLoadProfile = options.DefaultConfig or options.ConfigProfile or "Default",
+_configFolder = "Liyhub/Configs",
+_autoLoadConfig = false,
+_autoLoadProfile = "Default",
 _inMemoryConfigs = {},
 }, Window)
 local lastProfClick = 0
@@ -6386,91 +6064,28 @@ if vpConn then cleanup:Add(vpConn) end
 cleanup:Add(guiConn)
 end
 self:_initUniversalTabs(options)
-self:_initAutoLoad(options)
 return self
 end
 function Window:RegisterComponent(comp, options, sectionName, compType)
-return LiyAccess(function()
 if not comp or type(options) ~= "table" then return comp end
-if options.IgnoreConfig == true or options.NoSave == true then
-return comp
-end
 local flag = options.Flag or options.flag
 if not flag or flag == "" then
 local rawName = options.Name or options.Title or options.Text or (compType .. "_" .. tostring(#self._registeredComponents + 1))
-if sectionName and sectionName ~= "" then
-flag = tostring(sectionName) .. "/" .. tostring(rawName)
-else
-flag = tostring(rawName)
-end
-end
-if self._componentsByFlag[flag] and self._componentsByFlag[flag] ~= comp then
-local idx = 2
-while self._componentsByFlag[flag .. "_" .. tostring(idx)] do
-idx = idx + 1
-end
-flag = flag .. "_" .. tostring(idx)
+flag = rawName
 end
 comp._flag = flag
 comp._compType = compType
 self._componentsByFlag[flag] = comp
 table.insert(self._registeredComponents, comp)
-local targetVal = nil
-if self._loadedConfigData then
-if self._loadedConfigData[flag] ~= nil then
-targetVal = self._loadedConfigData[flag]
-else
-for k, v in pairs(self._loadedConfigData) do
-if k:lower() == flag:lower() then
-targetVal = v
-break
-end
-end
-end
-if targetVal == nil then
-local slashIdx1 = flag:find("/", 1, true)
-local base1 = slashIdx1 and flag:sub(slashIdx1 + 1) or flag
-for k, v in pairs(self._loadedConfigData) do
-local slashIdx2 = k:find("/", 1, true)
-local base2 = slashIdx2 and k:sub(slashIdx2 + 1) or k
-if base1 == k or base2 == flag or base1:lower() == base2:lower() then
-targetVal = v
-break
-end
-end
-end
-end
-if targetVal ~= nil and comp.SetValue then
-local finalVal = targetVal
-if type(targetVal) == "table" and targetVal.__type == "Color3" then
-finalVal = Color3.new(targetVal.r or 1, targetVal.g or 1, targetVal.b or 1)
-elseif type(targetVal) == "table" and targetVal.__type == "EnumItem" then
-if (targetVal.enum == "KeyCode" or targetVal.enum == "Enum.KeyCode") and Enum.KeyCode[targetVal.name] then
-finalVal = Enum.KeyCode[targetVal.name]
-end
-elseif comp._compType == "Keybind" and type(targetVal) == "string" then
-finalVal = Enum.KeyCode[targetVal] or targetVal
-elseif comp._compType == "ColorPicker" and type(targetVal) == "table" and targetVal.r then
-finalVal = Color3.new(targetVal.r, targetVal.g, targetVal.b)
-end
-local okSet = pcall(function()
-comp:SetValue(finalVal, true)
-end)
-if okSet then
-comp._restoredFromAutoLoad = true
-end
-self._flags[flag] = finalVal
-elseif comp.GetValue then
+if comp.GetValue then
 pcall(function()
 self._flags[flag] = comp:GetValue()
 end)
 end
 return comp
-end)
 end
 function Window:SaveConfig(profileName)
-return LiyAccess(function()
-profileName = tostring(profileName or "Default"):gsub("[^%w_%-%s]", "")
+profileName = profileName or "Default"
 if profileName == "" then profileName = "Default" end
 local serialized = {}
 local HttpService = game:GetService("HttpService")
@@ -6499,12 +6114,11 @@ local folder = self._configFolder or "Liyhub/Configs"
 if typeof(writefile) == "function" then
 pcall(function()
 if typeof(makefolder) == "function" then
-local parts = {}
-for part in folder:gmatch("[^/\\]+") do table.insert(parts, part) end
-local cur = ""
-for _, p in ipairs(parts) do
-cur = (cur == "") and p or (cur .. "/" .. p)
-if typeof(isfolder) == "function" and not isfolder(cur) then makefolder(cur) end
+if typeof(isfolder) == "function" and not isfolder("Liyhub") then
+makefolder("Liyhub")
+end
+if typeof(isfolder) == "function" and not isfolder(folder) then
+makefolder(folder)
 end
 end
 writefile(folder .. "/" .. profileName .. ".json", json)
@@ -6512,7 +6126,6 @@ end)
 end
 self._inMemoryConfigs = self._inMemoryConfigs or {}
 self._inMemoryConfigs[profileName] = json
-self._loadedConfigData = serialized
 local count = 0
 for _ in pairs(serialized) do count = count + 1 end
 self:Notify({
@@ -6521,12 +6134,9 @@ Content = string.format("Profile '%s' saved (%d settings).", profileName, count)
 Duration = 2.5
 })
 return true, count
-end)
 end
-function Window:LoadConfig(profileName, silent, onlyUnrestored)
-return LiyAccess(function()
-profileName = tostring(profileName or "Default"):gsub("[^%w_%-%s]", "")
-if profileName == "" then profileName = "Default" end
+function Window:LoadConfig(profileName)
+profileName = profileName or "Default"
 local folder = self._configFolder or "Liyhub/Configs"
 local HttpService = game:GetService("HttpService")
 local rawJson = nil
@@ -6542,13 +6152,11 @@ if not rawJson and self._inMemoryConfigs and self._inMemoryConfigs[profileName] 
 rawJson = self._inMemoryConfigs[profileName]
 end
 if not rawJson or rawJson == "" or rawJson == "{}" then
-if not silent then
 self:Notify({
 Title = "Config Error",
 Content = string.format("Profile '%s' not found or empty.", profileName),
 Duration = 2.5
 })
-end
 return false, 0
 end
 local data = nil
@@ -6556,48 +6164,30 @@ pcall(function()
 data = HttpService:JSONDecode(rawJson)
 end)
 if type(data) ~= "table" then
-if not silent then
 self:Notify({
 Title = "Config Error",
 Content = "Invalid configuration data.",
 Duration = 2.5
 })
-end
 return false, 0
 end
-self._loadedConfigData = data
 local loadedCount = 0
 for flag, savedVal in pairs(data) do
 local comp = self._componentsByFlag[flag]
 if not comp then
 for regFlag, regComp in pairs(self._componentsByFlag) do
-if regFlag:lower() == flag:lower() then
-comp = regComp
-break
-end
-end
-end
-if not comp then
-for regFlag, regComp in pairs(self._componentsByFlag) do
-local slashIdx1 = regFlag:find("/", 1, true)
-local base1 = slashIdx1 and regFlag:sub(slashIdx1 + 1) or regFlag
-local slashIdx2 = flag:find("/", 1, true)
-local base2 = slashIdx2 and flag:sub(slashIdx2 + 1) or flag
-if base1 == flag or base2 == regFlag or base1 == base2 or base1:lower() == base2:lower() then
+if regFlag:match("/([^/]+)$") == flag or regFlag == flag:match("/([^/]+)$") then
 comp = regComp
 break
 end
 end
 end
 if comp and comp.SetValue then
-if onlyUnrestored and comp._restoredFromAutoLoad then
-loadedCount = loadedCount + 1
-else
 local finalVal = savedVal
 if type(savedVal) == "table" and savedVal.__type == "Color3" then
 finalVal = Color3.new(savedVal.r or 1, savedVal.g or 1, savedVal.b or 1)
 elseif type(savedVal) == "table" and savedVal.__type == "EnumItem" then
-if (savedVal.enum == "KeyCode" or savedVal.enum == "Enum.KeyCode") and Enum.KeyCode[savedVal.name] then
+if savedVal.enum == "KeyCode" and Enum.KeyCode[savedVal.name] then
 finalVal = Enum.KeyCode[savedVal.name]
 end
 elseif comp._compType == "Keybind" and type(savedVal) == "string" then
@@ -6609,27 +6199,20 @@ local setOk = pcall(function()
 comp:SetValue(finalVal, true)
 end)
 if setOk then
-comp._restoredFromAutoLoad = true
 self._flags[flag] = finalVal
 loadedCount = loadedCount + 1
 end
 end
 end
-end
-if not silent or loadedCount > 0 then
 self:Notify({
 Title = "Config Loaded",
 Content = string.format("Profile '%s' loaded (%d settings applied).", profileName, loadedCount),
 Duration = 2.5
 })
-end
 return true, loadedCount
-end)
 end
 function Window:DeleteConfig(profileName)
-return LiyAccess(function()
-profileName = tostring(profileName or "Default"):gsub("[^%w_%-%s]", "")
-if profileName == "" then profileName = "Default" end
+profileName = profileName or "Default"
 if profileName == "Default" then
 self:Notify({
 Title = "Cannot Delete",
@@ -6641,23 +6224,11 @@ end
 local folder = self._configFolder or "Liyhub/Configs"
 if typeof(delfile) == "function" then
 pcall(function()
-local p = folder .. "/" .. profileName .. ".json"
-if isfile and isfile(p) then
-delfile(p)
-else
-delfile(p)
-end
+delfile(folder .. "/" .. profileName .. ".json")
 end)
 end
 if self._inMemoryConfigs then
 self._inMemoryConfigs[profileName] = nil
-end
-local curAuto, curAutoProf = self:GetAutoLoadConfig()
-if curAuto and curAutoProf == profileName then
-self:SetAutoLoadConfig(false, "Default")
-if self._autoLoadToggle and self._autoLoadToggle.SetValue then
-self._autoLoadToggle:SetValue(false, false)
-end
 end
 self:Notify({
 Title = "Config Deleted",
@@ -6665,16 +6236,17 @@ Content = string.format("Profile '%s' removed.", profileName),
 Duration = 2
 })
 return true
-end)
 end
 function Window:GetConfigList()
-return LiyAccess(function()
 local list = { "Default" }
 local folder = self._configFolder or "Liyhub/Configs"
-local function scan(dir)
-if typeof(isfolder) == "function" and isfolder(dir) and typeof(listfiles) == "function" then
+if typeof(isfolder) == "function" and typeof(listfiles) == "function" then
 pcall(function()
-for _, path in ipairs(listfiles(dir)) do
+if typeof(makefolder) == "function" then
+if not isfolder("Liyhub") then makefolder("Liyhub") end
+if not isfolder(folder) then makefolder(folder) end
+end
+for _, path in ipairs(listfiles(folder)) do
 local name = path:match("([^/\\]+)%.json$")
 if name and name ~= "_autoload" and name ~= "autoload" and not table.find(list, name) then
 table.insert(list, name)
@@ -6682,8 +6254,6 @@ end
 end
 end)
 end
-end
-scan(folder)
 if self._inMemoryConfigs then
 for name in pairs(self._inMemoryConfigs) do
 if name ~= "Default" and not table.find(list, name) then
@@ -6692,12 +6262,9 @@ end
 end
 end
 return list
-end)
 end
 function Window:SetAutoLoadConfig(enabled, profileName)
-return LiyAccess(function()
-profileName = tostring(profileName or "Default"):gsub("[^%w_%-%s]", "")
-if profileName == "" then profileName = "Default" end
+profileName = profileName or "Default"
 self._autoLoadConfig = (enabled == true)
 self._autoLoadProfile = profileName
 local HttpService = game:GetService("HttpService")
@@ -6709,22 +6276,15 @@ profile = self._autoLoadProfile
 if typeof(writefile) == "function" then
 pcall(function()
 if typeof(makefolder) == "function" then
-local parts = {}
-for part in folder:gmatch("[^/\\]+") do table.insert(parts, part) end
-local cur = ""
-for _, p in ipairs(parts) do
-cur = (cur == "") and p or (cur .. "/" .. p)
-if typeof(isfolder) == "function" and not isfolder(cur) then makefolder(cur) end
-end
+if typeof(isfolder) == "function" and not isfolder("Liyhub") then makefolder("Liyhub") end
+if typeof(isfolder) == "function" and not isfolder(folder) then makefolder(folder) end
 end
 writefile(folder .. "/_autoload.json", payload)
 end)
 end
 self._autoloadData = payload
-end)
 end
 function Window:GetAutoLoadConfig()
-return LiyAccess(function()
 local folder = self._configFolder or "Liyhub/Configs"
 local raw = nil
 if typeof(readfile) == "function" and typeof(isfile) == "function" then
@@ -6741,55 +6301,9 @@ if ok and type(data) == "table" then
 return data.enabled == true, data.profile or "Default"
 end
 end
-if self._autoLoadConfig then
-return true, self._autoLoadProfile or "Default"
-end
 return false, "Default"
-end)
-end
-function Window:_initAutoLoad(options)
-task.spawn(function()
-local isAuto, prof = self:GetAutoLoadConfig()
-if not isAuto or not prof then return end
-local raw = nil
-local folder = self._configFolder or "Liyhub/Configs"
-if typeof(readfile) == "function" and typeof(isfile) == "function" then
-local path = folder .. "/" .. prof .. ".json"
-if isfile(path) then
-pcall(function() raw = readfile(path) end)
-end
-end
-if not raw and self._inMemoryConfigs and self._inMemoryConfigs[prof] then
-raw = self._inMemoryConfigs[prof]
-end
-if raw and raw ~= "" then
-local HttpService = game:GetService("HttpService")
-pcall(function()
-self._loadedConfigData = HttpService:JSONDecode(raw)
-end)
-end
-local lastCount = #self._registeredComponents
-local stableTime = 0
-local maxWait = 5.0
-local start = os.clock()
-while (os.clock() - start) < maxWait do
-task.wait(0.2)
-local curCount = #self._registeredComponents
-if curCount > 0 and curCount == lastCount then
-stableTime = stableTime + 0.2
-if stableTime >= 0.4 then
-break
-end
-else
-lastCount = curCount
-stableTime = 0
-end
-end
-self:LoadConfig(prof, true, true)
-end)
 end
 function Window:Minimize()
-return LiyAccess(function()
 self._minimized = true
 self._mainFrame.Visible = false
 if self._mobilePin then
@@ -6807,10 +6321,8 @@ if tab._layoutEngine and tab._layoutEngine.UpdateForDevice then
 tab._layoutEngine:UpdateForDevice(self._currentDevice, true, self._forceTwoColumns)
 end
 end
-end)
 end
 function Window:Open()
-return LiyAccess(function()
 self._minimized = false
 self._mainFrame.Visible = true
 if self._mobilePin then
@@ -6822,24 +6334,18 @@ if tab._layoutEngine and tab._layoutEngine.UpdateForDevice then
 tab._layoutEngine:UpdateForDevice(self._currentDevice, false, self._forceTwoColumns)
 end
 end
-end)
 end
 function Window:ToggleMinimize()
-return LiyAccess(function()
 if self._mainFrame.Visible then
 self:Minimize()
 else
 self:Open()
 end
-end)
 end
 function Window:Toggle()
-return LiyAccess(function()
 self:ToggleMinimize()
-end)
 end
 function Window:SetSidebarCollapsed(collapsed)
-return LiyAccess(function()
 self._sidebarCollapsed = (collapsed == true)
 local sbW = self._sidebarCollapsed and 50 or (self._sizePreset and self._sizePreset.SidebarWidth or 190)
 if self._sidebar then
@@ -6899,29 +6405,27 @@ tab._iconLabel.ImageColor3 = Color3.fromRGB(130, 140, 160)
 end
 end
 end
-end)
 end
 function Window:ToggleSidebar()
-return LiyAccess(function()
 self:SetSidebarCollapsed(not self._sidebarCollapsed)
-end)
 end
 function Window:SetTwoColumnsMode(enabled)
-return LiyAccess(function()
-if self._forceTwoColumns == enabled then return end
 self._forceTwoColumns = enabled
+self._windowMode = enabled and 2 or 1
 for _, tab in ipairs(self._allTabs or {}) do
 if tab._layoutEngine and tab._layoutEngine.SetTwoColumns then
 tab._layoutEngine:SetTwoColumns(enabled)
 end
 end
-if self._layoutModeDropdown and self._layoutModeDropdown.SetValue then
-self._layoutModeDropdown:SetValue(enabled and "2 Columns (Split View)" or "1 Column (Single Flow)", false)
+if self._layoutModeDropdown then
+self._layoutModeDropdown:SetValue(enabled and "2 Columns (Split View)" or "1 Column (Single Flow)")
 end
-end)
+end
+function Window:SetMode(mode)
+local m = tonumber(mode) == 1 and 1 or 2
+self:SetTwoColumnsMode(m == 2)
 end
 function Window:SetDevice(deviceType)
-return LiyAccess(function()
 if not self._sizeManager then return end
 local preset = self._sizeManager.GetPreset(deviceType)
 if not preset then return end
@@ -6943,11 +6447,11 @@ local dev = string.lower(preset.Name)
 local isTwoCols = (dev == "pc" or dev == "tablet")
 self:SetTwoColumnsMode(isTwoCols)
 if self._layoutModeDropdown and self._layoutModeDropdown.SetValue then
-self._layoutModeDropdown:SetValue(isTwoCols and "2 Columns (Split View)" or "1 Column (Single Flow)", false)
+self._layoutModeDropdown:SetValue(isTwoCols and "2 Columns (Split View)" or "1 Column (Single Flow)")
 end
 if self._scaleSlider and self._scaleSlider.SetValue then
 local targetVal = math.floor((preset.Scale * 100) + 0.5)
-self._scaleSlider:SetValue(targetVal, false)
+self._scaleSlider:SetValue(targetVal)
 end
 if self._mobilePin and self._mobilePin.SetScale then
 self._mobilePin:SetScale(preset.Scale)
@@ -6959,39 +6463,29 @@ local uName = self._profileCard:FindFirstChild("Username")
 if dName then dName.TextSize = isSmall and 10 or 12 end
 if uName then uName.TextSize = isSmall and 9 or 10 end
 end
-end)
 end
 function Window:SetScale(scaleFactor, skipSlider)
-return LiyAccess(function()
 local num = math.clamp(tonumber(scaleFactor) or 1.0, 0.5, 1.5)
 self._baseScale = num
 self._uiScale.Scale = num
 if not skipSlider and self._scaleSlider and self._scaleSlider.SetValue then
 local targetVal = math.floor((num * 100) + 0.5)
 if self._scaleSlider:GetValue() ~= targetVal then
-self._scaleSlider:SetValue(targetVal, false)
+self._scaleSlider:SetValue(targetVal)
 end
 end
-end)
 end
 function Window:SetSizePreset(presetName)
-return LiyAccess(function()
 local mult = self._sizeManager and self._sizeManager.GetScaleMultiplier(presetName) or 1.0
 self:SetScale(mult)
-end)
 end
 function Window:GetDevice()
-return LiyAccess(function()
 return self._currentDevice or "PC"
-end)
 end
 function Window:GetScale()
-return LiyAccess(function()
 return self._uiScale and self._uiScale.Scale or 1.0
-end)
 end
 function Window:GetUserProfile()
-return LiyAccess(function()
 local realPlayer = Players.LocalPlayer or Players:GetPlayers()[1]
 if not realPlayer then
 return {
@@ -7007,10 +6501,8 @@ Username = "@" .. realPlayer.Name,
 UserId = realPlayer.UserId,
 AccountAge = realPlayer.AccountAge,
 }
-end)
 end
 function Window:ShowProfileModal()
-return LiyAccess(function()
 if self._userTab then
 self:_setActiveTab(self._userTab)
 return
@@ -7036,10 +6528,8 @@ self:Notify({ Title = "Copied", Content = "User ID copied to clipboard!", Durati
 end
 end
 })
-end)
 end
 function Window:SetTransparency(alpha)
-return LiyAccess(function()
 local val = math.clamp(tonumber(alpha) or 0, 0, 1)
 if self._mainFrame then
 self._mainFrame.BackgroundTransparency = val
@@ -7050,42 +6540,29 @@ end
 if self._header then
 self._header.BackgroundTransparency = math.clamp(val * 0.5, 0, 1)
 end
-end)
 end
 function Window:SetGroupTransparency(alpha)
-return LiyAccess(function()
 local val = math.clamp(tonumber(alpha) or 0, 0, 1)
 if self._mainFrame and self._mainFrame:IsA("CanvasGroup") then
 self._mainFrame.GroupTransparency = val
 else
 self:SetTransparency(val)
 end
-end)
 end
 function Window:GetUniversalGroup()
-return LiyAccess(function()
 return self._universalGroup
-end)
 end
 function Window:GetUserProfileTab()
-return LiyAccess(function()
 return self._userTab
-end)
 end
 function Window:GetUserTab()
-return LiyAccess(function()
 return self._userTab
-end)
 end
 function Window:GetInformationTab()
-return LiyAccess(function()
 return self._infoTab
-end)
 end
 function Window:GetSettingsTab()
-return LiyAccess(function()
 return self._settingsTab
-end)
 end
 function Window:_initUniversalTabs(options)
 if options.UniversalGroup == false then return end
@@ -7110,7 +6587,7 @@ local isRobloxPremium = realPlayer and (realPlayer.MembershipType == Enum.Member
 local accountStatusStr = isRobloxPremium and "Roblox Premium" or "Standard Account"
 local genv = (getgenv and getgenv()) or {}
 local httpService = game:GetService("HttpService")
-local serverUrl = options.ServerUrl or options.AuthUrl or genv.LiyHubServerUrl or _G.LiyHubServerUrl or ""
+local serverUrl = options.ServerUrl or options.AuthUrl or genv.LiyHubServerUrl or _G.LiyHubServerUrl or "http://localhost:3000"
 local function resolveKeyCandidate()
 if options.Key and options.Key ~= "" then return options.Key end
 if options.LicenseKey and options.LicenseKey ~= "" then return options.LicenseKey end
@@ -7251,12 +6728,6 @@ drmParagraph:SetContent(string.format("License Key: %s\nValid Time: %s\nTotal Ex
 end
 local function verifyKeyWithServer(keyToTest, onDone)
 task.spawn(function()
-if not serverUrl or serverUrl == "" or serverUrl:find("localhost") or serverUrl:find("127.0.0.1") then
-local k = keyToTest or drmKey or "Active License"
-updateDrmDisplay(k, "VIP", "Enclave Verified", "Lifetime", 1)
-if onDone then onDone(true, { authorized = true, tier = "VIP", isPremium = true }) end
-return
-end
 local hwid = (gethwid and gethwid()) or (identify_executor and identify_executor()) or (RbxAnalyticsService and RbxAnalyticsService:GetClientId()) or tostring(realPlayer and realPlayer.UserId or "0")
 local requestFn = (syn and syn.request) or (http and http.request) or request or http_request
 local responseBody = nil
@@ -7403,35 +6874,24 @@ Icon = "settings",
 })
 self._settingsTab = settingsTab
 local cfgSec = settingsTab:CreateSection("Configurations")
-local autoEnabled, autoProf = self:GetAutoLoadConfig()
-local currentProfileName = autoProf or "Default"
-local profileNameInput = cfgSec:CreateInput({
+local currentProfileName = "Default"
+cfgSec:CreateInput({
 Name = "Profile Name",
 Placeholder = "Enter config name...",
-Default = currentProfileName,
-IgnoreConfig = true,
+Default = "Default",
 Callback = function(text)
 if type(text) == "string" and #text > 0 then
 currentProfileName = text
 end
 end
 })
-local savedConfigDropdown
-savedConfigDropdown = cfgSec:CreateDropdown({
+local savedConfigDropdown = cfgSec:CreateDropdown({
 Name = "Select Saved Config",
 Options = self:GetConfigList(),
-Default = currentProfileName,
-IgnoreConfig = true,
+Default = "Default",
 Callback = function(val)
 if type(val) == "string" and #val > 0 then
 currentProfileName = val
-if profileNameInput and profileNameInput.SetValue then
-profileNameInput:SetValue(val, false)
-end
-local isAuto = self:GetAutoLoadConfig()
-if isAuto then
-self:SetAutoLoadConfig(true, val)
-end
 end
 end
 })
@@ -7440,60 +6900,35 @@ Buttons = {
 {
 Name = "Save Config",
 Callback = function()
-local typed = profileNameInput and profileNameInput.GetValue and profileNameInput:GetValue()
-if type(typed) == "string" and #typed > 0 then
-currentProfileName = typed
-end
-local pName = tostring(currentProfileName or "Default"):gsub("[^%w_%-%s]", "")
-if pName == "" then pName = "Default" end
-currentProfileName = pName
+local pName = currentProfileName or "Default"
 self:SaveConfig(pName)
 savedConfigDropdown:SetOptions(self:GetConfigList())
-savedConfigDropdown:SetValue(pName, false)
-local isAuto = self:GetAutoLoadConfig()
-if isAuto then
-self:SetAutoLoadConfig(true, pName)
-end
 end
 },
 {
 Name = "Load Config",
 Callback = function()
-local pName = savedConfigDropdown:GetValue()
-if not pName or pName == "" then
-pName = currentProfileName or "Default"
-end
+local pName = savedConfigDropdown:GetValue() or currentProfileName or "Default"
 self:LoadConfig(pName)
 end
 },
 {
 Name = "Delete",
 Callback = function()
-local pName = savedConfigDropdown:GetValue()
-if not pName or pName == "" then
-pName = currentProfileName or "Default"
-end
+local pName = savedConfigDropdown:GetValue() or currentProfileName or "Default"
 self:DeleteConfig(pName)
 savedConfigDropdown:SetOptions(self:GetConfigList())
-local nextVal = savedConfigDropdown:GetValue() or "Default"
-currentProfileName = nextVal
-if profileNameInput and profileNameInput.SetValue then
-profileNameInput:SetValue(nextVal, false)
-end
 end
 }
 }
 })
-local autoLoadToggle = cfgSec:CreateToggle({
+local autoEnabled, autoProf = self:GetAutoLoadConfig()
+cfgSec:CreateToggle({
 Name = "Auto Load Config",
 Desc = "Automatically restore the selected config on script startup.",
 Default = autoEnabled,
-IgnoreConfig = true,
 Callback = function(state)
-local pName = savedConfigDropdown:GetValue()
-if not pName or pName == "" then
-pName = currentProfileName or "Default"
-end
+local pName = savedConfigDropdown:GetValue() or currentProfileName or "Default"
 self:SetAutoLoadConfig(state, pName)
 self:Notify({
 Title = "Auto Load",
@@ -7502,23 +6937,27 @@ Duration = 2
 })
 end
 })
-self._autoLoadToggle = autoLoadToggle
+task.defer(function()
+task.wait(0.6)
+local isAuto, prof = self:GetAutoLoadConfig()
+if isAuto and prof then
+self:LoadConfig(prof)
+end
+end)
 local devSec = settingsTab:CreateSection("Device Layout Presets")
+local initialTwo = (self._forceTwoColumns ~= nil) and self._forceTwoColumns or (self._currentDevice ~= "Android")
 local layoutModeDropdown = devSec:CreateDropdown({
 Name = "Layout Structure Mode",
 Options = { "2 Columns (Split View)", "1 Column (Single Flow)" },
-Default = (self._currentDevice == "Android") and "1 Column (Single Flow)" or "2 Columns (Split View)",
-IgnoreConfig = true,
+Default = initialTwo and "2 Columns (Split View)" or "1 Column (Single Flow)",
 Callback = function(choice)
 local isTwo = string.find(choice, "2") ~= nil
-if self._forceTwoColumns ~= isTwo then
 self:SetTwoColumnsMode(isTwo)
 self:Notify({
 Title = "Layout Mode",
 Content = isTwo and "Layout structure switched to 2 Columns (Split View)" or "Layout structure switched to 1 Column (Single Flow)",
 Duration = 2,
 })
-end
 end
 })
 self._layoutModeDropdown = layoutModeDropdown
@@ -7553,7 +6992,6 @@ Min = 70,
 Max = 140,
 Default = 100,
 Unit = "%",
-IgnoreConfig = true,
 Callback = function(val)
 self:SetScale(val / 100, true)
 end
@@ -7562,10 +7000,8 @@ self._scaleSlider = scaleSlider
 local ifSec = settingsTab:CreateSection("Interface Management")
 ifSec:CreateKeybind({
 Name = "Menu Toggle Keybind",
-Default = self._toggleKey or Enum.KeyCode.RightControl,
-IgnoreConfig = true,
+Default = Enum.KeyCode.RightControl,
 Callback = function(key)
-self:SetToggleKey(key)
 self:Notify({ Title = "Keybind Updated", Content = "Toggle key set to " .. tostring(key.Name), Duration = 2 })
 end
 })
@@ -7588,54 +7024,39 @@ end
 self:_setActiveTab(infoTab)
 end
 function Window:SetTransparency(value)
-return LiyAccess(function()
 value = math.clamp(value or 0, 0, 1)
 self._mainFrame.BackgroundTransparency = value
 self._header.BackgroundTransparency = value
 self._sidebar.BackgroundTransparency = value
-end)
 end
 function Window:SetGroupTransparency(value)
-return LiyAccess(function()
 value = math.clamp(value or 0, 0, 1)
 self._mainFrame.GroupTransparency = value
-end)
 end
 function Window:SetToggleKey(keyCode)
-return LiyAccess(function()
 if typeof(keyCode) == "EnumItem" and keyCode.EnumType == Enum.KeyCode then
 self._toggleKey = keyCode
 end
-end)
 end
 function Window:SetMobilePin(visible)
-return LiyAccess(function()
 if self._mobilePin then
 self._mobilePin:SetVisible(visible)
 end
-end)
 end
 function Window:GetMobilePin()
-return LiyAccess(function()
 return self._mobilePin
-end)
 end
 function Window:Notify(options)
-return LiyAccess(function()
 if self._modal then
 self._modal.Notify(self._screenGui, options, self._theme, self._cleanup)
 end
-end)
 end
 function Window:ShowModal(options)
-return LiyAccess(function()
 if self._modal then
 self._modal.ShowConfirmation(self._screenGui, options, self._theme, self._cleanup)
 end
-end)
 end
 function Window:CreateTabGroup(name)
-return LiyAccess(function()
 assert(type(name) == "string", "TabGroup name must be a string")
 local groupOrder = #self._tabGroups + 1
 local groupContainer = Instance.new("Frame")
@@ -7686,7 +7107,7 @@ local tList = Instance.new("UIListLayout")
 tList.SortOrder = Enum.SortOrder.LayoutOrder
 tList.Padding = UDim.new(0, 3)
 tList.Parent = tabsFrame
-local tabGroupObj = LiyObject({
+local tabGroupObj = setmetatable({
 _window = self,
 _container = groupContainer,
 _header = gHeader,
@@ -7694,15 +7115,22 @@ _tabsFrame = tabsFrame,
 _arrow = gArrow,
 _collapsed = false,
 _tabs = {},
+_tabsList = tList,
 }, TabGroup)
 local function updateTabsHeight()
-local h = tList.AbsoluteContentSize.Y
+local count = #tabGroupObj._tabs
+local calculatedH = count > 0 and (count * 32 + (count - 1) * 3) or 0
+local h = math.max(tList.AbsoluteContentSize.Y, calculatedH)
 tabsFrame.Size = UDim2.new(1, 0, 0, h)
 if not tabGroupObj._collapsed then
 groupContainer.Size = UDim2.new(1, 0, 0, 22 + (h > 0 and (3 + h) or 0))
 else
 groupContainer.Size = UDim2.new(1, 0, 0, 22)
 end
+end
+tabGroupObj._updateTabsHeight = updateTabsHeight
+function tabGroupObj:UpdateHeight()
+updateTabsHeight()
 end
 local tListConn = tList:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(updateTabsHeight)
 local lastGroupToggle = 0
@@ -7725,7 +7153,6 @@ self._cleanup:Add(groupContainer)
 end
 table.insert(self._tabGroups, tabGroupObj)
 return tabGroupObj
-end)
 end
 function Window:_setActiveTab(tab)
 if self._activeTab == tab then return end
@@ -7738,16 +7165,13 @@ self._activeTab:_activate()
 end
 end
 function Window:ToggleTheme()
-return LiyAccess(function()
 if self._currentThemeMode == "Light" then
 self:SetTheme("Dark")
 else
 self:SetTheme("Light")
 end
-end)
 end
 function Window:SetTheme(themeNameOrTable, skipBroadcast)
-return LiyAccess(function()
 local ThemeManager = self._themeManager
 if not ThemeManager then
 local okTM, resTM = pcall(function() return require(script.Parent.Parent.themes.ThemeManager) end)
@@ -7892,7 +7316,6 @@ pcall(function()
 self._themeManager.CurrentTheme = targetTheme
 end)
 end
-end)
 end
 function Window:_applyThemeToProgression(prg, targetTheme, isDark)
 if not prg or not prg._container then return end
@@ -8159,8 +7582,37 @@ end
 return
 end
 if comp._selectBox then
-if comp.SetTheme then
-comp:SetTheme(targetTheme, isDark)
+if comp._container then
+comp._container.BackgroundColor3 = targetTheme.Element
+local st = comp._container:FindFirstChildOfClass("UIStroke")
+if st then
+st.Enabled = true
+st.Color = targetTheme.Border
+end
+end
+if comp._titleLabel then
+comp._titleLabel.TextColor3 = targetTheme.TextPrimary
+end
+if comp._label then
+comp._label.TextColor3 = targetTheme.TextPrimary
+end
+comp._selectBox.BackgroundColor3 = targetTheme.Element
+local sbStroke = comp._selectBox:FindFirstChildOfClass("UIStroke")
+if sbStroke then
+sbStroke.Color = targetTheme.Border
+end
+if comp._selectionLabel then
+comp._selectionLabel.TextColor3 = targetTheme.TextSecondary
+end
+if comp._chevron then
+comp._chevron.ImageColor3 = targetTheme.TextMuted
+end
+if comp._listContainer then
+comp._listContainer.BackgroundColor3 = targetTheme.Card
+local lcStroke = comp._listContainer:FindFirstChildOfClass("UIStroke")
+if lcStroke then
+lcStroke.Color = targetTheme.Border
+end
 end
 return
 end
@@ -8358,7 +7810,6 @@ end
 end
 end
 function Window:Destroy()
-return LiyAccess(function()
 if self._destroyed then return end
 self._destroyed = true
 if self._cleanup then
@@ -8368,10 +7819,8 @@ if self._screenGui then
 self._screenGui:Destroy()
 self._screenGui = nil
 end
-end)
 end
 function Window:CreateTab(options, icon)
-return LiyAccess(function()
 if not self._defaultTabGroup then
 self._defaultTabGroup = self:CreateTabGroup("Tabs")
 end
@@ -8379,17 +7828,17 @@ if type(options) == "string" then
 options = { Name = options, Icon = icon }
 end
 return self._defaultTabGroup:CreateTab(options)
-end)
 end
 Window.AddTab = Window.CreateTab
 function TabGroup:CreateTab(options)
-return LiyAccess(function()
 local name = type(options) == "table" and (options.Name or options.Text) or tostring(options)
 local iconId = type(options) == "table" and (options.Icon or options.Image) or nil
 local devName = string.lower(self._window._currentDevice or "pc")
 local defaultTwoCols = (devName == "pc" or devName == "tablet")
 local twoColumns = defaultTwoCols
-if type(options) == "table" and options.TwoColumns ~= nil then
+if self._window._forceTwoColumns ~= nil then
+twoColumns = self._window._forceTwoColumns
+elseif type(options) == "table" and options.TwoColumns ~= nil then
 twoColumns = options.TwoColumns
 end
 local tabBtn = Instance.new("TextButton")
@@ -8410,7 +7859,7 @@ local activeBar = Instance.new("Frame")
 activeBar.Name = "ActiveBar"
 activeBar.Size = UDim2.new(0, 3, 0, 18)
 activeBar.Position = UDim2.new(0, 0, 0.5, -9)
-activeBar.BackgroundColor3 = isDarkTab and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(20, 22, 26)
+activeBar.BackgroundColor3 = isDarkTab and Color3.fromRGB(0, 170, 255) or Color3.fromRGB(0, 130, 220)
 activeBar.BorderSizePixel = 0
 activeBar.Visible = false
 activeBar.Parent = tabBtn
@@ -8463,11 +7912,10 @@ contentContainer.Parent = self._window._contentArea
 local layoutEngine = self._window._layoutCtor.new(contentContainer, {
 TwoColumns = twoColumns,
 }, self._window._theme)
-local tabObj = LiyObject({
+local tabObj = setmetatable({
 _window = self._window,
 _tabGroup = self,
 _button = tabBtn,
-Button = tabBtn,
 _activeBar = activeBar,
 _titleLabel = titleLabel,
 _iconLabel = iconLabel,
@@ -8490,6 +7938,14 @@ self._window._cleanup:Add(tabBtn)
 self._window._cleanup:Add(contentContainer)
 end
 table.insert(self._tabs, tabObj)
+if self._updateTabsHeight then
+self:_updateTabsHeight()
+end
+task.defer(function()
+if self and self._updateTabsHeight then
+self:_updateTabsHeight()
+end
+end)
 if self._window._allTabs then
 table.insert(self._window._allTabs, tabObj)
 end
@@ -8497,7 +7953,6 @@ if not self._window._activeTab then
 self._window:_setActiveTab(tabObj)
 end
 return tabObj
-end)
 end
 function Tab:_activate()
 local curTheme = self._window._theme
@@ -8536,7 +7991,6 @@ end
 self._contentContainer.Visible = false
 end
 function Tab:CreateBanner(options)
-return LiyAccess(function()
 local parent = self._layoutEngine:GetSectionParent(options)
 local banner = self._window._components.Banner.new(
 parent,
@@ -8553,10 +8007,8 @@ if self._banners then
 table.insert(self._banners, banner)
 end
 return banner
-end)
 end
 function Tab:CreateSection(nameOrOptions)
-return LiyAccess(function()
 local sectionName = type(nameOrOptions) == "table" and (nameOrOptions.Title or nameOrOptions.Name or nameOrOptions.Text or "Section") or tostring(nameOrOptions)
 local sectionOptions = type(nameOrOptions) == "table" and nameOrOptions or {}
 local sectionParent = self._layoutEngine:GetSectionParent(sectionOptions)
@@ -8648,7 +8100,7 @@ local bList = Instance.new("UIListLayout")
 bList.SortOrder = Enum.SortOrder.LayoutOrder
 bList.Padding = UDim.new(0, 6)
 bList.Parent = sBody
-local sectionObj = LiyObject({
+local sectionObj = setmetatable({
 _tab = self,
 _window = self._window,
 _container = sectionCard,
@@ -8657,6 +8109,7 @@ _title = sTitle,
 _arrow = sArrow,
 _icon = sImg,
 _body = sBody,
+_bodyList = bList,
 _collapsed = false,
 _components = {},
 _itemCount = 0,
@@ -8664,12 +8117,26 @@ _name = sectionName,
 }, Section)
 local function updateBodyHeight()
 local h = bList.AbsoluteContentSize.Y
+if h == 0 and sBody then
+local calcH = 0
+for _, child in ipairs(sBody:GetChildren()) do
+if child:IsA("GuiObject") and child.Visible then
+calcH = calcH + child.Size.Y.Offset + bList.Padding.Offset
+end
+end
+if calcH > 0 then calcH = calcH - bList.Padding.Offset end
+h = calcH
+end
 sBody.Size = UDim2.new(1, 0, 0, h)
 if not sectionObj._collapsed then
 sectionCard.Size = UDim2.new(1, 0, 0, 22 + (h > 0 and (8 + h) or 0) + 18)
 else
 sectionCard.Size = UDim2.new(1, 0, 0, 40)
 end
+end
+sectionObj._updateBodyHeight = updateBodyHeight
+function sectionObj:UpdateHeight()
+updateBodyHeight()
 end
 local bListConn = bList:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(updateBodyHeight)
 local lastSecToggle = 0
@@ -8692,14 +8159,13 @@ self._window._cleanup:Add(sectionCard)
 end
 table.insert(self._sections, sectionObj)
 return sectionObj
-end)
 end
 local Row = {}
+Row.__index = Row
 function Row.new(parent, theme, cleanup, components, window, sectionName)
 local rowFrame = Instance.new("Frame")
 rowFrame.Name = "Row"
-rowFrame.Size = UDim2.new(1, 0, 0, 0)
-rowFrame.AutomaticSize = Enum.AutomaticSize.Y
+rowFrame.Size = UDim2.new(1, 0, 0, theme.SmallElementHeight or 34)
 rowFrame.BackgroundTransparency = 1
 rowFrame.BorderSizePixel = 0
 rowFrame.Parent = parent
@@ -8708,7 +8174,7 @@ rList.FillDirection = Enum.FillDirection.Horizontal
 rList.SortOrder = Enum.SortOrder.LayoutOrder
 rList.Padding = UDim.new(0, 6)
 rList.Parent = rowFrame
-local self = LiyObject({
+local self = setmetatable({
 _container = rowFrame,
 _theme = theme,
 _cleanup = cleanup,
@@ -8731,13 +8197,11 @@ for idx, item in ipairs(self._items) do
 local target = item._container or item
 if target and target:IsA("GuiObject") then
 target.LayoutOrder = idx
-local h = item._closedHeight or (target.Size.Y.Offset > 0 and target.Size.Y.Offset) or (self._theme and self._theme.SmallElementHeight) or 34
-target.Size = UDim2.new(widthScale, -math.floor(gapTotal / count), 0, h)
+target.Size = UDim2.new(widthScale, -math.floor(gapTotal / count), 1, 0)
 end
 end
 end
 function Row:AddToggle(options)
-return LiyAccess(function()
 local tog = self._components.Toggle.new(self._container, options, self._theme, self._cleanup)
 table.insert(self._items, tog)
 self:_rebalance()
@@ -8745,10 +8209,8 @@ if self._window and self._window.RegisterComponent then
 self._window:RegisterComponent(tog, options, self._sectionName, "Toggle")
 end
 return tog
-end)
 end
 function Row:AddKeybind(options)
-return LiyAccess(function()
 local key = self._components.Keybind.new(self._container, options, self._theme, self._cleanup)
 table.insert(self._items, key)
 self:_rebalance()
@@ -8756,18 +8218,14 @@ if self._window and self._window.RegisterComponent then
 self._window:RegisterComponent(key, options, self._sectionName, "Keybind")
 end
 return key
-end)
 end
 function Row:AddButton(options)
-return LiyAccess(function()
 local btn = self._components.Button.new(self._container, options, self._theme, self._cleanup)
 table.insert(self._items, btn)
 self:_rebalance()
 return btn
-end)
 end
 function Row:AddSlider(options)
-return LiyAccess(function()
 local sld = self._components.Slider.new(self._container, options, self._theme, self._cleanup)
 table.insert(self._items, sld)
 self:_rebalance()
@@ -8775,10 +8233,8 @@ if self._window and self._window.RegisterComponent then
 self._window:RegisterComponent(sld, options, self._sectionName, "Slider")
 end
 return sld
-end)
 end
 function Row:AddDropdown(options)
-return LiyAccess(function()
 local drp = self._components.Dropdown.new(self._container, options, self._theme, self._cleanup)
 table.insert(self._items, drp)
 self:_rebalance()
@@ -8786,10 +8242,8 @@ if self._window and self._window.RegisterComponent then
 self._window:RegisterComponent(drp, options, self._sectionName, "Dropdown")
 end
 return drp
-end)
 end
 function Row:AddInput(options)
-return LiyAccess(function()
 local inp = self._components.Input.new(self._container, options, self._theme, self._cleanup)
 table.insert(self._items, inp)
 self:_rebalance()
@@ -8797,11 +8251,9 @@ if self._window and self._window.RegisterComponent then
 self._window:RegisterComponent(inp, options, self._sectionName, "Input")
 end
 return inp
-end)
 end
 Row.AddTextbox = Row.AddInput
 function Row:AddColorPicker(options)
-return LiyAccess(function()
 local cp = self._components.ColorPicker.new(self._container, options, self._theme, self._cleanup)
 table.insert(self._items, cp)
 self:_rebalance()
@@ -8809,10 +8261,8 @@ if self._window and self._window.RegisterComponent then
 self._window:RegisterComponent(cp, options, self._sectionName, "ColorPicker")
 end
 return cp
-end)
 end
 function Row:SetTheme(newTheme, isDark)
-return LiyAccess(function()
 self._theme = newTheme
 for _, item in ipairs(self._items or {}) do
 if item.SetTheme then
@@ -8821,17 +8271,15 @@ elseif self._window and self._window._applyThemeToComponent then
 self._window:_applyThemeToComponent(item, newTheme, isDark)
 end
 end
-end)
 end
 function Row:Destroy()
-return LiyAccess(function()
 if self._container then
 self._container:Destroy()
 self._container = nil
 end
-end)
 end
 local Label = {}
+Label.__index = Label
 function Label.new(parent, options, theme, cleanup, section)
 local text = type(options) == "table" and (options.Text or options.Name or options.Title or "") or tostring(options or "")
 local desc = type(options) == "table" and (options.Desc or options.Description) or nil
@@ -8879,7 +8327,7 @@ descLbl.TextXAlignment = Enum.TextXAlignment.Left
 descLbl.TextTruncate = Enum.TextTruncate.AtEnd
 descLbl.Parent = container
 end
-local self = LiyObject({
+local self = setmetatable({
 _container = container,
 _mainLbl = mainLbl,
 _descLbl = descLbl,
@@ -8892,64 +8340,32 @@ end
 return self
 end
 function Label:SetText(newText)
-return LiyAccess(function()
 self._mainLbl.Text = tostring(newText or "")
-end)
 end
 Label.Set = Label.SetText
 function Label:GetText()
-return LiyAccess(function()
 return self._mainLbl.Text
-end)
 end
 function Label:AddToggle(opt)
-return LiyAccess(function()
 return self._section and self._section:CreateToggle(opt)
-end)
 end
 function Label:AddDropdown(opt)
-return LiyAccess(function()
 return self._section and self._section:CreateDropdown(opt)
-end)
 end
 function Label:AddSlider(opt)
-return LiyAccess(function()
 return self._section and self._section:CreateSlider(opt)
-end)
 end
 function Label:AddButton(opt)
-return LiyAccess(function()
 return self._section and self._section:CreateButton(opt)
-end)
 end
 function Label:AddKeybind(opt)
-return LiyAccess(function()
 return self._section and self._section:CreateKeybind(opt)
-end)
 end
 function Label:AddInput(opt)
-return LiyAccess(function()
 return self._section and self._section:CreateInput(opt)
-end)
 end
 Label.AddTextbox = Label.AddInput
-function Label:AddColorPicker(opt)
-return LiyAccess(function()
-return self._section and self._section:CreateColorPicker(opt)
-end)
-end
-function Label:AddParagraph(opt)
-return LiyAccess(function()
-return self._section and self._section:CreateParagraph(opt)
-end)
-end
-function Label:AddDivider(opt)
-return LiyAccess(function()
-return self._section and self._section:CreateDivider(opt)
-end)
-end
 function Label:SetTheme(newTheme)
-return LiyAccess(function()
 self._theme = newTheme
 if self._container then
 self._container.BackgroundColor3 = newTheme.Element
@@ -8962,26 +8378,31 @@ end
 if self._descLbl then
 self._descLbl.TextColor3 = newTheme.TextMuted
 end
-end)
 end
 function Label:Destroy()
-return LiyAccess(function()
 if self._container then
 self._container:Destroy()
 self._container = nil
 end
-end)
 end
 function Section:_registerItem(comp)
 self._itemCount = (self._itemCount or 0) + 1
 if comp and comp._container then
 comp._container.LayoutOrder = self._itemCount
+comp._section = self
 end
 table.insert(self._components, comp)
+if self._updateBodyHeight then
+self:_updateBodyHeight()
+task.defer(function()
+if self and self._updateBodyHeight then
+self:_updateBodyHeight()
+end
+end)
+end
 return comp
 end
 function Section:CreateButton(options)
-return LiyAccess(function()
 local btn = self._window._components.Button.new(
 self._body,
 options,
@@ -8989,10 +8410,8 @@ self._window._theme,
 self._window._cleanup
 )
 return self:_registerItem(btn)
-end)
 end
 function Section:CreateButtonGroup(options)
-return LiyAccess(function()
 local grp = self._window._components.ButtonGroup.new(
 self._body,
 options,
@@ -9001,10 +8420,8 @@ self._window._cleanup,
 self._window._components.Button
 )
 return self:_registerItem(grp)
-end)
 end
 function Section:CreateToggle(options)
-return LiyAccess(function()
 local tog = self._window._components.Toggle.new(
 self._body,
 options,
@@ -9016,10 +8433,8 @@ if self._window and self._window.RegisterComponent then
 self._window:RegisterComponent(tog, options, self._name, "Toggle")
 end
 return tog
-end)
 end
 function Section:CreateToggleGroup(options)
-return LiyAccess(function()
 local grp = self._window._components.ToggleGroup.new(
 self._body,
 options,
@@ -9036,10 +8451,8 @@ self._window:RegisterComponent(tog, tOpt, self._name, "Toggle")
 end
 end
 return grp
-end)
 end
 function Section:CreateSlider(options)
-return LiyAccess(function()
 local sld = self._window._components.Slider.new(
 self._body,
 options,
@@ -9051,10 +8464,8 @@ if self._window and self._window.RegisterComponent then
 self._window:RegisterComponent(sld, options, self._name, "Slider")
 end
 return sld
-end)
 end
 function Section:CreateSliderGroup(options)
-return LiyAccess(function()
 local grp = self._window._components.SliderGroup.new(
 self._body,
 options,
@@ -9071,10 +8482,8 @@ self._window:RegisterComponent(sld, sOpt, self._name, "Slider")
 end
 end
 return grp
-end)
 end
 function Section:CreateInput(options)
-return LiyAccess(function()
 local inp = self._window._components.Input.new(
 self._body,
 options,
@@ -9086,10 +8495,8 @@ if self._window and self._window.RegisterComponent then
 self._window:RegisterComponent(inp, options, self._name, "Input")
 end
 return inp
-end)
 end
 function Section:CreateInputGroup(options)
-return LiyAccess(function()
 local grp = self._window._components.InputGroup.new(
 self._body,
 options,
@@ -9106,10 +8513,8 @@ self._window:RegisterComponent(inp, iOpt, self._name, "Input")
 end
 end
 return grp
-end)
 end
 function Section:CreateDropdown(options)
-return LiyAccess(function()
 local drp = self._window._components.Dropdown.new(
 self._body,
 options,
@@ -9121,17 +8526,13 @@ if self._window and self._window.RegisterComponent then
 self._window:RegisterComponent(drp, options, self._name, "Dropdown")
 end
 return drp
-end)
 end
 function Section:CreateMultiDropdown(options)
-return LiyAccess(function()
 options = options or {}
 options.Multi = true
 return self:CreateDropdown(options)
-end)
 end
 function Section:CreateDropdownGroup(options)
-return LiyAccess(function()
 local grp = self._window._components.DropdownGroup.new(
 self._body,
 options,
@@ -9148,10 +8549,8 @@ self._window:RegisterComponent(drp, dOpt, self._name, "Dropdown")
 end
 end
 return grp
-end)
 end
 function Section:CreateKeybind(options)
-return LiyAccess(function()
 local key = self._window._components.Keybind.new(
 self._body,
 options,
@@ -9163,10 +8562,8 @@ if self._window and self._window.RegisterComponent then
 self._window:RegisterComponent(key, options, self._name, "Keybind")
 end
 return key
-end)
 end
 function Section:CreateParagraph(options)
-return LiyAccess(function()
 local par = self._window._components.Paragraph.new(
 self._body,
 options,
@@ -9174,10 +8571,18 @@ self._window._theme,
 self._window._cleanup
 )
 return self:_registerItem(par)
-end)
 end
+function Section:CreatePanel(options)
+local pnl = self._window._components.Panel.new(
+self._body,
+options,
+self._window._theme,
+self._window._cleanup
+)
+return self:_registerItem(pnl)
+end
+Section.AddPanel = Section.CreatePanel
 function Section:CreateDivider(options)
-return LiyAccess(function()
 local div = self._window._components.Divider.new(
 self._body,
 options,
@@ -9185,10 +8590,8 @@ self._window._theme,
 self._window._cleanup
 )
 return self:_registerItem(div)
-end)
 end
 function Section:CreateBanner(options)
-return LiyAccess(function()
 local ban = self._window._components.Banner.new(
 self._body,
 options,
@@ -9196,24 +8599,18 @@ self._window._theme,
 self._window._cleanup
 )
 return self:_registerItem(ban)
-end)
 end
 function Section:CreateProgression(options)
-return LiyAccess(function()
 local prg = self._window._components.Progression.new(
 self._body,
 options,
 self._window._theme,
 self._window._cleanup,
-self._window._components,
-self._window,
-self._name
+self._window._components
 )
 return self:_registerItem(prg)
-end)
 end
 function Section:CreateColorPicker(options)
-return LiyAccess(function()
 local cp = self._window._components.ColorPicker.new(
 self._body,
 options,
@@ -9225,31 +8622,18 @@ if self._window and self._window.RegisterComponent then
 self._window:RegisterComponent(cp, options, self._name, "ColorPicker")
 end
 return cp
-end)
 end
 function Section:CreateRow()
-return LiyAccess(function()
 local row = Row.new(self._body, self._window._theme, self._window._cleanup, self._window._components, self._window, self._name)
 return self:_registerItem(row)
-end)
 end
 function Section:CreateLabel(optionsOrText)
-return LiyAccess(function()
 local lbl = Label.new(self._body, optionsOrText, self._window._theme, self._window._cleanup, self)
 return self:_registerItem(lbl)
-end)
-end
-function Section:CreateSubSection(title)
-return LiyAccess(function()
-self:CreateDivider()
-return self:CreateLabel({ Name = tostring(title or "") })
-end)
 end
 TabGroup.AddTab = TabGroup.CreateTab
 Tab.AddSection = Tab.CreateSection
 Tab.AddBanner = Tab.CreateBanner
-Tab.Activate = Tab._activate
-Tab.Select = Tab._activate
 Section.AddButton = Section.CreateButton
 Section.AddButtonGroup = Section.CreateButtonGroup
 Section.AddToggle = Section.CreateToggle
@@ -9269,10 +8653,6 @@ Section.AddProgression = Section.CreateProgression
 Section.AddColorPicker = Section.CreateColorPicker
 Section.AddRow = Section.CreateRow
 Section.AddLabel = Section.CreateLabel
-Section.AddSubSection = Section.CreateSubSection
-Section.CreateSubSection = Section.CreateSubSection
-Section.AddSeparator = Section.CreateDivider
-Section.CreateSeparator = Section.CreateDivider
 Section.AddTextbox = Section.CreateInput
 Section.CreateTextbox = Section.CreateInput
 Section.CreateSliders = Section.CreateSliderGroup
@@ -9283,41 +8663,6 @@ Section.AddSliders = Section.CreateSliderGroup
 Section.AddInputs = Section.CreateInputGroup
 Section.AddToggles = Section.CreateToggleGroup
 Section.AddButtons = Section.CreateButtonGroup
-Window.AddTabGroup = Window.CreateTabGroup
-Window.ToggleInterface = Window.Toggle
-Window.Show = Window.Open
-Window.Hide = Window.Minimize
-Window.Unload = Window.Destroy
-function Window:Watermark()
-return LiyAccess(function()
-local wm = {}
-function wm:AddBlock()
-return LiyAccess(function()
-local blk = {}
-function blk:Set() end
-function blk:SetText() end
-function blk:Input() end
-return blk
-end)
-end
-function wm:SetVisible() end
-function wm:Destroy() end
-return wm
-end)
-end
-Window.CreateNotification = function(self)
-local win = self
-return {
-new = function(opt)
-return win:Notify(opt)
-end,
-Notify = function(opt)
-return win:Notify(opt)
-end,
-}
-end
-Window.Notification = Window.CreateNotification
-Window.CreateNotifier = Window.CreateNotification
 return Window
 end
 local PureBlackWhite = _require("src/themes/PureBlackWhite")
@@ -9344,6 +8689,7 @@ local DropdownGroup = _require("src/components/DropdownGroup")
 local Keybind = _require("src/components/Keybind")
 local ColorPicker = _require("src/components/ColorPicker")
 local Paragraph = _require("src/components/Paragraph")
+local Panel = _require("src/components/Panel")
 local Divider = _require("src/components/Divider")
 local Banner = _require("src/components/Banner")
 local Progression = _require("src/components/Progression")
@@ -9363,7 +8709,6 @@ Icons = IconService and (IconService.UniversalEmotes or IconService.Icons),
 Emotes = IconService and (IconService.UniversalEmotes or IconService.Emotes or IconService.Icons),
 IconService = IconService,
 ResolveIcon = IconService and IconService.Resolve,
-ApplyIcon = IconService and IconService.Apply,
 Sizes = {
 PC = PC,
 Android = Android,
@@ -9372,50 +8717,13 @@ Tablet = Tablet,
 _require = _require,
 }
 function LiyHubUI:CreateWindow(options)
-return LiyAccess(function()
 local hub = (type(self) == "table" and self._activeWindows and self) or LiyHubUI
 if type(self) == "table" and not self._activeWindows and options == nil then
 options = self
 end
 options = options or {}
 local cleanup = Cleanup and Cleanup.new()
-local theme = options.Theme
-if type(theme) == "string" and ThemeManager and ThemeManager.Themes then
-local lower = string.lower(theme)
-if lower == "light" or lower == "pure white" or (string.find(lower, "white") and not string.find(lower, "black")) then
-theme = ThemeManager.Themes["Pure White"]
-else
-theme = ThemeManager.Themes[theme] or ThemeManager.Themes["Pure Black & White"]
-end
-end
-if type(theme) ~= "table" and ThemeManager and ThemeManager.GetTheme then
-theme = ThemeManager:GetTheme()
-end
-if type(theme) ~= "table" and ThemeManager and ThemeManager.Themes then
-theme = ThemeManager.Themes["Pure Black & White"]
-end
-if type(theme) ~= "table" then
-theme = {}
-end
-theme.Background = theme.Background or Color3.fromRGB(15, 15, 18)
-theme.Header = theme.Header or Color3.fromRGB(18, 18, 22)
-theme.Sidebar = theme.Sidebar or Color3.fromRGB(14, 14, 17)
-theme.SidebarItem = theme.SidebarItem or Color3.fromRGB(22, 22, 27)
-theme.SidebarItemActive = theme.SidebarItemActive or Color3.fromRGB(28, 28, 34)
-theme.Card = theme.Card or Color3.fromRGB(18, 18, 22)
-theme.Element = theme.Element or Color3.fromRGB(22, 22, 27)
-theme.Border = theme.Border or Color3.fromRGB(36, 40, 56)
-theme.TextPrimary = theme.TextPrimary or Color3.fromRGB(245, 245, 250)
-theme.TextSecondary = theme.TextSecondary or Color3.fromRGB(150, 155, 170)
-theme.TextMuted = theme.TextMuted or Color3.fromRGB(90, 95, 110)
-theme.SliderTrack = theme.SliderTrack or Color3.fromRGB(20, 22, 30)
-theme.SliderFill = theme.SliderFill or Color3.fromRGB(255, 255, 255)
-theme.ToggleActive = theme.ToggleActive or Color3.fromRGB(255, 255, 255)
-theme.ToggleInactive = theme.ToggleInactive or Color3.fromRGB(22, 22, 27)
-theme.ToggleKnob = theme.ToggleKnob or Color3.fromRGB(18, 18, 22)
-theme.ToggleKnobInactive = theme.ToggleKnobInactive or Color3.fromRGB(150, 155, 170)
-theme.Scrollbar = theme.Scrollbar or Color3.fromRGB(40, 44, 56)
-theme.ElementActive = theme.ElementActive or Color3.fromRGB(35, 38, 48)
+local theme = options.Theme or (ThemeManager and ThemeManager:GetTheme())
 local deps = {
 Theme = theme,
 ThemeManager = ThemeManager,
@@ -9436,6 +8744,7 @@ DropdownGroup = DropdownGroup,
 Keybind = Keybind,
 ColorPicker = ColorPicker,
 Paragraph = Paragraph,
+Panel = Panel,
 Divider = Divider,
 Banner = Banner,
 Progression = Progression,
@@ -9445,31 +8754,23 @@ IconService = IconService,
 local win = Window.new(options, deps)
 table.insert(hub._activeWindows, win)
 return win
-end)
 end
 function LiyHubUI:GetThemeManager()
-return LiyAccess(function()
 return self._themeManager or ThemeManager
-end)
 end
 function LiyHubUI:CreateConfigService(options)
-return LiyAccess(function()
 if ConfigService then
 return ConfigService.new(options)
 end
 return nil
-end)
 end
 function LiyHubUI:CreateProfileService(configService)
-return LiyAccess(function()
 if ProfileService then
 return ProfileService.new(configService)
 end
 return nil
-end)
 end
 function LiyHubUI:Notify(options)
-return LiyAccess(function()
 if Modal then
 local hub = LiyHubUI
 local parentGui = nil
@@ -9483,8 +8784,7 @@ else
 local Players = game:GetService("Players")
 local player = Players.LocalPlayer
 local pgui = player and player:FindFirstChildOfClass("PlayerGui")
-local okCg, cg = pcall(function() return game:GetService("CoreGui") end)
-parentGui = pgui or (okCg and cg)
+parentGui = pgui or game:GetService("CoreGui")
 end
 end
 if parentGui then
@@ -9492,26 +8792,6 @@ local theme = ThemeManager and ThemeManager:GetTheme()
 Modal.Notify(parentGui, options, theme)
 end
 end
-end)
-end
-function LiyHubUI:CreateNotification()
-return LiyAccess(function()
-return {
-new = function(opt)
-return self:Notify(opt)
-end,
-Notify = function(opt)
-return self:Notify(opt)
-end,
-}
-end)
 end
 LiyHubUI.Create = LiyHubUI.CreateWindow
-LiyHubUI.Notification = LiyHubUI.CreateNotification
-LiyHubUI.CreateNotifier = LiyHubUI.CreateNotification
-pcall(function()
-if getgenv then
-getgenv().__LIYHUB_UI_V2_LIB = LiyHubUI
-end
-end)
 return LiyHubUI
