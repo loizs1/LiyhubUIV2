@@ -7057,7 +7057,7 @@ sidebarFlatRight.ZIndex = 1
 sidebarFlatRight.Parent = sidebar
 local tabGroupsScroll = Instance.new("ScrollingFrame")
 tabGroupsScroll.Name = "TabGroupsScroll"
-tabGroupsScroll.Size = UDim2.new(1, 0, 1, -58)
+tabGroupsScroll.Size = UDim2.new(1, 0, 1, -8)
 tabGroupsScroll.BackgroundTransparency = 1
 tabGroupsScroll.BorderSizePixel = 0
 tabGroupsScroll.ScrollBarThickness = 2
@@ -7084,7 +7084,8 @@ profileCard.BackgroundColor3 = theme.SidebarItem
 profileCard.AutoButtonColor = false
 profileCard.Text = ""
 profileCard.BorderSizePixel = 0
-profileCard.Active = true
+profileCard.Active = false
+profileCard.Visible = false
 profileCard.Parent = sidebar
 local profCorner = Instance.new("UICorner")
 profCorner.CornerRadius = theme.SmallCornerRadius
@@ -7800,9 +7801,7 @@ function Window:Minimize()
 self._minimized = true
 self._mainFrame.Visible = false
 if self._mobilePin then
-local realPlayer = Players.LocalPlayer or Players:GetPlayers()[1]
-local dispNameText = realPlayer and realPlayer.DisplayName or ""
-self._mobilePin:SetUserText(dispNameText)
+self._mobilePin:SetUserText("Liyhub")
 if self._uiScale then
 self._mobilePin:SetScale(self._uiScale.Scale)
 end
@@ -7856,17 +7855,8 @@ p.PaddingRight = UDim.new(0, self._sidebarCollapsed and 4 or 8)
 end
 end
 if self._profileCard then
-self._profileCard.Size = self._sidebarCollapsed and UDim2.new(0, 36, 0, 36) or UDim2.new(1, -16, 0, 46)
-self._profileCard.Position = self._sidebarCollapsed and UDim2.new(0.5, -18, 1, -44) or UDim2.new(0, 8, 1, -52)
-local av = self._profileCard:FindFirstChild("Avatar")
-if av then
-av.Size = self._sidebarCollapsed and UDim2.new(0, 28, 0, 28) or UDim2.new(0, 32, 0, 32)
-av.Position = self._sidebarCollapsed and UDim2.new(0.5, -14, 0.5, -14) or UDim2.new(0, 7, 0.5, -16)
-end
-local dName = self._profileCard:FindFirstChild("DisplayName")
-local uName = self._profileCard:FindFirstChild("Username")
-if dName then dName.Visible = not self._sidebarCollapsed end
-if uName then uName.Visible = not self._sidebarCollapsed end
+self._profileCard.Visible = false
+self._profileCard.Active = false
 end
 for _, tabGroup in ipairs(self._tabGroups or {}) do
 if tabGroup._header then
@@ -8189,12 +8179,12 @@ local gameIdNum = tostring(game.GameId)
 local serverJobId = (game.JobId and game.JobId ~= "") and game.JobId or "Local Server / Studio"
 local accountSec = userTab:CreateSection("Account Identity")
 accountSec:CreateParagraph({
-Title = dispName .. " (" .. rawName .. ")",
-Content = string.format("User ID: %s\nAccount Age: %s\nRoblox Status: %s", userIdStr, accountAgeStr, accountStatusStr),
+Title = "Hidden User (@hidden)",
+Content = string.format("User ID: Hidden\nAccount Age: %s\nRoblox Status: %s", accountAgeStr, accountStatusStr),
 })
 accountSec:CreateButton({
 Name = "Copy User ID",
-Desc = "Roblox Account Identifier: " .. userIdStr,
+Desc = "Roblox Account Identifier: Hidden",
 ButtonText = "Copy",
 Callback = function()
 local copyFn = setclipboard or toclipboard or (Clipboard and Clipboard.set)
