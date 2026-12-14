@@ -13,13 +13,39 @@ _cache[name] = result
 return result
 end
 _modules["src/themes/PureBlackWhite"] = function()
+local function _resolveDefaultLogo()
+local asset = nil
+pcall(function()
+if typeof(getcustomasset) == "function" and typeof(writefile) == "function" and typeof(isfile) == "function" then
+if not isfile("liyhub_logo_v2.png") then
+local urls = {
+"https://liyhub.xyz/ui/liyhub_logo.png",
+"https://raw.githubusercontent.com/loizs1/LiyhubUIV2/main/Liyhub%20Asset/LiyhubLogo.png"
+}
+for _, u in ipairs(urls) do
+local ok, data = pcall(function() return game:HttpGet(u) end)
+if ok and data and #data > 100 then
+writefile("liyhub_logo_v2.png", data)
+break
+end
+end
+end
+if isfile("liyhub_logo_v2.png") then
+asset = getcustomasset("liyhub_logo_v2.png")
+end
+end
+end)
+if asset and asset ~= "" then return asset end
+return "rbxassetid://126257104774952"
+end
+local _defaultLogoAsset = _resolveDefaultLogo()
 local PureBlackWhite = {
 Name = "Pure Black & White",
 IsDark = true,
 IsLight = false,
-DefaultLogo = "rbxassetid://126257104774952",
+DefaultLogo = _defaultLogoAsset,
 DefaultBanner = "rbxassetid://108339444679489",
-FallbackLogo = "rbxassetid://126257104774952",
+FallbackLogo = _defaultLogoAsset,
 FallbackBanner = "rbxassetid://108339444679489",
 Background = Color3.fromRGB(13, 13, 15),
 Header = Color3.fromRGB(16, 16, 19),
@@ -5207,7 +5233,7 @@ rawToggleKey = Enum.KeyCode[rawToggleKey]
 end
 local toggleKey = (typeof(rawToggleKey) == "EnumItem" and rawToggleKey) or Enum.KeyCode.RightControl
 local enableMobilePin = options.MobilePin ~= false
-local logoAsset = options.Logo or options.Icon or "rbxassetid://126257104774952"
+local logoAsset = options.Logo or options.Icon or theme.DefaultLogo or "rbxassetid://126257104774952"
 local function randomGuiName()
 local chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 local n = math.random(10, 18)

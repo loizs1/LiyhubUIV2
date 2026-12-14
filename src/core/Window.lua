@@ -124,7 +124,7 @@ function Window.new(options, dependencies)
     end
     local toggleKey = (typeof(rawToggleKey) == "EnumItem" and rawToggleKey) or Enum.KeyCode.RightControl
     local enableMobilePin = options.MobilePin ~= false
-    local logoAsset = options.Logo or options.Icon or "rbxassetid://126257104774952"
+    local logoAsset = options.Logo or options.Icon or theme.DefaultLogo or "rbxassetid://126257104774952"
     local function randomGuiName()
         local chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
         local n = math.random(10, 18)
