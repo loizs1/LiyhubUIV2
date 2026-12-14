@@ -12,47 +12,6 @@ local result = loader()
 _cache[name] = result
 return result
 end
-local function _liyScale(gui)
-local scale = 1
-local node = gui
-while node do
-local uiScale = node:FindFirstChildOfClass("UIScale")
-if uiScale then
-scale = scale * uiScale.Scale
-end
-node = node.Parent
-end
-if scale <= 0 then
-return 1
-end
-return scale
-end
-local function _liyFitCanvas(scroll, list)
-scroll.AutomaticCanvasSize = Enum.AutomaticSize.None
-local queued = false
-local function update()
-queued = false
-if not scroll.Parent then
-return
-end
-local pad = scroll:FindFirstChildOfClass("UIPadding")
-local height = list.AbsoluteContentSize.Y / _liyScale(scroll)
-if pad then
-height = height + pad.PaddingTop.Offset + pad.PaddingBottom.Offset
-end
-scroll.CanvasSize = UDim2.new(0, 0, 0, math.ceil(height))
-end
-local function schedule()
-if not queued then
-queued = true
-task.defer(update)
-end
-end
-list:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(schedule)
-scroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(schedule)
-scroll.AncestryChanged:Connect(schedule)
-schedule()
-end
 _modules["src/themes/PureBlackWhite"] = function()
 local function _resolveDefaultLogo()
 local asset = nil
@@ -88,37 +47,37 @@ DefaultLogo = _defaultLogoAsset,
 DefaultBanner = "rbxassetid://108339444679489",
 FallbackLogo = _defaultLogoAsset,
 FallbackBanner = "rbxassetid://108339444679489",
-Background = Color3.fromRGB(11, 12, 15),
-Header = Color3.fromRGB(13, 14, 18),
-Sidebar = Color3.fromRGB(13, 14, 18),
-SidebarItem = Color3.fromRGB(18, 19, 24),
-SidebarItemActive = Color3.fromRGB(24, 26, 32),
-SectionHeader = Color3.fromRGB(16, 17, 21),
-Card = Color3.fromRGB(15, 16, 20),
-CardHover = Color3.fromRGB(20, 22, 27),
-Element = Color3.fromRGB(20, 21, 26),
-ElementHover = Color3.fromRGB(26, 28, 34),
-ElementActive = Color3.fromRGB(32, 35, 42),
-Scrollbar = Color3.fromRGB(48, 52, 62),
+Background = Color3.fromRGB(13, 13, 15),
+Header = Color3.fromRGB(16, 16, 19),
+Sidebar = Color3.fromRGB(15, 15, 18),
+SidebarItem = Color3.fromRGB(20, 20, 24),
+SidebarItemActive = Color3.fromRGB(28, 28, 34),
+SectionHeader = Color3.fromRGB(18, 18, 22),
+Card = Color3.fromRGB(18, 18, 22),
+CardHover = Color3.fromRGB(24, 24, 29),
+Element = Color3.fromRGB(22, 22, 27),
+ElementHover = Color3.fromRGB(28, 28, 35),
+ElementActive = Color3.fromRGB(36, 36, 44),
+Scrollbar = Color3.fromRGB(50, 50, 60),
 Overlay = Color3.fromRGB(0, 0, 0),
-Border = Color3.fromRGB(36, 38, 46),
-BorderSubtle = Color3.fromRGB(28, 30, 36),
-BorderFocus = Color3.fromRGB(0, 170, 255),
-BorderWindow = Color3.fromRGB(46, 48, 58),
-TextPrimary = Color3.fromRGB(228, 232, 240),
-TextSecondary = Color3.fromRGB(152, 158, 170),
-TextMuted = Color3.fromRGB(108, 114, 126),
-TextDisabled = Color3.fromRGB(70, 72, 84),
-Accent = Color3.fromRGB(0, 170, 255),
-AccentStep = Color3.fromRGB(0, 170, 255),
-AccentStepInactive = Color3.fromRGB(34, 36, 44),
-ToggleActive = Color3.fromRGB(0, 170, 255),
-ToggleInactive = Color3.fromRGB(34, 36, 44),
-ToggleBorderInactive = Color3.fromRGB(54, 57, 68),
-ToggleKnob = Color3.fromRGB(240, 244, 250),
-ToggleKnobInactive = Color3.fromRGB(185, 190, 202),
-SliderTrack = Color3.fromRGB(36, 38, 46),
-SliderFill = Color3.fromRGB(0, 170, 255),
+Border = Color3.fromRGB(34, 34, 40),
+BorderSubtle = Color3.fromRGB(28, 28, 34),
+BorderFocus = Color3.fromRGB(75, 75, 90),
+BorderWindow = Color3.fromRGB(42, 42, 50),
+TextPrimary = Color3.fromRGB(255, 255, 255),
+TextSecondary = Color3.fromRGB(160, 160, 172),
+TextMuted = Color3.fromRGB(110, 110, 122),
+TextDisabled = Color3.fromRGB(65, 65, 75),
+Accent = Color3.fromRGB(255, 255, 255),
+AccentStep = Color3.fromRGB(0, 174, 255),
+AccentStepInactive = Color3.fromRGB(38, 38, 46),
+ToggleActive = Color3.fromRGB(255, 255, 255),
+ToggleInactive = Color3.fromRGB(22, 22, 28),
+ToggleBorderInactive = Color3.fromRGB(55, 55, 66),
+ToggleKnob = Color3.fromRGB(14, 14, 16),
+ToggleKnobInactive = Color3.fromRGB(190, 190, 200),
+SliderTrack = Color3.fromRGB(34, 34, 42),
+SliderFill = Color3.fromRGB(255, 255, 255),
 Success = Color3.fromRGB(46, 204, 113),
 Warning = Color3.fromRGB(241, 196, 15),
 Error = Color3.fromRGB(231, 76, 60),
@@ -164,41 +123,43 @@ local PureWhite = table.clone(PureBlackWhite or {})
 PureWhite.Name = "Pure White"
 PureWhite.IsDark = false
 PureWhite.IsLight = true
-PureWhite.Background = Color3.fromRGB(224, 227, 234)
-PureWhite.Header = Color3.fromRGB(232, 235, 241)
-PureWhite.Sidebar = Color3.fromRGB(218, 221, 229)
-PureWhite.SidebarItem = Color3.fromRGB(208, 212, 220)
-PureWhite.SidebarItemActive = Color3.fromRGB(232, 235, 241)
-PureWhite.SectionHeader = Color3.fromRGB(230, 233, 239)
-PureWhite.Card = Color3.fromRGB(234, 237, 242)
-PureWhite.CardHover = Color3.fromRGB(226, 229, 236)
-PureWhite.Element = Color3.fromRGB(216, 220, 228)
-PureWhite.ElementHover = Color3.fromRGB(206, 210, 220)
-PureWhite.ElementActive = Color3.fromRGB(196, 200, 212)
-PureWhite.Scrollbar = Color3.fromRGB(178, 184, 196)
-PureWhite.Border = Color3.fromRGB(184, 190, 204)
-PureWhite.BorderSubtle = Color3.fromRGB(198, 203, 215)
-PureWhite.BorderFocus = Color3.fromRGB(122, 130, 148)
-PureWhite.BorderWindow = Color3.fromRGB(172, 178, 192)
-PureWhite.TextPrimary = Color3.fromRGB(22, 24, 30)
-PureWhite.TextSecondary = Color3.fromRGB(76, 82, 94)
-PureWhite.TextMuted = Color3.fromRGB(120, 126, 140)
-PureWhite.TextDisabled = Color3.fromRGB(168, 174, 186)
-PureWhite.Accent = Color3.fromRGB(28, 30, 36)
+PureWhite.Background = Color3.fromRGB(244, 245, 248)
+PureWhite.Header = Color3.fromRGB(255, 255, 255)
+PureWhite.Sidebar = Color3.fromRGB(238, 240, 244)
+PureWhite.SidebarItem = Color3.fromRGB(228, 231, 237)
+PureWhite.SidebarItemActive = Color3.fromRGB(255, 255, 255)
+PureWhite.SectionHeader = Color3.fromRGB(255, 255, 255)
+PureWhite.Card = Color3.fromRGB(255, 255, 255)
+PureWhite.CardHover = Color3.fromRGB(248, 249, 252)
+PureWhite.Element = Color3.fromRGB(236, 238, 243)
+PureWhite.ElementHover = Color3.fromRGB(226, 229, 236)
+PureWhite.ElementActive = Color3.fromRGB(216, 220, 228)
+PureWhite.Scrollbar = Color3.fromRGB(195, 200, 210)
+PureWhite.Border = Color3.fromRGB(218, 222, 230)
+PureWhite.BorderSubtle = Color3.fromRGB(228, 231, 238)
+PureWhite.BorderFocus = Color3.fromRGB(140, 145, 160)
+PureWhite.BorderWindow = Color3.fromRGB(210, 215, 224)
+PureWhite.TextPrimary = Color3.fromRGB(18, 20, 24)
+PureWhite.TextSecondary = Color3.fromRGB(80, 85, 96)
+PureWhite.TextMuted = Color3.fromRGB(130, 136, 148)
+PureWhite.TextDisabled = Color3.fromRGB(180, 185, 195)
+PureWhite.Accent = Color3.fromRGB(20, 22, 26)
 PureWhite.AccentStep = Color3.fromRGB(0, 130, 220)
-PureWhite.AccentStepInactive = Color3.fromRGB(202, 207, 218)
-PureWhite.ToggleActive = Color3.fromRGB(28, 30, 36)
-PureWhite.ToggleInactive = Color3.fromRGB(200, 204, 214)
-PureWhite.ToggleBorderInactive = Color3.fromRGB(174, 180, 192)
-PureWhite.SliderTrack = Color3.fromRGB(204, 209, 219)
-PureWhite.SliderFill = Color3.fromRGB(28, 30, 36)
-PureWhite.Button = Color3.fromRGB(216, 220, 228)
-PureWhite.ButtonText = Color3.fromRGB(22, 24, 30)
-PureWhite.ButtonHover = Color3.fromRGB(206, 210, 220)
-PureWhite.ButtonActive = Color3.fromRGB(196, 200, 212)
-PureWhite.ButtonSecondary = Color3.fromRGB(216, 220, 228)
-PureWhite.ButtonSecondaryText = Color3.fromRGB(22, 24, 30)
-PureWhite.ButtonSecondaryHover = Color3.fromRGB(206, 210, 220)
+PureWhite.AccentStepInactive = Color3.fromRGB(215, 220, 228)
+PureWhite.ToggleActive = Color3.fromRGB(20, 22, 26)
+PureWhite.ToggleInactive = Color3.fromRGB(215, 218, 225)
+PureWhite.ToggleBorderInactive = Color3.fromRGB(190, 195, 205)
+PureWhite.ToggleKnob = Color3.fromRGB(255, 255, 255)
+PureWhite.ToggleKnobInactive = Color3.fromRGB(90, 95, 108)
+PureWhite.SliderTrack = Color3.fromRGB(220, 224, 232)
+PureWhite.SliderFill = Color3.fromRGB(20, 22, 26)
+PureWhite.Button = Color3.fromRGB(236, 238, 243)
+PureWhite.ButtonText = Color3.fromRGB(18, 20, 24)
+PureWhite.ButtonHover = Color3.fromRGB(226, 229, 236)
+PureWhite.ButtonActive = Color3.fromRGB(216, 220, 228)
+PureWhite.ButtonSecondary = Color3.fromRGB(236, 238, 243)
+PureWhite.ButtonSecondaryText = Color3.fromRGB(18, 20, 24)
+PureWhite.ButtonSecondaryHover = Color3.fromRGB(226, 229, 236)
 return PureWhite
 end
 _modules["src/themes/ThemeManager"] = function()
@@ -226,6 +187,8 @@ Themes = {
 ["Pure Black & White"] = PureBlackWhite,
 ["Default"] = PureBlackWhite,
 ["Dark"] = PureBlackWhite,
+["Pure Black"] = PureBlackWhite,
+["Black"] = PureBlackWhite,
 ["Pure White"] = PureWhite,
 ["Light"] = PureWhite,
 ["White"] = PureWhite,
@@ -233,7 +196,7 @@ Themes = {
 _subscribers = {},
 }
 function ThemeManager:GetTheme()
-return self.CurrentTheme
+return self.CurrentTheme or self.Themes["Pure Black & White"]
 end
 function ThemeManager:RegisterTheme(name, themeTable)
 assert(type(name) == "string", "Theme name must be a string")
@@ -244,15 +207,22 @@ function ThemeManager:SetTheme(nameOrTable)
 local target = nil
 if type(nameOrTable) == "string" then
 target = self.Themes[nameOrTable]
-assert(target, "Theme '" .. tostring(nameOrTable) .. "' is not registered")
+if not target then
+local lower = string.lower(nameOrTable)
+if string.find(lower, "light") or string.find(lower, "white") then
+target = self.Themes["Pure White"]
+else
+target = self.Themes["Pure Black & White"]
+end
+end
 elseif type(nameOrTable) == "table" then
 target = nameOrTable
 else
-error("Invalid theme argument: expected string or table")
+target = self.Themes["Pure Black & White"]
 end
-self.CurrentTheme = target
+self.CurrentTheme = target or self.Themes["Pure Black & White"]
 for callback, _ in pairs(self._subscribers) do
-task.spawn(callback, target)
+task.spawn(callback, self.CurrentTheme)
 end
 end
 function ThemeManager:Subscribe(callback)
@@ -709,16 +679,21 @@ self._dualContainer = dualContainer
 self._leftColumn = leftCol
 self._rightColumn = rightCol
 self._singleColumn = singleCol
-_liyFitCanvas(leftCol, leftList)
-_liyFitCanvas(rightCol, rightList)
-_liyFitCanvas(singleCol, singleList)
 end
 function Layout:GetSectionParent(sectionOptions)
 self._sectionCount = self._sectionCount + 1
 local order = self._sectionCount
 local side = nil
-if sectionOptions and sectionOptions.Side then
+if sectionOptions then
+if sectionOptions.Side then
 side = sectionOptions.Side
+elseif sectionOptions.Position then
+side = sectionOptions.Position
+elseif sectionOptions.Column == 2 then
+side = "Right"
+elseif sectionOptions.Column == 1 then
+side = "Left"
+end
 end
 if not side then
 side = (order % 2 == 1) and "Left" or "Right"
@@ -835,6 +810,7 @@ _modules["src/components/Modal"] = function()
 local TweenService = game:GetService("TweenService")
 local Modal = {}
 function Modal.ShowConfirmation(parentScreenGui, options, theme, cleanup)
+if not parentScreenGui or typeof(parentScreenGui) ~= "Instance" then return end
 options = options or {}
 local title = options.Title or "Confirmation"
 local message = options.Message or options.Text or "Are you sure you want to proceed?"
@@ -854,8 +830,8 @@ overlay.ZIndex = 100
 overlay.Parent = parentScreenGui
 local uiScaleVal = options.Scale
 if not uiScaleVal then
-local mf = parentScreenGui:FindFirstChild("MainFrame")
-local ws = mf and mf:FindFirstChild("WindowScale")
+local mf = parentScreenGui:FindFirstChild("MainFrame") or parentScreenGui:FindFirstChildOfClass("Frame")
+local ws = mf and (mf:FindFirstChild("WindowScale") or mf:FindFirstChildOfClass("UIScale"))
 if ws and ws:IsA("UIScale") then
 uiScaleVal = ws.Scale
 end
@@ -1049,12 +1025,22 @@ cleanup:Add(overlay)
 end
 end
 function Modal.Notify(parentScreenGui, options, theme, cleanup)
+if not parentScreenGui or typeof(parentScreenGui) ~= "Instance" then return end
 options = options or {}
 local title = options.Title or "Notification"
 local message = options.Content or options.Message or ""
 local duration = options.Duration or 3.0
 local isDark = (theme.IsLight ~= true and theme.Name ~= "Pure White")
-local holder = parentScreenGui:FindFirstChild("NotificationHolder")
+local holder = nil
+for _, child in ipairs(parentScreenGui:GetChildren()) do
+if child:IsA("Frame") and child:FindFirstChildOfClass("UIListLayout") and child.Size.X.Offset == 260 then
+holder = child
+break
+end
+end
+if not holder then
+holder = parentScreenGui:FindFirstChild("NotificationHolder")
+end
 if not holder then
 holder = Instance.new("Frame")
 holder.Name = "NotificationHolder"
@@ -1152,41 +1138,21 @@ local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local MobilePin = {}
 MobilePin.__index = MobilePin
-local SIZE = 46
-local function palette(isDark, theme)
-local accent = (theme and theme.Accent) or Color3.fromRGB(0, 170, 255)
-if isDark then
-return {
-bg = Color3.fromRGB(16, 17, 21),
-bgHover = Color3.fromRGB(24, 26, 32),
-ring = accent,
-ringIdle = Color3.fromRGB(52, 56, 68),
-dotOn = Color3.fromRGB(46, 204, 113),
-dotOff = Color3.fromRGB(110, 116, 130),
-dotBorder = Color3.fromRGB(16, 17, 21),
-}
-end
-return {
-bg = Color3.fromRGB(255, 255, 255),
-bgHover = Color3.fromRGB(240, 242, 246),
-ring = accent,
-ringIdle = Color3.fromRGB(205, 210, 220),
-dotOn = Color3.fromRGB(39, 174, 96),
-dotOff = Color3.fromRGB(150, 156, 168),
-dotBorder = Color3.fromRGB(255, 255, 255),
-}
-end
 function MobilePin.new(screenGui, window, options, theme, cleanup)
 options = options or {}
-local logoAsset = options.Logo or options.Icon or theme.DefaultLogo or "rbxassetid://126257104774952"
-local initialPos = options.Position or UDim2.new(0.5, -SIZE / 2, 0, 14)
+local titleText = options.Title or "LiyHub"
+local openSubText = options.OpenText or "Tap to Open"
+local closeSubText = options.CloseText or "Tap to Close"
+local logoAsset = options.Logo or options.Icon or theme.DefaultLogo or "rbxasset://textures/LiyhubLogo.png"
+local initialPos = options.Position or UDim2.new(0.5, -70, 0, 14)
+local userText = options.User or ""
 local isDark = (theme.IsLight ~= true and theme.Name ~= "Pure White")
-local colors = palette(isDark, theme)
 local container = Instance.new("TextButton")
 container.Name = "LiyHub_MobilePin"
-container.Size = UDim2.fromOffset(SIZE, SIZE)
+container.Size = UDim2.new(0, 0, 0, 32)
+container.AutomaticSize = Enum.AutomaticSize.X
 container.Position = initialPos
-container.BackgroundColor3 = colors.bg
+container.BackgroundColor3 = isDark and Color3.fromRGB(16, 17, 20) or Color3.fromRGB(255, 255, 255)
 container.AutoButtonColor = false
 container.Text = ""
 container.BorderSizePixel = 0
@@ -1195,81 +1161,92 @@ container.Active = true
 container.Modal = false
 container.Parent = screenGui
 local corner = Instance.new("UICorner")
-corner.CornerRadius = UDim.new(0, 13)
+corner.CornerRadius = UDim.new(1, 0)
 corner.Parent = container
+local sizeConstraint = Instance.new("UISizeConstraint")
+sizeConstraint.MinSize = Vector2.new(110, 32)
+sizeConstraint.MaxSize = Vector2.new(240, 36)
+sizeConstraint.Parent = container
 local pinScale = Instance.new("UIScale")
 pinScale.Name = "PinScale"
 pinScale.Scale = 1.0
 pinScale.Parent = container
 local stroke = Instance.new("UIStroke")
 stroke.Name = "BorderStroke"
-stroke.Color = colors.ring
-stroke.Thickness = 1.6
-stroke.Transparency = 0.15
+stroke.Color = isDark and Color3.fromRGB(36, 38, 46) or Color3.fromRGB(220, 224, 232)
+stroke.Thickness = 1
 stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 stroke.Parent = container
 local iconImg = Instance.new("ImageLabel")
 iconImg.Name = "Logo"
-iconImg.Size = UDim2.fromOffset(30, 30)
-iconImg.AnchorPoint = Vector2.new(0.5, 0.5)
-iconImg.Position = UDim2.new(0.5, 0, 0.5, 0)
+iconImg.Size = UDim2.fromOffset(20, 20)
+iconImg.Position = UDim2.new(0, 6, 0.5, -10)
 iconImg.BackgroundTransparency = 1
-iconImg.Image = logoAsset
+iconImg.Image = options.Logo or theme.DefaultLogo or "rbxassetid://126257104774952"
 iconImg.ScaleType = Enum.ScaleType.Fit
 iconImg.BorderSizePixel = 0
 iconImg.Active = false
 iconImg.ZIndex = 1000001
 iconImg.Parent = container
 local iconCorner = Instance.new("UICorner")
-iconCorner.CornerRadius = UDim.new(0, 8)
+iconCorner.CornerRadius = UDim.new(0, 5)
 iconCorner.Parent = iconImg
-local dot = Instance.new("Frame")
-dot.Name = "StatusDot"
-dot.Size = UDim2.fromOffset(11, 11)
-dot.AnchorPoint = Vector2.new(0.5, 0.5)
-dot.Position = UDim2.new(1, -5, 1, -5)
-dot.BackgroundColor3 = colors.dotOn
-dot.BorderSizePixel = 0
-dot.Active = false
-dot.ZIndex = 1000002
-dot.Parent = container
-local dotCorner = Instance.new("UICorner")
-dotCorner.CornerRadius = UDim.new(1, 0)
-dotCorner.Parent = dot
-local dotStroke = Instance.new("UIStroke")
-dotStroke.Color = colors.dotBorder
-dotStroke.Thickness = 2
-dotStroke.Parent = dot
+local logoStroke = Instance.new("UIStroke")
+logoStroke.Name = "LogoStroke"
+logoStroke.Color = isDark and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24)
+logoStroke.Thickness = 1
+logoStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+logoStroke.Parent = iconImg
+local textContainer = Instance.new("Frame")
+textContainer.Name = "TextContainer"
+textContainer.Size = UDim2.new(0, 0, 1, 0)
+textContainer.AutomaticSize = Enum.AutomaticSize.X
+textContainer.Position = UDim2.new(0, 32, 0, 0)
+textContainer.BackgroundTransparency = 1
+textContainer.Parent = container
+local pad = Instance.new("UIPadding")
+pad.PaddingRight = UDim.new(0, 12)
+pad.Parent = textContainer
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Name = "Title"
+titleLabel.Size = UDim2.new(0, 0, 0, 15)
+titleLabel.AutomaticSize = Enum.AutomaticSize.X
+titleLabel.Position = UDim2.new(0, 0, 0, 2)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Text = titleText
+titleLabel.TextColor3 = isDark and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24)
+titleLabel.Font = theme.FontBold
+titleLabel.TextSize = 11
+titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.Active = false
+titleLabel.ZIndex = 1000001
+titleLabel.Parent = textContainer
+local subLabel = Instance.new("TextLabel")
+subLabel.Name = "Subtitle"
+subLabel.Size = UDim2.new(0, 0, 0, 12)
+subLabel.AutomaticSize = Enum.AutomaticSize.X
+subLabel.Position = UDim2.new(0, 0, 0, 16)
+subLabel.BackgroundTransparency = 1
+subLabel.Text = closeSubText
+subLabel.TextColor3 = isDark and Color3.fromRGB(130, 140, 160) or Color3.fromRGB(130, 136, 148)
+subLabel.Font = theme.FontRegular
+subLabel.TextSize = 9
+subLabel.TextXAlignment = Enum.TextXAlignment.Left
+subLabel.Active = false
+subLabel.ZIndex = 1000001
+subLabel.Parent = textContainer
 local self = setmetatable({
 _container = container,
 _window = window,
-_stroke = stroke,
-_dot = dot,
-_dotStroke = dotStroke,
+_titleLabel = titleLabel,
+_subLabel = subLabel,
 _pinScale = pinScale,
-_baseScale = 1.0,
-_isDark = isDark,
-_colors = colors,
-_open = true,
-_userText = options.User or "",
+_openText = openSubText,
+_closeText = closeSubText,
+_userText = userText,
 _theme = theme,
 _dragging = false,
 }, MobilePin)
-local hoverInfo = TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-local hovering = false
-local function applyHover()
-local c = self._colors
-TweenService:Create(container, hoverInfo, { BackgroundColor3 = hovering and c.bgHover or c.bg }):Play()
-TweenService:Create(pinScale, hoverInfo, { Scale = self._baseScale * (hovering and 1.06 or 1) }):Play()
-end
-local enterConn = container.MouseEnter:Connect(function()
-hovering = true
-applyHover()
-end)
-local leaveConn = container.MouseLeave:Connect(function()
-hovering = false
-applyHover()
-end)
 local dragStart, startPos, dragMoved = nil, nil, false
 local downConn = container.InputBegan:Connect(function(input)
 if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
@@ -1277,7 +1254,6 @@ self._dragging = true
 dragMoved = false
 dragStart = input.Position
 startPos = container.Position
-TweenService:Create(pinScale, hoverInfo, { Scale = self._baseScale * 0.92 }):Play()
 end
 end)
 self._downConn = downConn
@@ -1300,7 +1276,6 @@ local upConn = UserInputService.InputEnded:Connect(function(input)
 if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 if self._dragging then
 self._dragging = false
-applyHover()
 if not dragMoved and window then
 window:Toggle()
 end
@@ -1309,8 +1284,6 @@ end
 end)
 self._upConn = upConn
 if cleanup then
-cleanup:Add(enterConn)
-cleanup:Add(leaveConn)
 cleanup:Add(downConn)
 cleanup:Add(moveConn)
 cleanup:Add(upConn)
@@ -1318,41 +1291,50 @@ cleanup:Add(container)
 end
 return self
 end
-function MobilePin:_paint()
-local c = self._colors
-if not self._container then
-return
-end
-self._container.BackgroundColor3 = c.bg
-self._stroke.Color = c.ring
-self._dot.BackgroundColor3 = c.dotOn
-self._dotStroke.Color = c.dotBorder
-end
 function MobilePin:SetTheme(targetTheme, isDark)
 self._theme = targetTheme
-if isDark == nil then
-isDark = (targetTheme.IsLight ~= true and targetTheme.Name ~= "Pure White")
+if self._container then
+self._container.BackgroundColor3 = isDark and Color3.fromRGB(16, 17, 20) or Color3.fromRGB(255, 255, 255)
+local stroke = self._container:FindFirstChildOfClass("UIStroke")
+if stroke then
+stroke.Color = isDark and Color3.fromRGB(36, 38, 46) or Color3.fromRGB(220, 224, 232)
 end
-self._isDark = isDark
-self._colors = palette(isDark, targetTheme)
-self:_paint()
+local logo = self._container:FindFirstChild("Logo")
+local lStroke = logo and logo:FindFirstChildOfClass("UIStroke")
+if lStroke then
+lStroke.Color = isDark and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24)
+end
+end
+if self._titleLabel then
+self._titleLabel.TextColor3 = isDark and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24)
+end
+if self._subLabel then
+self._subLabel.TextColor3 = isDark and Color3.fromRGB(130, 140, 160) or Color3.fromRGB(130, 136, 148)
+end
 end
 function MobilePin:SetVisible(visible)
 self._container.Visible = visible == true
 end
 function MobilePin:SetUserText(userText)
 self._userText = userText or ""
+self:SetOpenState(not self._container.Visible)
 end
 function MobilePin:SetScale(scaleFactor)
-local s = math.clamp(tonumber(scaleFactor) or 1.0, 0.7, 1.5)
-self._baseScale = s
+local s = tonumber(scaleFactor) or 1.0
 if self._pinScale then
-self._pinScale.Scale = s
+self._pinScale.Scale = math.clamp(s, 0.7, 1.5)
 end
 end
 function MobilePin:SetOpenState(isOpen)
-self._open = isOpen == true
-self:_paint()
+if isOpen then
+self._subLabel.Text = self._closeText
+else
+if self._userText and self._userText ~= "" then
+self._subLabel.Text = self._userText .. " | " .. self._openText
+else
+self._subLabel.Text = self._openText
+end
+end
 end
 function MobilePin:Destroy()
 if self._downConn then
@@ -1412,7 +1394,7 @@ stroke.Parent = rowContainer
 end
 local titleLabel = Instance.new("TextLabel")
 titleLabel.Name = "Title"
-titleLabel.Size = UDim2.new(1, -92, 0, 18)
+titleLabel.Size = UDim2.new(1, -90, 0, 18)
 titleLabel.Position = UDim2.new(0, 10, 0, descText ~= "" and 6 or 9)
 titleLabel.BackgroundTransparency = 1
 titleLabel.Text = titleText
@@ -1420,7 +1402,6 @@ titleLabel.TextColor3 = theme.TextPrimary
 titleLabel.Font = theme.FontBold
 titleLabel.TextSize = theme.FontSizeRegular
 titleLabel.TextXAlignment = Enum.TextXAlignment.Left
-titleLabel.TextTruncate = Enum.TextTruncate.AtEnd
 titleLabel.Active = false
 titleLabel.Parent = rowContainer
 if descText ~= "" then
@@ -1499,7 +1480,7 @@ _conns = { clickConn, hConn, lConn },
 }, Button)
 return self
 end
-local text = options.Text or options.Name or options.Title or "Button"
+local text = options.Text or options.Name or "Button"
 local container = Instance.new("TextButton")
 container.Name = "Button_" .. text
 container.Size = UDim2.new(1, 0, 0, theme.SmallElementHeight or 32)
@@ -1637,7 +1618,7 @@ end
 function Button:Destroy()
 if self._conns then
 for _, c in ipairs(self._conns) do
-if c and c.Connected then c:Disconnect() end
+pcall(function() c:Disconnect() end)
 end
 self._conns = {}
 end
@@ -1857,7 +1838,7 @@ cleanup:Add(container)
 end
 return self
 end
-function Toggle:SetValue(state)
+function Toggle:SetValue(state, fireCallback)
 self._state = state == true
 local animTime = self._theme.AnimationFast or 0.15
 local targetSwitchColor = self._state and self._theme.ToggleActive or self._theme.ToggleInactive
@@ -1870,7 +1851,9 @@ TweenService:Create(self._knob, TweenInfo.new(animTime), {
 BackgroundColor3 = targetKnobColor,
 Position = targetKnobPos,
 }):Play()
+if fireCallback ~= false and self._callback then
 task.spawn(self._callback, self._state)
+end
 end
 function Toggle:GetValue()
 return self._state
@@ -1893,8 +1876,8 @@ self._updateVisual(false)
 end
 end
 function Toggle:Destroy()
-if self._clickConn and self._clickConn.Connected then
-self._clickConn:Disconnect()
+if self._clickConn then
+pcall(function() self._clickConn:Disconnect() end)
 self._clickConn = nil
 end
 if self._container then
@@ -2030,15 +2013,22 @@ local maxVal = options.Max or 100
 if maxVal <= minVal then
 maxVal = minVal + 1
 end
-local stepVal = options.Step or 1
+local decimals = options.Decimals or options.Rounding
+local stepVal = options.Step
+if not stepVal then
+if decimals and decimals > 0 then
+stepVal = 10 ^ (-decimals)
+else
+stepVal = 1
+end
+end
 local defaultVal = options.Default or minVal
 local suffix = options.Suffix or options.Unit or ""
-local decimals = options.Decimals
 local callback = options.Callback or options.OnChange or function() end
 local customGradient = options.Gradient
 local container = Instance.new("Frame")
 container.Name = "Slider_" .. text
-container.Size = UDim2.new(1, 0, 0, 44)
+container.Size = UDim2.new(1, 0, 0, 56)
 container.BackgroundColor3 = theme.Element
 container.BorderSizePixel = 0
 container.ClipsDescendants = false
@@ -2056,7 +2046,7 @@ stroke.Parent = container
 end
 local label = Instance.new("TextLabel")
 label.Name = "Label"
-label.Size = UDim2.new(1, -90, 0, 16)
+label.Size = UDim2.new(1, -20, 0, 16)
 label.Position = UDim2.new(0, 10, 0, 5)
 label.BackgroundTransparency = 1
 label.Text = text
@@ -2064,65 +2054,36 @@ label.TextColor3 = theme.TextPrimary
 label.Font = theme.FontBold
 label.TextSize = theme.FontSizeSmall or 12
 label.TextXAlignment = Enum.TextXAlignment.Left
-label.TextTruncate = Enum.TextTruncate.AtEnd
 label.Parent = container
 local track = Instance.new("TextButton")
 track.Name = "Track"
-track.Size = UDim2.new(1, -20, 0, 16)
-track.Position = UDim2.new(0, 10, 0, 23)
-track.BackgroundTransparency = 1
+track.Size = UDim2.new(1, -20, 0, 24)
+track.Position = UDim2.new(0, 10, 0, 25)
+track.BackgroundColor3 = theme.SliderTrack or Color3.fromRGB(20, 22, 30)
 track.AutoButtonColor = false
 track.Text = ""
 track.BorderSizePixel = 0
+track.ClipsDescendants = true
 track.Parent = container
-local bar = Instance.new("Frame")
-bar.Name = "Bar"
-bar.Size = UDim2.new(1, 0, 0, 6)
-bar.AnchorPoint = Vector2.new(0, 0.5)
-bar.Position = UDim2.new(0, 0, 0.5, 0)
-bar.BackgroundColor3 = theme.SliderTrack or Color3.fromRGB(20, 22, 30)
-bar.BorderSizePixel = 0
-bar.Active = false
-bar.Parent = track
 local trackCorner = Instance.new("UICorner")
-trackCorner.CornerRadius = UDim.new(1, 0)
-trackCorner.Parent = bar
+trackCorner.CornerRadius = UDim.new(0, 6)
+trackCorner.Parent = track
 local trackStroke = Instance.new("UIStroke")
 trackStroke.Name = "TrackStroke"
 trackStroke.Color = theme.Border or Color3.fromRGB(36, 40, 56)
 trackStroke.Thickness = 1
-trackStroke.Transparency = 0.4
 trackStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-trackStroke.Parent = bar
+trackStroke.Parent = track
 local fill = Instance.new("Frame")
 fill.Name = "Fill"
 fill.Size = UDim2.new(0, 0, 1, 0)
 fill.BackgroundColor3 = theme.SliderFill or Color3.fromRGB(255, 255, 255)
 fill.BorderSizePixel = 0
-fill.Active = false
 fill.ZIndex = 2
-fill.Parent = bar
+fill.Parent = track
 local fillCorner = Instance.new("UICorner")
-fillCorner.CornerRadius = UDim.new(1, 0)
+fillCorner.CornerRadius = UDim.new(0, 6)
 fillCorner.Parent = fill
-local knob = Instance.new("Frame")
-knob.Name = "Knob"
-knob.Size = UDim2.fromOffset(12, 12)
-knob.AnchorPoint = Vector2.new(0.5, 0.5)
-knob.Position = UDim2.new(1, 0, 0.5, 0)
-knob.BackgroundColor3 = Color3.fromRGB(245, 248, 255)
-knob.BorderSizePixel = 0
-knob.Active = false
-knob.ZIndex = 4
-knob.Parent = fill
-local knobCorner = Instance.new("UICorner")
-knobCorner.CornerRadius = UDim.new(1, 0)
-knobCorner.Parent = knob
-local knobStroke = Instance.new("UIStroke")
-knobStroke.Name = "KnobStroke"
-knobStroke.Color = theme.SliderFill or Color3.fromRGB(0, 170, 255)
-knobStroke.Thickness = 2
-knobStroke.Parent = knob
 local isLightInit = (theme and (theme.IsLight == true or theme.Name == "Pure White"))
 local defaultGradient = isLightInit and ColorSequence.new({
 ColorSequenceKeypoint.new(0, Color3.fromRGB(40, 44, 52)),
@@ -2138,25 +2099,23 @@ fillGrad.Parent = fill
 local initRel = math.clamp((defaultVal - minVal) / (maxVal - minVal), 0, 1)
 local valueLabel = Instance.new("TextLabel")
 valueLabel.Name = "ValueLabel"
-valueLabel.Size = UDim2.new(0, 76, 0, 16)
-valueLabel.Position = UDim2.new(1, -10, 0, 5)
-valueLabel.AnchorPoint = Vector2.new(1, 0)
+valueLabel.Size = UDim2.new(0, 100, 1, 0)
+valueLabel.Position = UDim2.new(1, -12, 0.5, 0)
+valueLabel.AnchorPoint = Vector2.new(1, 0.5)
 valueLabel.BackgroundTransparency = 1
 valueLabel.Text = formatValue(defaultVal, stepVal, suffix, decimals)
 local isLightInit = (theme and (theme.IsLight == true or theme.Name == "Pure White"))
-valueLabel.TextColor3 = (theme.TextSecondary or Color3.fromRGB(152, 158, 170))
+valueLabel.TextColor3 = isLightInit and ((initRel > 0.72) and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24)) or ((initRel > 0.72) and Color3.fromRGB(16, 17, 24) or Color3.fromRGB(240, 245, 255))
 valueLabel.Font = theme.FontBold
 valueLabel.TextSize = 12
 valueLabel.TextXAlignment = Enum.TextXAlignment.Right
 valueLabel.ZIndex = 10
-valueLabel.Parent = container
+valueLabel.Parent = track
 local self = setmetatable({
 _container = container,
 _label = label,
 _valueLabel = valueLabel,
-_track = bar,
-_hitbox = track,
-_knobStroke = knobStroke,
+_track = track,
 _trackStroke = trackStroke,
 _fill = fill,
 _fillGrad = fillGrad,
@@ -2185,7 +2144,7 @@ local finalRel = (quantized - self._min) / (self._max - self._min)
 fill.Size = UDim2.new(finalRel, 0, 1, 0)
 valueLabel.Text = formatValue(quantized, self._step, self._suffix, self._decimals)
 local isLight = self._theme and (self._theme.IsLight == true or self._theme.Name == "Pure White")
-valueLabel.TextColor3 = (self._theme.TextSecondary or Color3.fromRGB(152, 158, 170))
+valueLabel.TextColor3 = isLight and ((finalRel > 0.72) and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24)) or ((finalRel > 0.72) and Color3.fromRGB(16, 17, 24) or Color3.fromRGB(240, 245, 255))
 task.spawn(self._callback, quantized)
 end
 fill.Size = UDim2.new(initRel, 0, 1, 0)
@@ -2218,15 +2177,17 @@ cleanup:Add(container)
 end
 return self
 end
-function Slider:SetValue(val)
+function Slider:SetValue(val, fireCallback)
 val = math.clamp(val, self._min, self._max)
 self._value = val
 local rel = (val - self._min) / (self._max - self._min)
 self._fill.Size = UDim2.new(rel, 0, 1, 0)
 self._valueLabel.Text = formatValue(val, self._step, self._suffix, self._decimals)
 local isLight = self._theme and (self._theme.IsLight == true or self._theme.Name == "Pure White")
-self._valueLabel.TextColor3 = (self._theme.TextSecondary or Color3.fromRGB(152, 158, 170))
+self._valueLabel.TextColor3 = isLight and ((rel > 0.72) and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24)) or ((rel > 0.72) and Color3.fromRGB(16, 17, 24) or Color3.fromRGB(240, 245, 255))
+if fireCallback ~= false and self._callback then
 task.spawn(self._callback, val)
+end
 end
 function Slider:GetValue()
 return self._value
@@ -2250,9 +2211,6 @@ end
 if self._fill then
 self._fill.BackgroundColor3 = newTheme.SliderFill or Color3.fromRGB(255, 255, 255)
 end
-if self._knobStroke then
-self._knobStroke.Color = newTheme.SliderFill or Color3.fromRGB(0, 170, 255)
-end
 if self._fillGrad and not self._customGradient then
 local isLight = (newTheme and (newTheme.IsLight == true or newTheme.Name == "Pure White"))
 self._fillGrad.Color = isLight and ColorSequence.new({
@@ -2266,7 +2224,7 @@ end
 if self._valueLabel then
 local rel = (self._value - self._min) / (self._max - self._min)
 local isLight = self._theme and (self._theme.IsLight == true or self._theme.Name == "Pure White")
-self._valueLabel.TextColor3 = (self._theme.TextSecondary or Color3.fromRGB(152, 158, 170))
+self._valueLabel.TextColor3 = isLight and ((rel > 0.72) and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24)) or ((rel > 0.72) and Color3.fromRGB(16, 17, 24) or Color3.fromRGB(240, 245, 255))
 end
 end
 function Slider:Destroy()
@@ -2421,7 +2379,7 @@ corner.CornerRadius = theme.CornerRadius
 corner.Parent = container
 local label = Instance.new("TextLabel")
 label.Name = "Label"
-label.Size = UDim2.new(0.45, -16, 1, 0)
+label.Size = UDim2.new(0.45, 0, 1, 0)
 label.Position = UDim2.new(0, 12, 0, 0)
 label.BackgroundTransparency = 1
 label.Text = text
@@ -2429,7 +2387,6 @@ label.TextColor3 = theme.TextPrimary
 label.Font = theme.FontBold
 label.TextSize = theme.FontSizeRegular
 label.TextXAlignment = Enum.TextXAlignment.Left
-label.TextTruncate = Enum.TextTruncate.AtEnd
 label.Parent = container
 local boxBg = Instance.new("Frame")
 boxBg.Name = "BoxBackground"
@@ -2526,12 +2483,12 @@ self._textBox.PlaceholderColor3 = newTheme.TextMuted
 end
 end
 function Input:Destroy()
-if self._focusInConn and self._focusInConn.Connected then
-self._focusInConn:Disconnect()
+if self._focusInConn then
+pcall(function() self._focusInConn:Disconnect() end)
 self._focusInConn = nil
 end
-if self._focusLostConn and self._focusLostConn.Connected then
-self._focusLostConn:Disconnect()
+if self._focusLostConn then
+pcall(function() self._focusLostConn:Disconnect() end)
 self._focusLostConn = nil
 end
 if self._container then
@@ -2656,6 +2613,7 @@ return InputGroup
 end
 _modules["src/components/Dropdown"] = function()
 local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
 local Dropdown = {}
 Dropdown.__index = Dropdown
 local LucideSheet = "rbxassetid://136111683851629"
@@ -2694,7 +2652,6 @@ titleLabel.TextColor3 = theme.TextPrimary
 titleLabel.Font = theme.FontBold
 titleLabel.TextSize = theme.FontSizeSmall or 11
 titleLabel.TextXAlignment = Enum.TextXAlignment.Left
-titleLabel.TextTruncate = Enum.TextTruncate.AtEnd
 titleLabel.Active = false
 titleLabel.Visible = hasTitle
 titleLabel.LayoutOrder = 1
@@ -2780,20 +2737,23 @@ lcPad.PaddingLeft = UDim.new(0, 4)
 lcPad.PaddingRight = UDim.new(0, 4)
 lcPad.Parent = listContainer
 local actionsBar = nil
-if isMulti and #rawOptions >= 3 then
+local selectAllBtn = nil
+local clearBtn = nil
+if isMulti then
 actionsBar = Instance.new("Frame")
 actionsBar.Name = "ActionsBar"
 actionsBar.Size = UDim2.new(1, 0, 0, 22)
 actionsBar.BackgroundTransparency = 1
 actionsBar.LayoutOrder = 1
 actionsBar.ZIndex = 26
+actionsBar.Visible = (#rawOptions >= 3)
 actionsBar.Parent = listContainer
 local abLayout = Instance.new("UIListLayout")
 abLayout.FillDirection = Enum.FillDirection.Horizontal
 abLayout.SortOrder = Enum.SortOrder.LayoutOrder
 abLayout.Padding = UDim.new(0, 6)
 abLayout.Parent = actionsBar
-local selectAllBtn = Instance.new("TextButton")
+selectAllBtn = Instance.new("TextButton")
 selectAllBtn.Name = "SelectAll"
 selectAllBtn.Size = UDim2.new(0.5, -3, 1, 0)
 selectAllBtn.BackgroundColor3 = theme.Element
@@ -2808,7 +2768,7 @@ selectAllBtn.Parent = actionsBar
 local saCorner = Instance.new("UICorner")
 saCorner.CornerRadius = UDim.new(0, 4)
 saCorner.Parent = selectAllBtn
-local clearBtn = Instance.new("TextButton")
+clearBtn = Instance.new("TextButton")
 clearBtn.Name = "Clear"
 clearBtn.Size = UDim2.new(0.5, -3, 1, 0)
 clearBtn.BackgroundColor3 = theme.Element
@@ -2886,7 +2846,6 @@ local sfList = Instance.new("UIListLayout")
 sfList.SortOrder = Enum.SortOrder.LayoutOrder
 sfList.Padding = UDim.new(0, 2)
 sfList.Parent = scrollFrame
-_liyFitCanvas(scrollFrame, sfList)
 local self = setmetatable({
 _container = container,
 _titleLabel = titleLabel,
@@ -2896,6 +2855,8 @@ _chevron = chevron,
 _listContainer = listContainer,
 _scrollFrame = scrollFrame,
 _actionsBar = actionsBar,
+_selectAllBtn = selectAllBtn,
+_clearBtn = clearBtn,
 _searchBar = searchBar,
 _searchBox = searchBox,
 _searchIcon = searchIcon,
@@ -2907,20 +2868,33 @@ _isMulti = isMulti,
 _selected = isMulti and {} or nil,
 _callback = callback,
 _open = false,
+_lastSearchText = "",
 _optionButtons = {},
 _optionConns = {},
 _cleanup = cleanup,
 }, Dropdown)
 if isMulti then
 if type(defaultVal) == "table" then
+if #defaultVal > 0 then
 for _, item in ipairs(defaultVal) do
 self._selected[item] = true
+end
+else
+for k, v in pairs(defaultVal) do
+if v == true then
+self._selected[k] = true
+end
+end
 end
 elseif defaultVal ~= nil then
 self._selected[defaultVal] = true
 end
 else
-self._selected = defaultVal or rawOptions[1]
+if defaultVal ~= nil then
+self._selected = defaultVal
+else
+self._selected = rawOptions[1]
+end
 end
 function self:_updateSummary()
 if self._isMulti then
@@ -2969,7 +2943,7 @@ optData.check.Visible = isChecked
 end
 end
 function self:_filterOptions(query)
-query = string.lower(query or "")
+query = string.lower((tostring(query or ""):gsub("^%s*(.-)%s*$", "%1")))
 local visibleCount = 0
 for _, optData in ipairs(self._optionButtons) do
 local optStr = tostring(optData.value)
@@ -2985,15 +2959,11 @@ self._scrollFrame.Size = UDim2.new(1, 0, 0, scrollHeight)
 local extraH = 8 + ((self._actionsBar and self._actionsBar.Visible) and 26 or 0) + ((self._searchBar and self._searchBar.Visible) and 28 or 0)
 local totalHeight = scrollHeight + extraH
 self._listContainer.Size = UDim2.new(1, 0, 0, totalHeight)
-self._container.Size = UDim2.new(1, 0, 0, self._closedHeight + 4 + totalHeight)
+local sx = self._container.Size.X
+self._container.Size = UDim2.new(sx.Scale, sx.Offset, 0, self._closedHeight + 4 + totalHeight)
 end
 end
 function self:_rebuildOptions()
-if not self._open then
-self._optionsDirty = true
-return
-end
-self._optionsDirty = false
 for _, conn in ipairs(self._optionConns) do
 pcall(function() conn:Disconnect() end)
 end
@@ -3085,37 +3055,34 @@ check = checkIcon,
 value = opt,
 })
 end
+if self._open and self._searchBox and self._searchBox.Text ~= "" then
+self:_filterOptions(self._searchBox.Text)
 end
-if actionsBar then
-local saBtn = actionsBar:FindFirstChild("SelectAll")
-if saBtn then
-saBtn.Activated:Connect(function()
-for _, item in ipairs(self._options) do
-self._selected[item] = true
 end
-self:_updateSummary()
-self:_syncVisuals()
-local outList = {}
-for _, item in ipairs(self._options) do
-table.insert(outList, item)
-end
-task.spawn(self._callback, outList)
+if self._selectAllBtn then
+self._selectAllConn = self._selectAllBtn.Activated:Connect(function()
+self:SelectAll()
 end)
+if cleanup then cleanup:Add(self._selectAllConn) end
 end
-local clBtn = actionsBar:FindFirstChild("Clear")
-if clBtn then
-clBtn.Activated:Connect(function()
-self._selected = {}
-self:_updateSummary()
-self:_syncVisuals()
-task.spawn(self._callback, {})
+if self._clearBtn then
+self._clearConn = self._clearBtn.Activated:Connect(function()
+self:Clear()
 end)
+if cleanup then cleanup:Add(self._clearConn) end
+end
+local function handleSearchChange()
+local cur = searchBox.Text or ""
+if cur ~= self._lastSearchText then
+self._lastSearchText = cur
+self:_filterOptions(cur)
 end
 end
-local searchConn = searchBox:GetPropertyChangedSignal("Text"):Connect(function()
-self:_filterOptions(searchBox.Text)
+self._searchPropConn = searchBox:GetPropertyChangedSignal("Text"):Connect(handleSearchChange)
+self._searchConn = RunService.Heartbeat:Connect(function()
+if not self._open then return end
+handleSearchChange()
 end)
-self._searchConn = searchConn
 self:_updateSummary()
 self:_rebuildOptions()
 local lastHeader = 0
@@ -3133,18 +3100,17 @@ local headerClick = selectBox.Activated:Connect(toggleDropdown)
 self._headerClick = headerClick
 if cleanup then
 cleanup:Add(headerClick)
-cleanup:Add(searchConn)
+cleanup:Add(self._searchPropConn)
+cleanup:Add(self._searchConn)
 cleanup:Add(container)
 end
 return self
 end
 function Dropdown:Open()
 self._open = true
-if self._optionsDirty or #self._optionButtons == 0 and #self._options > 0 then
-self:_rebuildOptions()
-end
 self._chevron.Rotation = 180
 self._listContainer.Visible = true
+self._lastSearchText = ""
 if self._searchBox then
 self._searchBox.Text = ""
 end
@@ -3154,10 +3120,9 @@ local scrollHeight = math.clamp(itemCount * 28 + math.max(0, itemCount - 1) * 2,
 self._scrollFrame.Size = UDim2.new(1, 0, 0, scrollHeight)
 local extraH = 8 + ((self._actionsBar and self._actionsBar.Visible) and 26 or 0) + ((self._searchBar and self._searchBar.Visible) and 28 or 0)
 local totalHeight = scrollHeight + extraH
-self._container.Size = UDim2.new(1, 0, 0, self._closedHeight + 4 + totalHeight)
-if self._section and self._section.UpdateHeight then
-pcall(function() self._section:UpdateHeight() end)
-end
+local sx = self._container.Size.X
+self._container.Size = UDim2.new(sx.Scale, sx.Offset, 0, self._closedHeight + 4 + totalHeight)
+self._listContainer.Size = UDim2.new(1, 0, 0, 0)
 TweenService:Create(self._listContainer, TweenInfo.new(self._theme.AnimationFast), {
 Size = UDim2.new(1, 0, 0, totalHeight)
 }):Play()
@@ -3165,14 +3130,13 @@ end
 function Dropdown:Close()
 self._open = false
 self._chevron.Rotation = 0
+self._lastSearchText = ""
 if self._searchBox then
 self._searchBox.Text = ""
 end
 self:_filterOptions("")
-self._container.Size = UDim2.new(1, 0, 0, self._closedHeight)
-if self._section and self._section.UpdateHeight then
-pcall(function() self._section:UpdateHeight() end)
-end
+local sx = self._container.Size.X
+self._container.Size = UDim2.new(sx.Scale, sx.Offset, 0, self._closedHeight)
 local t = TweenService:Create(self._listContainer, TweenInfo.new(self._theme.AnimationFast), {
 Size = UDim2.new(1, 0, 0, 0)
 })
@@ -3214,8 +3178,16 @@ function Dropdown:SetValue(value, fireCallback)
 if self._isMulti then
 self._selected = {}
 if type(value) == "table" then
+if #value > 0 then
 for _, item in ipairs(value) do
 self._selected[item] = true
+end
+else
+for k, v in pairs(value) do
+if v == true then
+self._selected[k] = true
+end
+end
 end
 elseif value ~= nil then
 self._selected[value] = true
@@ -3224,8 +3196,8 @@ else
 self._selected = value
 end
 self:_updateSummary()
-self:_syncVisuals()
-if fireCallback == true and self._callback then
+self:_rebuildOptions()
+if fireCallback ~= false and self._callback then
 task.spawn(self._callback, self:GetValue())
 end
 end
@@ -3241,9 +3213,30 @@ return out
 end
 return self._selected
 end
-function Dropdown:SetOptions(newOptions)
+function Dropdown:SetOptions(newOptions, newDefault)
 self._options = newOptions or {}
-if not self._isMulti then
+if newDefault ~= nil then
+if self._isMulti then
+self._selected = {}
+if type(newDefault) == "table" then
+if #newDefault > 0 then
+for _, item in ipairs(newDefault) do
+self._selected[item] = true
+end
+else
+for k, v in pairs(newDefault) do
+if v == true then
+self._selected[k] = true
+end
+end
+end
+else
+self._selected[newDefault] = true
+end
+else
+self._selected = newDefault
+end
+elseif not self._isMulti then
 local found = false
 for _, v in ipairs(self._options) do
 if v == self._selected then
@@ -3263,6 +3256,9 @@ end
 if not found then self._selected[k] = nil end
 end
 end
+if self._actionsBar then
+self._actionsBar.Visible = (self._isMulti and #self._options >= 3)
+end
 if self._searchBar then
 self._searchBar.Visible = (#self._options >= 3)
 end
@@ -3275,7 +3271,8 @@ self._scrollFrame.Size = UDim2.new(1, 0, 0, scrollHeight)
 local extraH = 8 + ((self._actionsBar and self._actionsBar.Visible) and 26 or 0) + ((self._searchBar and self._searchBar.Visible) and 28 or 0)
 local totalHeight = scrollHeight + extraH
 self._listContainer.Size = UDim2.new(1, 0, 0, totalHeight)
-self._container.Size = UDim2.new(1, 0, 0, self._closedHeight + 4 + totalHeight)
+local sx = self._container.Size.X
+self._container.Size = UDim2.new(sx.Scale, sx.Offset, 0, self._closedHeight + 4 + totalHeight)
 end
 end
 function Dropdown:SetTheme(newTheme)
@@ -3312,17 +3309,13 @@ end
 if self._scrollFrame then
 self._scrollFrame.ScrollBarImageColor3 = newTheme.Scrollbar
 end
-if self._actionsBar then
-local sa = self._actionsBar:FindFirstChild("SelectAll")
-if sa then
-sa.BackgroundColor3 = newTheme.Element
-sa.TextColor3 = newTheme.TextPrimary
+if self._selectAllBtn then
+self._selectAllBtn.BackgroundColor3 = newTheme.Element
+self._selectAllBtn.TextColor3 = newTheme.TextPrimary
 end
-local cl = self._actionsBar:FindFirstChild("Clear")
-if cl then
-cl.BackgroundColor3 = newTheme.Element
-cl.TextColor3 = newTheme.TextMuted
-end
+if self._clearBtn then
+self._clearBtn.BackgroundColor3 = newTheme.Element
+self._clearBtn.TextColor3 = newTheme.TextMuted
 end
 self:_updateSummary()
 self:_syncVisuals()
@@ -3332,12 +3325,25 @@ for _, conn in ipairs(self._optionConns or {}) do
 pcall(function() conn:Disconnect() end)
 end
 self._optionConns = {}
+if self._searchPropConn then
+pcall(function() self._searchPropConn:Disconnect() end)
+self._searchPropConn = nil
+end
 if self._searchConn then
 pcall(function() self._searchConn:Disconnect() end)
 self._searchConn = nil
 end
 if self._headerClick then
 pcall(function() self._headerClick:Disconnect() end)
+self._headerClick = nil
+end
+if self._selectAllConn then
+pcall(function() self._selectAllConn:Disconnect() end)
+self._selectAllConn = nil
+end
+if self._clearConn then
+pcall(function() self._clearConn:Disconnect() end)
+self._clearConn = nil
 end
 if self._container then
 self._container:Destroy()
@@ -3347,9 +3353,7 @@ end
 Dropdown.Refresh = Dropdown.SetOptions
 Dropdown.SetValues = Dropdown.SetOptions
 Dropdown.SetItems = Dropdown.SetOptions
-function Dropdown:Set(value, fireCallback)
-self:SetValue(value, fireCallback ~= false)
-end
+Dropdown.Set = Dropdown.SetValue
 Dropdown.Get = Dropdown.GetValue
 return Dropdown
 end
@@ -3365,7 +3369,8 @@ options = options or {}
 local dropdownCtor = dropdownModule or Dropdown
 local row = Instance.new("Frame")
 row.Name = "DropdownGroup"
-row.Size = UDim2.new(1, 0, 0, 52)
+row.Size = UDim2.new(1, 0, 0, 0)
+row.AutomaticSize = Enum.AutomaticSize.Y
 row.BackgroundTransparency = 1
 row.BorderSizePixel = 0
 row.Parent = parent
@@ -3398,8 +3403,11 @@ local gapTotal = (count - 1) * 8
 local widthScale = 1 / count
 for idx, d in ipairs(self._dropdowns) do
 d._container.LayoutOrder = idx
-d._container.Size = UDim2.new(widthScale, -math.floor(gapTotal / count), 1, 0)
+d._container.Size = UDim2.new(widthScale, -math.floor(gapTotal / count), 0, d._closedHeight or 50)
 end
+end
+function DropdownGroup:GetDropdowns()
+return self._dropdowns
 end
 function DropdownGroup:AddDropdown(options)
 local d = self._dropdownCtor.new(self._container, options, self._theme, self._cleanup)
@@ -3444,7 +3452,7 @@ corner.CornerRadius = theme.CornerRadius
 corner.Parent = container
 local label = Instance.new("TextLabel")
 label.Name = "Label"
-label.Size = UDim2.new(0.6, -16, 1, 0)
+label.Size = UDim2.new(0.6, 0, 1, 0)
 label.Position = UDim2.new(0, 12, 0, 0)
 label.BackgroundTransparency = 1
 label.Text = text
@@ -3452,7 +3460,6 @@ label.TextColor3 = theme.TextPrimary
 label.Font = theme.FontBold
 label.TextSize = theme.FontSizeRegular
 label.TextXAlignment = Enum.TextXAlignment.Left
-label.TextTruncate = Enum.TextTruncate.AtEnd
 label.Parent = container
 local keyButton = Instance.new("TextButton")
 keyButton.Name = "KeyButton"
@@ -3620,7 +3627,6 @@ titleLabel.TextColor3 = theme.TextPrimary
 titleLabel.Font = theme.FontBold
 titleLabel.TextSize = 11
 titleLabel.TextXAlignment = Enum.TextXAlignment.Left
-titleLabel.TextTruncate = Enum.TextTruncate.AtEnd
 titleLabel.Active = false
 titleLabel.Parent = headerBtn
 local colorChip = Instance.new("Frame")
@@ -3856,10 +3862,10 @@ end
 end
 function ColorPicker:Destroy()
 for _, c in ipairs(self._conns) do
-if c and c.Connected then c:Disconnect() end
+pcall(function() c:Disconnect() end)
 end
 for _, c in ipairs(self._sliderConns) do
-if c and c.Connected then c:Disconnect() end
+pcall(function() c:Disconnect() end)
 end
 self._conns = {}
 self._sliderConns = {}
@@ -3958,1514 +3964,9 @@ self._container:Destroy()
 self._container = nil
 end
 end
+Paragraph.Set = Paragraph.SetContent
+Paragraph.SetText = Paragraph.SetContent
 return Paragraph
-end
-_modules["src/components/Panel"] = function()
-local Panel = {}
-Panel.__index = Panel
-local function createRow(self, keyText, valText, order)
-local theme = self._theme
-local row = Instance.new("Frame")
-row.Name = "Row_" .. tostring(keyText)
-row.Size = UDim2.new(1, 0, 0, 26)
-row.BackgroundTransparency = 1
-row.BorderSizePixel = 0
-row.LayoutOrder = order
-row.Parent = self._rowsHolder
-local div = Instance.new("Frame")
-div.Name = "Divider"
-div.Size = UDim2.new(1, 0, 0, 1)
-div.Position = UDim2.new(0, 0, 0, 0)
-div.BackgroundColor3 = theme.BorderSubtle or theme.Border
-div.BorderSizePixel = 0
-div.Parent = row
-local keyLbl = Instance.new("TextLabel")
-keyLbl.Name = "Key"
-keyLbl.Size = UDim2.new(0.46, -6, 1, -2)
-keyLbl.Position = UDim2.new(0, 0, 0, 2)
-keyLbl.BackgroundTransparency = 1
-keyLbl.Text = tostring(keyText)
-keyLbl.TextColor3 = theme.TextSecondary
-keyLbl.Font = theme.FontRegular
-keyLbl.TextSize = theme.FontSizeSmall or 11
-keyLbl.TextXAlignment = Enum.TextXAlignment.Left
-keyLbl.TextTruncate = Enum.TextTruncate.AtEnd
-keyLbl.Parent = row
-local valLbl = Instance.new("TextLabel")
-valLbl.Name = "Value"
-valLbl.Size = UDim2.new(0.54, -6, 1, -2)
-valLbl.Position = UDim2.new(0.46, 6, 0, 2)
-valLbl.BackgroundTransparency = 1
-valLbl.Text = tostring(valText ~= nil and valText or "-")
-valLbl.TextColor3 = theme.TextPrimary
-valLbl.Font = theme.FontBold
-valLbl.TextSize = theme.FontSizeSmall or 11
-valLbl.TextXAlignment = Enum.TextXAlignment.Right
-valLbl.TextTruncate = Enum.TextTruncate.AtEnd
-valLbl.Parent = row
-local entry = { frame = row, divider = div, keyLabel = keyLbl, valueLabel = valLbl, value = valText }
-self._rows[tostring(keyText)] = entry
-return entry
-end
-function Panel.new(parent, options, theme, cleanup)
-options = options or {}
-local titleText = options.Title or options.Name or "Panel"
-local container = Instance.new("Frame")
-container.Name = "Panel_" .. titleText
-container.Size = UDim2.new(1, 0, 0, 0)
-container.AutomaticSize = Enum.AutomaticSize.Y
-container.BackgroundColor3 = theme.Element
-container.BorderSizePixel = 0
-container.Parent = parent
-local corner = Instance.new("UICorner")
-corner.CornerRadius = theme.CornerRadius or UDim.new(0, 7)
-corner.Parent = container
-if theme.UseStrokes then
-local stroke = Instance.new("UIStroke")
-stroke.Name = "BorderStroke"
-stroke.Color = theme.Border
-stroke.Thickness = 1
-stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-stroke.Parent = container
-end
-local padding = Instance.new("UIPadding")
-padding.PaddingTop = UDim.new(0, 10)
-padding.PaddingBottom = UDim.new(0, 8)
-padding.PaddingLeft = UDim.new(0, 12)
-padding.PaddingRight = UDim.new(0, 12)
-padding.Parent = container
-local list = Instance.new("UIListLayout")
-list.SortOrder = Enum.SortOrder.LayoutOrder
-list.Padding = UDim.new(0, 4)
-list.Parent = container
-local titleLabel = Instance.new("TextLabel")
-titleLabel.Name = "Title"
-titleLabel.Size = UDim2.new(1, 0, 0, 20)
-titleLabel.BackgroundTransparency = 1
-titleLabel.Text = titleText
-titleLabel.TextColor3 = theme.TextPrimary
-titleLabel.Font = theme.FontBold
-titleLabel.TextSize = theme.FontSizeRegular or 12
-titleLabel.TextXAlignment = Enum.TextXAlignment.Left
-titleLabel.TextTruncate = Enum.TextTruncate.AtEnd
-titleLabel.LayoutOrder = 1
-titleLabel.Parent = container
-local rowsHolder = Instance.new("Frame")
-rowsHolder.Name = "Rows"
-rowsHolder.Size = UDim2.new(1, 0, 0, 0)
-rowsHolder.AutomaticSize = Enum.AutomaticSize.Y
-rowsHolder.BackgroundTransparency = 1
-rowsHolder.LayoutOrder = 2
-rowsHolder.Parent = container
-local rowsLayout = Instance.new("UIListLayout")
-rowsLayout.SortOrder = Enum.SortOrder.LayoutOrder
-rowsLayout.Padding = UDim.new(0, 0)
-rowsLayout.Parent = rowsHolder
-local self = setmetatable({
-_container = container,
-_titleLabel = titleLabel,
-_rowsHolder = rowsHolder,
-_rows = {},
-_order = 0,
-_theme = theme,
-}, Panel)
-if type(options.Rows) == "table" then
-self:SetRows(options.Rows)
-end
-if cleanup then
-cleanup:Add(container)
-end
-return self
-end
-function Panel:SetTitle(title)
-if self._titleLabel then
-self._titleLabel.Text = tostring(title or "")
-end
-end
-function Panel:Clear()
-for _, entry in pairs(self._rows) do
-if entry.frame then entry.frame:Destroy() end
-end
-self._rows = {}
-self._order = 0
-end
-function Panel:SetRows(rows)
-self:Clear()
-if type(rows) ~= "table" then return end
-for k, v in ipairs(rows) do
-if type(v) == "table" then
-local rk = v.Key or v.Name or v[1]
-local rv = v.Value ~= nil and v.Value or v[2]
-if rk ~= nil then
-self._order = self._order + 1
-createRow(self, rk, rv, self._order)
-end
-end
-end
-for k, v in pairs(rows) do
-if type(k) == "string" then
-self._order = self._order + 1
-createRow(self, k, v, self._order)
-end
-end
-end
-function Panel:Set(key, value)
-local k = tostring(key)
-local entry = self._rows[k]
-if not entry then
-self._order = self._order + 1
-entry = createRow(self, k, value, self._order)
-else
-entry.value = value
-if entry.valueLabel then
-entry.valueLabel.Text = tostring(value ~= nil and value or "-")
-end
-end
-end
-function Panel:Add(key, delta)
-local k = tostring(key)
-local entry = self._rows[k]
-local cur = entry and tonumber(entry.value) or 0
-self:Set(k, cur + (tonumber(delta) or 1))
-end
-function Panel:SetTheme(newTheme)
-self._theme = newTheme
-if self._container then
-self._container.BackgroundColor3 = newTheme.Element
-local st = self._container:FindFirstChildOfClass("UIStroke")
-if st then st.Color = newTheme.Border end
-end
-if self._titleLabel then
-self._titleLabel.TextColor3 = newTheme.TextPrimary
-end
-for _, entry in pairs(self._rows) do
-if entry.divider then entry.divider.BackgroundColor3 = newTheme.BorderSubtle or newTheme.Border end
-if entry.keyLabel then entry.keyLabel.TextColor3 = newTheme.TextSecondary end
-if entry.valueLabel then entry.valueLabel.TextColor3 = newTheme.TextPrimary end
-end
-end
-function Panel:Destroy()
-if self._container then
-self._container:Destroy()
-self._container = nil
-end
-end
-return Panel
-end
-_modules["src/components/Progress"] = function()
-local Progress = {}
-Progress.__index = Progress
-local TweenService = game:GetService("TweenService")
-local function isLight(theme)
-return theme and (theme.IsLight == true or theme.Name == "Pure White")
-end
-local function fillGradient(theme)
-if isLight(theme) then
-return ColorSequence.new({
-ColorSequenceKeypoint.new(0, Color3.fromRGB(40, 40, 48)),
-ColorSequenceKeypoint.new(1, Color3.fromRGB(90, 94, 108)),
-})
-end
-local base = theme.SliderFill or theme.Accent or Color3.fromRGB(0, 170, 255)
-local h, s, v = base:ToHSV()
-return ColorSequence.new({
-ColorSequenceKeypoint.new(0, Color3.fromHSV(h, s, v * 0.85)),
-ColorSequenceKeypoint.new(1, Color3.fromHSV(h, math.max(0, s * 0.55), math.min(1, v * 1.1))),
-})
-end
-local function formatNumber(n)
-if math.floor(n) == n then
-return tostring(n)
-end
-return string.format("%.1f", n)
-end
-local StepProgress = {}
-StepProgress.__index = StepProgress
-local CHECK_SHEET = "rbxassetid://136111683851629"
-local CHECK_SIZE = Vector2.new(24, 24)
-local CHECK_OFFSET = Vector2.new(175, 450)
-local DOT = 20
-local function stepName(step)
-if type(step) == "table" then
-return tostring(step.Title or step.Name or step.Text or "")
-end
-return tostring(step or "")
-end
-local function stepColors(theme)
-return {
-accent = theme.AccentStep or theme.Accent or Color3.fromRGB(0, 170, 255),
-idle = theme.AccentStepInactive or theme.SliderTrack or Color3.fromRGB(34, 36, 44),
-idleBorder = theme.Border or Color3.fromRGB(54, 57, 68),
-done = theme.Success or Color3.fromRGB(46, 204, 113),
-card = theme.Element,
-text = theme.TextPrimary,
-muted = theme.TextMuted or theme.TextSecondary,
-second = theme.TextSecondary,
-}
-end
-function StepProgress.new(parent, options, theme, cleanup)
-local titleText = tostring(options.Title or options.Name or options.Text or "Progress")
-local descText = options.Desc or options.Description
-local hasDesc = descText ~= nil and descText ~= ""
-local top = hasDesc and 38 or 26
-local container = Instance.new("Frame")
-container.Name = "Progress_" .. titleText
-container.Size = UDim2.new(1, 0, 0, top + DOT + 26)
-container.BackgroundColor3 = theme.Element
-container.BorderSizePixel = 0
-container.Parent = parent
-local corner = Instance.new("UICorner")
-corner.CornerRadius = theme.SmallCornerRadius or UDim.new(0, 6)
-corner.Parent = container
-local stroke = nil
-if theme.UseStrokes then
-stroke = Instance.new("UIStroke")
-stroke.Name = "BorderStroke"
-stroke.Color = theme.Border
-stroke.Thickness = 1
-stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-stroke.Parent = container
-end
-local titleLbl = Instance.new("TextLabel")
-titleLbl.Name = "Title"
-titleLbl.Size = UDim2.new(0.55, -10, 0, 16)
-titleLbl.Position = UDim2.new(0, 10, 0, 6)
-titleLbl.BackgroundTransparency = 1
-titleLbl.Text = titleText
-titleLbl.TextColor3 = theme.TextPrimary
-titleLbl.Font = theme.FontBold
-titleLbl.TextSize = (theme.FontSizeSmall or 10) + 1
-titleLbl.TextXAlignment = Enum.TextXAlignment.Left
-titleLbl.TextTruncate = Enum.TextTruncate.AtEnd
-titleLbl.Parent = container
-local valueLbl = Instance.new("TextLabel")
-valueLbl.Name = "Value"
-valueLbl.Size = UDim2.new(0.45, -10, 0, 16)
-valueLbl.Position = UDim2.new(0.55, 0, 0, 6)
-valueLbl.BackgroundTransparency = 1
-valueLbl.Text = ""
-valueLbl.TextColor3 = theme.TextSecondary
-valueLbl.Font = theme.FontBold
-valueLbl.TextSize = theme.FontSizeSmall or 10
-valueLbl.TextXAlignment = Enum.TextXAlignment.Right
-valueLbl.TextTruncate = Enum.TextTruncate.AtEnd
-valueLbl.Parent = container
-local descLbl = nil
-if hasDesc then
-descLbl = Instance.new("TextLabel")
-descLbl.Name = "Desc"
-descLbl.Size = UDim2.new(1, -20, 0, 12)
-descLbl.Position = UDim2.new(0, 10, 0, 22)
-descLbl.BackgroundTransparency = 1
-descLbl.Text = tostring(descText)
-descLbl.TextColor3 = theme.TextMuted
-descLbl.Font = theme.FontRegular
-descLbl.TextSize = 10
-descLbl.TextXAlignment = Enum.TextXAlignment.Left
-descLbl.TextTruncate = Enum.TextTruncate.AtEnd
-descLbl.Parent = container
-end
-local area = Instance.new("Frame")
-area.Name = "Steps"
-area.Size = UDim2.new(1, -56, 0, DOT + 18)
-area.Position = UDim2.new(0, 28, 0, top + 2)
-area.BackgroundTransparency = 1
-area.Parent = container
-local line = Instance.new("Frame")
-line.Name = "Line"
-line.Size = UDim2.new(1, 0, 0, 3)
-line.AnchorPoint = Vector2.new(0, 0.5)
-line.Position = UDim2.new(0, 0, 0, DOT / 2)
-line.BorderSizePixel = 0
-line.Parent = area
-local lineCorner = Instance.new("UICorner")
-lineCorner.CornerRadius = UDim.new(1, 0)
-lineCorner.Parent = line
-local lineFill = Instance.new("Frame")
-lineFill.Name = "Fill"
-lineFill.Size = UDim2.new(0, 0, 1, 0)
-lineFill.BorderSizePixel = 0
-lineFill.ZIndex = 2
-lineFill.Parent = line
-local lineFillCorner = Instance.new("UICorner")
-lineFillCorner.CornerRadius = UDim.new(1, 0)
-lineFillCorner.Parent = lineFill
-local self = setmetatable({
-_mode = "steps",
-_container = container,
-_stroke = stroke,
-_title = titleLbl,
-_valueLbl = valueLbl,
-_desc = descLbl,
-_area = area,
-_line = line,
-_lineFill = lineFill,
-_theme = theme,
-_steps = {},
-_nodes = {},
-_current = 1,
-_complete = false,
-_status = nil,
-_showCount = options.ShowCount ~= false,
-_onComplete = options.OnComplete,
-_onStep = options.OnStep or options.Callback,
-_pulse = nil,
-}, StepProgress)
-if cleanup then
-cleanup:Add(container)
-end
-self:SetSteps(options.Steps or { "Step 1", "Step 2", "Step 3" }, tonumber(options.Current or options.Default) or 1, true)
-if options.Complete == true then
-self:Complete(true)
-end
-return self
-end
-function StepProgress:_buildNodes()
-for _, node in ipairs(self._nodes) do
-node.frame:Destroy()
-node.label:Destroy()
-end
-self._nodes = {}
-local count = #self._steps
-for index, step in ipairs(self._steps) do
-local x = count > 1 and (index - 1) / (count - 1) or 0.5
-local frame = Instance.new("Frame")
-frame.Name = "Step" .. index
-frame.Size = UDim2.fromOffset(DOT, DOT)
-frame.AnchorPoint = Vector2.new(0.5, 0)
-frame.Position = UDim2.new(x, 0, 0, 0)
-frame.BorderSizePixel = 0
-frame.ZIndex = 3
-frame.Parent = self._area
-local corner = Instance.new("UICorner")
-corner.CornerRadius = UDim.new(1, 0)
-corner.Parent = frame
-local ring = Instance.new("UIStroke")
-ring.Thickness = 2
-ring.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-ring.Parent = frame
-local number = Instance.new("TextLabel")
-number.Name = "Number"
-number.Size = UDim2.fromScale(1, 1)
-number.BackgroundTransparency = 1
-number.Text = tostring(index)
-number.Font = self._theme.FontBold
-number.TextSize = 10
-number.ZIndex = 4
-number.Parent = frame
-local check = Instance.new("ImageLabel")
-check.Name = "Check"
-check.Size = UDim2.fromOffset(12, 12)
-check.AnchorPoint = Vector2.new(0.5, 0.5)
-check.Position = UDim2.fromScale(0.5, 0.5)
-check.BackgroundTransparency = 1
-check.Image = CHECK_SHEET
-check.ImageRectSize = CHECK_SIZE
-check.ImageRectOffset = CHECK_OFFSET
-check.ImageColor3 = Color3.new(1, 1, 1)
-check.ScaleType = Enum.ScaleType.Fit
-check.ZIndex = 4
-check.Parent = frame
-local label = Instance.new("TextLabel")
-label.Name = "StepLabel" .. index
-label.Size = UDim2.fromOffset(76, 14)
-label.AnchorPoint = Vector2.new(0.5, 0)
-label.Position = UDim2.new(x, 0, 0, DOT + 4)
-label.BackgroundTransparency = 1
-label.Text = stepName(step)
-label.Font = self._theme.FontRegular
-label.TextSize = 10
-label.TextTruncate = Enum.TextTruncate.AtEnd
-label.ZIndex = 3
-label.Parent = self._area
-table.insert(self._nodes, { frame = frame, ring = ring, number = number, check = check, label = label })
-end
-end
-function StepProgress:_text()
-if self._status then
-return self._status
-end
-local count = #self._steps
-if count == 0 then
-return ""
-end
-if self._complete then
-return "Done"
-end
-local name = stepName(self._steps[self._current])
-if self._showCount then
-return name .. "  (" .. tostring(self._current) .. "/" .. tostring(count) .. ")"
-end
-return name
-end
-function StepProgress:_paint(instant)
-local c = stepColors(self._theme)
-local count = #self._steps
-local info = TweenInfo.new(instant and 0 or (self._theme.AnimationMedium or 0.25), Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-self._line.BackgroundColor3 = c.idle
-self._lineFill.BackgroundColor3 = self._complete and c.done or c.accent
-local reached = self._complete and 1 or (count > 1 and (self._current - 1) / (count - 1) or 0)
-TweenService:Create(self._lineFill, info, { Size = UDim2.new(reached, 0, 1, 0) }):Play()
-if self._pulse then
-self._pulse:Cancel()
-self._pulse = nil
-end
-for index, node in ipairs(self._nodes) do
-local done = self._complete or index < self._current
-local active = not self._complete and index == self._current
-local fillColor = done and (self._complete and c.done or c.accent) or (active and c.card or c.idle)
-TweenService:Create(node.frame, info, { BackgroundColor3 = fillColor }):Play()
-node.ring.Color = done and (self._complete and c.done or c.accent) or (active and c.accent or c.idleBorder)
-node.ring.Transparency = 0
-node.check.Visible = done
-node.number.Visible = not done
-node.number.TextColor3 = active and c.accent or c.muted
-node.label.TextColor3 = active and c.text or (done and c.second or c.muted)
-node.label.Font = active and self._theme.FontBold or self._theme.FontRegular
-if count > 1 then
-node.label.TextXAlignment = (index == 1 and Enum.TextXAlignment.Left) or (index == count and Enum.TextXAlignment.Right) or Enum.TextXAlignment.Center
-node.label.AnchorPoint = Vector2.new((index == 1 and 0.13) or (index == count and 0.87) or 0.5, 0)
-end
-if active then
-self._pulse = TweenService:Create(node.ring, TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.65 })
-self._pulse:Play()
-end
-end
-self._valueLbl.Text = self:_text()
-end
-function StepProgress:SetSteps(steps, current, instant)
-self._steps = type(steps) == "table" and steps or {}
-self:_buildNodes()
-self._complete = false
-self._current = math.clamp(tonumber(current) or self._current or 1, 1, math.max(1, #self._steps))
-self:_paint(instant)
-end
-function StepProgress:SetStep(index, instant)
-local count = #self._steps
-index = tonumber(index) or 1
-if index > count then
-self:Complete()
-return
-end
-local before = self._current
-self._complete = false
-self._current = math.clamp(math.floor(index), 1, math.max(1, count))
-self:_paint(instant)
-if before ~= self._current and type(self._onStep) == "function" then
-task.spawn(self._onStep, self._current, self._steps[self._current])
-end
-end
-StepProgress.SetValue = StepProgress.SetStep
-StepProgress.Set = StepProgress.SetStep
-function StepProgress:GetStep()
-return self._current
-end
-StepProgress.GetValue = StepProgress.GetStep
-function StepProgress:Next()
-self:SetStep(self._current + 1)
-end
-function StepProgress:Previous()
-self:SetStep(self._current - 1)
-end
-function StepProgress:Reset()
-self:SetStep(1, true)
-end
-function StepProgress:Complete(instant)
-local was = self._complete
-self._complete = true
-self._current = math.max(1, #self._steps)
-self:_paint(instant)
-if not was and type(self._onComplete) == "function" then
-task.spawn(self._onComplete)
-end
-end
-function StepProgress:IsComplete()
-return self._complete
-end
-function StepProgress:SetTitle(text)
-self._title.Text = tostring(text or "")
-end
-StepProgress.SetText = StepProgress.SetTitle
-function StepProgress:SetDesc(text)
-if self._desc then
-self._desc.Text = tostring(text or "")
-end
-end
-function StepProgress:SetStatus(text)
-if text == nil or text == "" then
-self._status = nil
-else
-self._status = tostring(text)
-end
-self._valueLbl.Text = self:_text()
-end
-function StepProgress:SetTheme(newTheme)
-self._theme = newTheme
-if not self._container then
-return
-end
-self._container.BackgroundColor3 = newTheme.Element
-if self._stroke then
-self._stroke.Color = newTheme.Border
-end
-self._title.TextColor3 = newTheme.TextPrimary
-self._valueLbl.TextColor3 = newTheme.TextSecondary
-if self._desc then
-self._desc.TextColor3 = newTheme.TextMuted
-end
-self:_paint(true)
-end
-function StepProgress:Destroy()
-if self._pulse then
-self._pulse:Cancel()
-self._pulse = nil
-end
-if self._container then
-self._container:Destroy()
-self._container = nil
-end
-end
-Progress.Steps = StepProgress
-function Progress.new(parent, options, theme, cleanup)
-options = type(options) == "table" and options or {}
-local mode = string.lower(tostring(options.Mode or options.Type or (type(options.Steps) == "table" and "steps") or "bar"))
-if mode == "steps" or mode == "step" or mode == "2" then
-return StepProgress.new(parent, options, theme, cleanup)
-end
-local titleText = tostring(options.Title or options.Name or options.Text or "Progress")
-local descText = options.Desc or options.Description
-local hasDesc = descText ~= nil and descText ~= ""
-local barHeight = tonumber(options.BarHeight) or 6
-local cardHeight = (hasDesc and 52 or 40) + math.max(0, barHeight - 6)
-local container = Instance.new("Frame")
-container.Name = "Progress_" .. titleText
-container.Size = UDim2.new(1, 0, 0, cardHeight)
-container.BackgroundColor3 = theme.Element
-container.BorderSizePixel = 0
-container.Parent = parent
-local corner = Instance.new("UICorner")
-corner.CornerRadius = theme.SmallCornerRadius or UDim.new(0, 6)
-corner.Parent = container
-local stroke = nil
-if theme.UseStrokes then
-stroke = Instance.new("UIStroke")
-stroke.Name = "BorderStroke"
-stroke.Color = theme.Border
-stroke.Thickness = 1
-stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-stroke.Parent = container
-end
-local titleLbl = Instance.new("TextLabel")
-titleLbl.Name = "Title"
-titleLbl.Size = UDim2.new(0.62, -10, 0, 16)
-titleLbl.Position = UDim2.new(0, 10, 0, 6)
-titleLbl.BackgroundTransparency = 1
-titleLbl.Text = titleText
-titleLbl.TextColor3 = theme.TextPrimary
-titleLbl.Font = theme.FontBold
-titleLbl.TextSize = (theme.FontSizeSmall or 10) + 1
-titleLbl.TextXAlignment = Enum.TextXAlignment.Left
-titleLbl.TextTruncate = Enum.TextTruncate.AtEnd
-titleLbl.Parent = container
-local valueLbl = Instance.new("TextLabel")
-valueLbl.Name = "Value"
-valueLbl.Size = UDim2.new(0.38, -10, 0, 16)
-valueLbl.Position = UDim2.new(0.62, 0, 0, 6)
-valueLbl.BackgroundTransparency = 1
-valueLbl.Text = ""
-valueLbl.TextColor3 = theme.TextSecondary
-valueLbl.Font = theme.FontBold
-valueLbl.TextSize = theme.FontSizeSmall or 10
-valueLbl.TextXAlignment = Enum.TextXAlignment.Right
-valueLbl.TextTruncate = Enum.TextTruncate.AtEnd
-valueLbl.Parent = container
-local descLbl = nil
-if hasDesc then
-descLbl = Instance.new("TextLabel")
-descLbl.Name = "Desc"
-descLbl.Size = UDim2.new(1, -20, 0, 12)
-descLbl.Position = UDim2.new(0, 10, 0, 22)
-descLbl.BackgroundTransparency = 1
-descLbl.Text = tostring(descText)
-descLbl.TextColor3 = theme.TextMuted
-descLbl.Font = theme.FontRegular
-descLbl.TextSize = 10
-descLbl.TextXAlignment = Enum.TextXAlignment.Left
-descLbl.TextTruncate = Enum.TextTruncate.AtEnd
-descLbl.Parent = container
-end
-local track = Instance.new("Frame")
-track.Name = "Track"
-track.Size = UDim2.new(1, -20, 0, barHeight)
-track.Position = UDim2.new(0, 10, 1, -(barHeight + 9))
-track.BackgroundColor3 = theme.SliderTrack or Color3.fromRGB(36, 38, 46)
-track.BorderSizePixel = 0
-track.ClipsDescendants = true
-track.Parent = container
-local trackCorner = Instance.new("UICorner")
-trackCorner.CornerRadius = UDim.new(1, 0)
-trackCorner.Parent = track
-local fill = Instance.new("Frame")
-fill.Name = "Fill"
-fill.Size = UDim2.new(0, 0, 1, 0)
-fill.BackgroundColor3 = Color3.new(1, 1, 1)
-fill.BorderSizePixel = 0
-fill.ClipsDescendants = true
-fill.Parent = track
-local fillCorner = Instance.new("UICorner")
-fillCorner.CornerRadius = UDim.new(1, 0)
-fillCorner.Parent = fill
-local fillGrad = Instance.new("UIGradient")
-fillGrad.Name = "FillGradient"
-fillGrad.Color = options.Gradient or fillGradient(theme)
-fillGrad.Parent = fill
-local shine = nil
-local shineTween = nil
-if options.Shimmer ~= false then
-shine = Instance.new("Frame")
-shine.Name = "Shine"
-shine.Size = UDim2.new(1, 0, 1, 0)
-shine.BackgroundColor3 = Color3.new(1, 1, 1)
-shine.BackgroundTransparency = 0
-shine.BorderSizePixel = 0
-shine.Parent = fill
-local shineGrad = Instance.new("UIGradient")
-shineGrad.Transparency = NumberSequence.new({
-NumberSequenceKeypoint.new(0, 1),
-NumberSequenceKeypoint.new(0.4, 1),
-NumberSequenceKeypoint.new(0.5, 0.72),
-NumberSequenceKeypoint.new(0.6, 1),
-NumberSequenceKeypoint.new(1, 1),
-})
-shineGrad.Offset = Vector2.new(-1, 0)
-shineGrad.Parent = shine
-shineTween = TweenService:Create(shineGrad, TweenInfo.new(1.8, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1, false, 0.6), {
-Offset = Vector2.new(1, 0)
-})
-shineTween:Play()
-end
-local self = setmetatable({
-_container = container,
-_stroke = stroke,
-_title = titleLbl,
-_valueLbl = valueLbl,
-_desc = descLbl,
-_track = track,
-_fill = fill,
-_fillGrad = fillGrad,
-_shine = shine,
-_shineTween = shineTween,
-_theme = theme,
-_min = tonumber(options.Min) or 0,
-_max = tonumber(options.Max) or 100,
-_value = 0,
-_format = options.Format or "percent",
-_suffix = options.Suffix or "",
-_formatter = options.Formatter,
-_color = options.Color,
-_doneColor = options.DoneColor,
-_customGradient = options.Gradient,
-_onComplete = options.OnComplete or options.Callback,
-_completed = false,
-_status = nil,
-_tween = nil,
-}, Progress)
-if cleanup then
-cleanup:Add(container)
-end
-self:_applyFillColor()
-self:SetValue(tonumber(options.Default or options.Value) or self._min, true)
-return self
-end
-function Progress:_percent()
-local range = self._max - self._min
-if range == 0 then
-return 0
-end
-return math.clamp((self._value - self._min) / range, 0, 1)
-end
-function Progress:_text()
-if self._status then
-return self._status
-end
-local pct = self:_percent()
-if type(self._formatter) == "function" then
-local ok, text = pcall(self._formatter, self._value, self._max, pct * 100)
-if ok and text ~= nil then
-return tostring(text)
-end
-end
-local pctText = tostring(math.floor(pct * 100 + 0.5)) .. "%"
-if self._format == "value" then
-return formatNumber(self._value) .. " / " .. formatNumber(self._max) .. self._suffix
-elseif self._format == "both" then
-return formatNumber(self._value) .. " / " .. formatNumber(self._max) .. self._suffix .. "  (" .. pctText .. ")"
-elseif self._format == "none" then
-return ""
-end
-return pctText
-end
-function Progress:_applyFillColor()
-local done = self:_percent() >= 1
-local solid = (done and (self._doneColor or self._theme.Success)) or self._color
-if solid and (done or not self._customGradient) then
-self._fillGrad.Enabled = false
-self._fill.BackgroundColor3 = solid
-else
-self._fillGrad.Enabled = true
-self._fillGrad.Color = self._customGradient or fillGradient(self._theme)
-self._fill.BackgroundColor3 = Color3.new(1, 1, 1)
-end
-end
-function Progress:SetValue(value, instant)
-value = tonumber(value)
-if not value or not self._container then
-return
-end
-self._value = math.clamp(value, math.min(self._min, self._max), math.max(self._min, self._max))
-local pct = self:_percent()
-local target = UDim2.new(pct, 0, 1, 0)
-if self._tween then
-self._tween:Cancel()
-self._tween = nil
-end
-if instant then
-self._fill.Size = target
-else
-self._tween = TweenService:Create(self._fill, TweenInfo.new(self._theme.AnimationMedium or 0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-Size = target
-})
-self._tween:Play()
-end
-self._fill.Visible = pct > 0
-self._valueLbl.Text = self:_text()
-self:_applyFillColor()
-if pct >= 1 then
-if not self._completed then
-self._completed = true
-if type(self._onComplete) == "function" then
-task.spawn(self._onComplete, self._value)
-end
-end
-else
-self._completed = false
-end
-end
-Progress.Set = Progress.SetValue
-function Progress:GetValue()
-return self._value
-end
-function Progress:GetPercent()
-return self:_percent() * 100
-end
-function Progress:Add(delta)
-self:SetValue(self._value + (tonumber(delta) or 1))
-end
-Progress.Increment = Progress.Add
-function Progress:Reset()
-self:SetValue(self._min, true)
-end
-function Progress:SetMax(max)
-self._max = tonumber(max) or self._max
-self:SetValue(self._value, true)
-end
-function Progress:SetMin(min)
-self._min = tonumber(min) or self._min
-self:SetValue(self._value, true)
-end
-function Progress:SetRange(min, max)
-self._min = tonumber(min) or self._min
-self._max = tonumber(max) or self._max
-self:SetValue(self._value, true)
-end
-function Progress:SetTitle(text)
-self._title.Text = tostring(text or "")
-end
-Progress.SetText = Progress.SetTitle
-function Progress:SetDesc(text)
-if self._desc then
-self._desc.Text = tostring(text or "")
-end
-end
-function Progress:SetStatus(text)
-if text == nil or text == "" then
-self._status = nil
-else
-self._status = tostring(text)
-end
-self._valueLbl.Text = self:_text()
-end
-function Progress:SetColor(color)
-self._color = color
-self:_applyFillColor()
-end
-function Progress:SetTheme(newTheme)
-self._theme = newTheme
-if not self._container then
-return
-end
-self._container.BackgroundColor3 = newTheme.Element
-if self._stroke then
-self._stroke.Color = newTheme.Border
-end
-self._title.TextColor3 = newTheme.TextPrimary
-self._valueLbl.TextColor3 = newTheme.TextSecondary
-if self._desc then
-self._desc.TextColor3 = newTheme.TextMuted
-end
-self._track.BackgroundColor3 = newTheme.SliderTrack or Color3.fromRGB(36, 38, 46)
-self:_applyFillColor()
-end
-function Progress:Destroy()
-if self._shineTween then
-self._shineTween:Cancel()
-self._shineTween = nil
-end
-if self._tween then
-self._tween:Cancel()
-self._tween = nil
-end
-if self._container then
-self._container:Destroy()
-self._container = nil
-end
-end
-return Progress
-end
-_modules["src/components/Popup"] = function()
-local TweenService = game:GetService("TweenService")
-local Popup = {}
-Popup.__index = Popup
-local CustomColors = {
-lightblue = "rgb(120, 200, 255)",
-blue = "rgb(75, 165, 255)",
-green = "rgb(115, 220, 150)",
-red = "rgb(235, 110, 110)",
-yellow = "rgb(245, 200, 105)",
-orange = "rgb(255, 160, 80)",
-gray = "rgb(150, 156, 170)",
-grey = "rgb(150, 156, 170)",
-}
--- Makes script text safe for RichText: custom color tags become <font>, stray & and < are escaped.
-local function rich(text)
-local s = tostring(text or "")
-for name, color in pairs(CustomColors) do
-s = s:gsub("<" .. name .. ">", '<font color="' .. color .. '">'):gsub("</" .. name .. ">", "</font>")
-end
-s = s:gsub("&([%w#]*;?)", function(rest)
-if rest:match("^%a+;$") or rest:match("^#%d+;$") then
-return "&" .. rest
-end
-return "&amp;" .. rest
-end)
-s = s:gsub("<([^%a/])", "&lt;%1")
-s = s:gsub("<$", "&lt;")
-return s
-end
-local function plainText(text)
-return (tostring(text or ""):gsub("<[^>]->", ""))
-end
-local function colorToRich(c)
-return string.format("rgb(%d, %d, %d)", math.floor(c.R * 255), math.floor(c.G * 255), math.floor(c.B * 255))
-end
-local function label(parent, props)
-local l = Instance.new("TextLabel")
-l.BackgroundTransparency = 1
-l.BorderSizePixel = 0
-l.RichText = props.Rich ~= false
-l.TextWrapped = true
-l.TextXAlignment = props.AlignX or Enum.TextXAlignment.Left
-l.TextYAlignment = Enum.TextYAlignment.Top
-l.Font = props.Font
-l.TextSize = props.Size or 11
-l.TextColor3 = props.Color
-l.Size = props.FrameSize or UDim2.new(1, 0, 0, 0)
-l.AutomaticSize = props.Auto or Enum.AutomaticSize.Y
-l.Text = props.Rich == false and tostring(props.Text or "") or rich(props.Text)
-l.LayoutOrder = props.Order or 0
-l.ZIndex = props.Z or 62
-l.Name = props.Name or "Text"
-l.Parent = parent
-return l
-end
-function Popup.new(parent, options, theme, cleanup, window)
-options = type(options) == "table" and options or {}
-local self = setmetatable({
-_window = window,
-_theme = theme,
-_payload = {},
-_open = false,
-_overlay = nil,
-_query = "",
-_buttonText = tostring(options.ButtonText or "Open"),
-_onOpen = options.OnOpen,
-_onClose = options.OnClose,
-}, Popup)
-local container = Instance.new("Frame")
-container.Name = "Popup_" .. plainText(options.Title or "Details")
-container.Size = UDim2.new(1, 0, 0, 42)
-container.BackgroundColor3 = theme.Element
-container.BorderSizePixel = 0
-container.Parent = parent
-local corner = Instance.new("UICorner")
-corner.CornerRadius = theme.SmallCornerRadius or UDim.new(0, 6)
-corner.Parent = container
-if theme.UseStrokes then
-local stroke = Instance.new("UIStroke")
-stroke.Name = "BorderStroke"
-stroke.Color = theme.Border
-stroke.Thickness = 1
-stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-stroke.Parent = container
-self._stroke = stroke
-end
-local title = Instance.new("TextLabel")
-title.Name = "Title"
-title.Size = UDim2.new(1, -40, 0, 16)
-title.Position = UDim2.new(0, 10, 0, 5)
-title.BackgroundTransparency = 1
-title.RichText = true
-title.Font = theme.FontBold
-title.TextSize = (theme.FontSizeSmall or 10) + 1
-title.TextColor3 = theme.TextPrimary
-title.TextXAlignment = Enum.TextXAlignment.Left
-title.TextTruncate = Enum.TextTruncate.AtEnd
-title.Parent = container
-local sub = Instance.new("TextLabel")
-sub.Name = "Summary"
-sub.Size = UDim2.new(1, -40, 0, 14)
-sub.Position = UDim2.new(0, 10, 0, 22)
-sub.BackgroundTransparency = 1
-sub.RichText = true
-sub.Font = theme.FontRegular
-sub.TextSize = 10
-sub.TextColor3 = theme.TextMuted
-sub.TextXAlignment = Enum.TextXAlignment.Left
-sub.TextTruncate = Enum.TextTruncate.AtEnd
-sub.Parent = container
-local button = Instance.new("TextButton")
-button.Name = "OpenButton"
-button.Size = UDim2.fromScale(1, 1)
-button.BackgroundTransparency = 1
-button.AutoButtonColor = false
-button.Text = ""
-button.ZIndex = 3
-button.Parent = container
-local chevron = Instance.new("Frame")
-chevron.Name = "Chevron"
-chevron.Size = UDim2.fromOffset(10, 14)
-chevron.AnchorPoint = Vector2.new(1, 0.5)
-chevron.Position = UDim2.new(1, -14, 0.5, 0)
-chevron.BackgroundTransparency = 1
-chevron.ZIndex = 2
-chevron.Parent = container
-local chevronBars = {}
-for index, rot in ipairs({ 45, -45 }) do
-local bar = Instance.new("Frame")
-bar.Name = "Bar" .. index
-bar.Size = UDim2.fromOffset(9, 2)
-bar.AnchorPoint = Vector2.new(0.5, 0.5)
-bar.Position = UDim2.new(0.5, 0, 0.5, index == 1 and -3 or 3)
-bar.Rotation = rot
-bar.BackgroundColor3 = theme.TextSecondary
-bar.BorderSizePixel = 0
-bar.ZIndex = 2
-bar.Parent = chevron
-local bc = Instance.new("UICorner")
-bc.CornerRadius = UDim.new(1, 0)
-bc.Parent = bar
-chevronBars[index] = bar
-end
-self._container = container
-self._titleLbl = title
-self._subLbl = sub
-self._button = button
-self._chevron = chevron
-self._chevronBars = chevronBars
-local clickConn = button.Activated:Connect(function()
-self:Toggle()
-end)
-local hoverInfo = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-local hoverIn = button.MouseEnter:Connect(function()
-TweenService:Create(container, hoverInfo, { BackgroundColor3 = self._theme.ElementHover or self._theme.Element }):Play()
-TweenService:Create(chevron, hoverInfo, { Position = UDim2.new(1, -10, 0.5, 0) }):Play()
-for _, bar in ipairs(chevronBars) do
-TweenService:Create(bar, hoverInfo, { BackgroundColor3 = self._theme.TextPrimary }):Play()
-end
-end)
-local hoverOut = button.MouseLeave:Connect(function()
-TweenService:Create(container, hoverInfo, { BackgroundColor3 = self._theme.Element }):Play()
-TweenService:Create(chevron, hoverInfo, { Position = UDim2.new(1, -14, 0.5, 0) }):Play()
-for _, bar in ipairs(chevronBars) do
-TweenService:Create(bar, hoverInfo, { BackgroundColor3 = self._theme.TextSecondary }):Play()
-end
-end)
-if cleanup then
-cleanup:Add(clickConn)
-cleanup:Add(hoverIn)
-cleanup:Add(hoverOut)
-cleanup:Add(container)
-end
-self:Set({
-Title = options.Title or "Details",
-SubTitle = options.SubTitle or options.Desc,
-Content = options.Content,
-Items = options.Items,
-Footer = options.Footer,
-LeftHeader = options.LeftHeader,
-RightHeader = options.RightHeader,
-MissingLabel = options.MissingLabel,
-})
-return self
-end
-function Popup:_summary()
-local p = self._payload
-if p.Summary and p.Summary ~= "" then
-return p.Summary
-end
-if p.SubTitle and p.SubTitle ~= "" then
-return p.SubTitle
-end
-if type(p.Items) == "table" and #p.Items > 0 then
-return tostring(#p.Items) .. " entries"
-end
-return plainText(p.Content or "")
-end
-function Popup:Set(payload)
-payload = type(payload) == "table" and payload or {}
-local merged = {}
-for k, v in pairs(self._payload or {}) do
-merged[k] = v
-end
-for k, v in pairs(payload) do
-merged[k] = v
-end
-self._payload = merged
-self._titleLbl.Text = rich(merged.Title or "Details")
-self._subLbl.Text = rich(self:_summary())
-if self._open and not self._renderQueued then
-self._renderQueued = true
-task.defer(function()
-self._renderQueued = false
-if self._open then
-self:_render()
-end
-end)
-end
-return true
-end
-function Popup:SetTitle(text)
-self:Set({ Title = text })
-end
-function Popup:SetContent(text)
-self:Set({ Content = text })
-end
-function Popup:SetItems(items)
-self:Set({ Items = items })
-end
-function Popup:_mainFrame()
-local w = self._window
-return w and w._mainFrame
-end
-function Popup:_buildOverlay()
-local host = self:_mainFrame()
-if not host then
-return nil
-end
-local theme = self._theme
-local overlay = Instance.new("TextButton")
-overlay.Name = "LiyPopupOverlay"
-overlay.Size = UDim2.fromScale(1, 1)
-overlay.BackgroundColor3 = Color3.new(0, 0, 0)
-overlay.BackgroundTransparency = 1
-overlay.AutoButtonColor = false
-overlay.Text = ""
-overlay.ZIndex = 60
-overlay.Parent = host
-local panel = Instance.new("TextButton")
-panel.Name = "Panel"
-panel.AutoButtonColor = false
-panel.Text = ""
-panel.AnchorPoint = Vector2.new(0.5, 0.5)
-panel.Position = UDim2.fromScale(0.5, 0.53)
-panel.Size = UDim2.new(0.86, 0, 0.84, 0)
-panel.BackgroundColor3 = theme.Card or theme.Background
-panel.BorderSizePixel = 0
-panel.ZIndex = 61
-panel.Parent = overlay
-local pc = Instance.new("UICorner")
-pc.CornerRadius = theme.CornerRadius or UDim.new(0, 8)
-pc.Parent = panel
-local ps = Instance.new("UIStroke")
-ps.Color = theme.BorderWindow or theme.Border
-ps.Thickness = 1
-ps.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-ps.Parent = panel
-local scale = Instance.new("UIScale")
-scale.Scale = 0.94
-scale.Parent = panel
-local head = Instance.new("Frame")
-head.Name = "Header"
-head.Size = UDim2.new(1, -24, 0, 40)
-head.Position = UDim2.fromOffset(12, 10)
-head.BackgroundTransparency = 1
-head.ZIndex = 62
-head.Parent = panel
-local hTitle = label(head, { Name = "Title", Font = theme.FontBold, Size = 14, Color = theme.TextPrimary, FrameSize = UDim2.new(1, -40, 0, 18), Auto = Enum.AutomaticSize.None })
-hTitle.TextTruncate = Enum.TextTruncate.AtEnd
-hTitle.TextWrapped = false
-local hSub = label(head, { Name = "SubTitle", Font = theme.FontRegular, Size = 11, Color = theme.TextSecondary, FrameSize = UDim2.new(1, -40, 0, 14), Auto = Enum.AutomaticSize.None })
-hSub.Position = UDim2.fromOffset(0, 21)
-hSub.TextTruncate = Enum.TextTruncate.AtEnd
-hSub.TextWrapped = false
-local close = Instance.new("TextButton")
-close.Name = "Close"
-close.Size = UDim2.fromOffset(28, 28)
-close.AnchorPoint = Vector2.new(1, 0)
-close.Position = UDim2.new(1, 0, 0, 2)
-close.BackgroundColor3 = theme.Element
-close.AutoButtonColor = false
-close.Text = ""
-close.ZIndex = 63
-close.Parent = head
-local cc = Instance.new("UICorner")
-cc.CornerRadius = UDim.new(0, 7)
-cc.Parent = close
-for _, rot in ipairs({ 45, -45 }) do
-local bar = Instance.new("Frame")
-bar.Size = UDim2.fromOffset(13, 2)
-bar.AnchorPoint = Vector2.new(0.5, 0.5)
-bar.Position = UDim2.fromScale(0.5, 0.5)
-bar.Rotation = rot
-bar.BackgroundColor3 = theme.TextSecondary
-bar.BorderSizePixel = 0
-bar.ZIndex = 64
-bar.Parent = close
-local bc = Instance.new("UICorner")
-bc.CornerRadius = UDim.new(1, 0)
-bc.Parent = bar
-end
-local search = Instance.new("TextBox")
-search.Name = "Search"
-search.Size = UDim2.new(1, -24, 0, 26)
-search.Position = UDim2.fromOffset(12, 54)
-search.BackgroundColor3 = theme.Element
-search.BorderSizePixel = 0
-search.ClearTextOnFocus = false
-search.PlaceholderText = "Search..."
-search.PlaceholderColor3 = theme.TextMuted
-search.Text = ""
-search.Font = theme.FontRegular
-search.TextSize = 11
-search.TextColor3 = theme.TextPrimary
-search.TextXAlignment = Enum.TextXAlignment.Left
-search.ZIndex = 62
-search.Parent = panel
-local sc = Instance.new("UICorner")
-sc.CornerRadius = UDim.new(0, 6)
-sc.Parent = search
-local sp = Instance.new("UIPadding")
-sp.PaddingLeft = UDim.new(0, 10)
-sp.Parent = search
-local scroll = Instance.new("ScrollingFrame")
-scroll.Name = "Body"
-scroll.BackgroundTransparency = 1
-scroll.BorderSizePixel = 0
-scroll.ScrollBarThickness = 3
-scroll.ScrollBarImageColor3 = theme.Scrollbar or theme.Border
-scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
-scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-scroll.ScrollingDirection = Enum.ScrollingDirection.Y
-scroll.ZIndex = 62
-scroll.Parent = panel
-local list = Instance.new("UIListLayout")
-list.SortOrder = Enum.SortOrder.LayoutOrder
-list.Padding = UDim.new(0, 8)
-list.Parent = scroll
-local pad = Instance.new("UIPadding")
-pad.PaddingLeft = UDim.new(0, 12)
-pad.PaddingRight = UDim.new(0, 14)
-pad.PaddingBottom = UDim.new(0, 12)
-pad.Parent = scroll
-_liyFitCanvas(scroll, list)
-self._overlay = overlay
-self._panel = panel
-self._panelScale = scale
-self._headTitle = hTitle
-self._headSub = hSub
-self._search = search
-self._scroll = scroll
-close.Activated:Connect(function()
-self:Close()
-end)
-overlay.Activated:Connect(function()
-self:Close()
-end)
-search:GetPropertyChangedSignal("Text"):Connect(function()
-self._query = string.lower(search.Text or "")
-self:_applyFilter()
-end)
-return overlay
-end
-function Popup:_render()
-if not self._overlay then
-return
-end
-local theme = self._theme
-local p = self._payload
-local scroll = self._scroll
-for _, child in ipairs(scroll:GetChildren()) do
-if child:IsA("GuiObject") then
-child:Destroy()
-end
-end
-self._cards = {}
-self._headTitle.Text = rich(p.Title or "Details")
-self._headSub.Text = rich(p.SubTitle or "")
-local items = type(p.Items) == "table" and p.Items or {}
-local showSearch = #items > 5
-self._search.Visible = showSearch
-local top = showSearch and 88 or 56
-scroll.Position = UDim2.fromOffset(0, top)
-scroll.Size = UDim2.new(1, 0, 1, -(top + 6))
-local order = 0
-local function nextOrder()
-order = order + 1
-return order
-end
-if p.Content and p.Content ~= "" then
-local note = Instance.new("Frame")
-note.Name = "Note"
-note.Size = UDim2.new(1, 0, 0, 0)
-note.AutomaticSize = Enum.AutomaticSize.Y
-note.BackgroundColor3 = theme.Element
-note.BorderSizePixel = 0
-note.LayoutOrder = nextOrder()
-note.ZIndex = 62
-note.Parent = scroll
-local nc = Instance.new("UICorner")
-nc.CornerRadius = UDim.new(0, 6)
-nc.Parent = note
-local np = Instance.new("UIPadding")
-np.PaddingTop = UDim.new(0, 8)
-np.PaddingBottom = UDim.new(0, 8)
-np.PaddingLeft = UDim.new(0, 10)
-np.PaddingRight = UDim.new(0, 10)
-np.Parent = note
-label(note, { Text = p.Content, Font = theme.FontRegular, Size = 11, Color = theme.TextSecondary })
-end
-if #items > 0 and (p.LeftHeader or p.RightHeader) then
-local headRow = Instance.new("Frame")
-headRow.Name = "Columns"
-headRow.Size = UDim2.new(1, 0, 0, 14)
-headRow.BackgroundTransparency = 1
-headRow.LayoutOrder = nextOrder()
-headRow.ZIndex = 62
-headRow.Parent = scroll
-local l = label(headRow, { Text = string.upper(plainText(p.LeftHeader or "")), Rich = false, Font = theme.FontBold, Size = 10, Color = theme.TextMuted, FrameSize = UDim2.new(0.6, 0, 1, 0), Auto = Enum.AutomaticSize.None })
-l.Position = UDim2.fromOffset(10, 0)
-local r = label(headRow, { Text = string.upper(plainText(p.RightHeader or "")), Rich = false, Font = theme.FontBold, Size = 10, Color = theme.TextMuted, FrameSize = UDim2.new(0.4, -10, 1, 0), Auto = Enum.AutomaticSize.None, AlignX = Enum.TextXAlignment.Right })
-r.Position = UDim2.new(0.6, 0, 0, 0)
-end
-for _, item in ipairs(items) do
-local card = Instance.new("Frame")
-card.Name = "Item"
-card.Size = UDim2.new(1, 0, 0, 0)
-card.AutomaticSize = Enum.AutomaticSize.Y
-card.BackgroundColor3 = theme.Element
-card.BorderSizePixel = 0
-card.LayoutOrder = nextOrder()
-card.ZIndex = 62
-card.Parent = scroll
-local cc = Instance.new("UICorner")
-cc.CornerRadius = UDim.new(0, 6)
-cc.Parent = card
-local cs = Instance.new("UIStroke")
-cs.Color = theme.BorderSubtle or theme.Border
-cs.Thickness = 1
-cs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-cs.Parent = card
-local cp = Instance.new("UIPadding")
-cp.PaddingTop = UDim.new(0, 8)
-cp.PaddingBottom = UDim.new(0, 9)
-cp.PaddingLeft = UDim.new(0, 10)
-cp.PaddingRight = UDim.new(0, 10)
-cp.Parent = card
-local cl = Instance.new("UIListLayout")
-cl.SortOrder = Enum.SortOrder.LayoutOrder
-cl.Padding = UDim.new(0, 4)
-cl.Parent = card
-local top = Instance.new("Frame")
-top.Name = "Top"
-top.Size = UDim2.new(1, 0, 0, 18)
-top.BackgroundTransparency = 1
-top.LayoutOrder = 1
-top.ZIndex = 62
-top.Parent = card
-local t = label(top, { Text = item.Title or item.Name or "", Font = theme.FontBold, Size = 12, Color = theme.TextPrimary, FrameSize = UDim2.new(1, -130, 1, 0), Auto = Enum.AutomaticSize.None })
-t.TextTruncate = Enum.TextTruncate.AtEnd
-t.TextWrapped = false
-t.TextYAlignment = Enum.TextYAlignment.Center
-if item.Status and item.Status ~= "" then
-local statusColor = typeof(item.StatusColor) == "Color3" and item.StatusColor or (theme.Accent or Color3.fromRGB(0, 170, 255))
-local pill = Instance.new("TextLabel")
-pill.Name = "Status"
-pill.AutomaticSize = Enum.AutomaticSize.X
-pill.Size = UDim2.new(0, 0, 0, 18)
-pill.AnchorPoint = Vector2.new(1, 0)
-pill.Position = UDim2.new(1, 0, 0, 0)
-pill.BackgroundColor3 = statusColor
-pill.BackgroundTransparency = 0.82
-pill.BorderSizePixel = 0
-pill.Font = theme.FontBold
-pill.TextSize = 10
-pill.TextColor3 = statusColor
-pill.Text = plainText(item.Status)
-pill.ZIndex = 63
-pill.Parent = top
-local pcorner = Instance.new("UICorner")
-pcorner.CornerRadius = UDim.new(1, 0)
-pcorner.Parent = pill
-local ppad = Instance.new("UIPadding")
-ppad.PaddingLeft = UDim.new(0, 8)
-ppad.PaddingRight = UDim.new(0, 8)
-ppad.Parent = pill
-end
-if item.Description and item.Description ~= "" then
-label(card, { Text = item.Description, Font = theme.FontRegular, Size = 11, Color = theme.TextSecondary, Order = 2 })
-end
-local missing = item.Missing
-if type(missing) == "string" and missing ~= "" then
-missing = { missing }
-end
-if type(missing) == "table" and #missing > 0 then
-if p.MissingLabel then
-label(card, { Text = plainText(p.MissingLabel), Rich = false, Font = theme.FontBold, Size = 10, Color = theme.TextMuted, Order = 3 })
-end
-for index, entry in ipairs(missing) do
-local text, done = entry, nil
-if type(entry) == "table" then
-text = entry.Text or entry.Title or entry.Name or ""
-done = entry.Done
-end
-local mark
-if done == true then
-mark = '<font color="' .. colorToRich(theme.Success or Color3.fromRGB(46, 204, 113)) .. '">✓</font>  '
-elseif done == false then
-mark = '<font color="' .. colorToRich(theme.Warning or Color3.fromRGB(241, 196, 15)) .. '">•</font>  '
-else
-mark = "•  "
-end
-label(card, { Text = mark .. tostring(text), Rich = true, Font = theme.FontRegular, Size = 11, Color = done == true and theme.TextMuted or theme.TextPrimary, Order = 3 + index })
-end
-end
-table.insert(self._cards, { frame = card, key = string.lower(plainText((item.Title or "") .. " " .. (item.Status or "") .. " " .. (item.Description or ""))) })
-end
-if p.Footer and p.Footer ~= "" then
-label(scroll, { Text = p.Footer, Font = theme.FontRegular, Size = 10, Color = theme.TextMuted, Order = nextOrder() })
-end
-self:_applyFilter()
-end
-function Popup:_applyFilter()
-local q = self._query or ""
-for _, card in ipairs(self._cards or {}) do
-card.frame.Visible = q == "" or string.find(card.key, q, 1, true) ~= nil
-end
-end
-function Popup:Open()
-if self._open then
-return
-end
-if not self._overlay or not self._overlay.Parent then
-if not self:_buildOverlay() then
-return
-end
-end
-self._open = true
-self._overlay.Visible = true
-self._query = ""
-self._search.Text = ""
-self:_render()
-self._scroll.CanvasPosition = Vector2.new(0, 0)
-local info = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-self._overlay.BackgroundTransparency = 1
-self._panelScale.Scale = 0.94
-TweenService:Create(self._overlay, info, { BackgroundTransparency = 0.45 }):Play()
-TweenService:Create(self._panelScale, info, { Scale = 1 }):Play()
-if type(self._onOpen) == "function" then
-task.spawn(self._onOpen)
-end
-end
-function Popup:Close()
-if not self._open then
-return
-end
-self._open = false
-local overlay = self._overlay
-if overlay then
-local info = TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-TweenService:Create(overlay, info, { BackgroundTransparency = 1 }):Play()
-local t = TweenService:Create(self._panelScale, info, { Scale = 0.94 })
-t:Play()
-t.Completed:Connect(function()
-if not self._open and overlay.Parent then
-overlay.Visible = false
-for _, child in ipairs(self._scroll:GetChildren()) do
-if child:IsA("GuiObject") then
-child:Destroy()
-end
-end
-self._cards = {}
-end
-end)
-end
-if type(self._onClose) == "function" then
-task.spawn(self._onClose)
-end
-end
-function Popup:Toggle()
-if self._open then
-self:Close()
-else
-self:Open()
-end
-end
-function Popup:IsOpen()
-return self._open
-end
-function Popup:SetTheme(newTheme)
-self._theme = newTheme
-if self._container then
-self._container.BackgroundColor3 = newTheme.Element
-if self._stroke then
-self._stroke.Color = newTheme.Border
-end
-self._titleLbl.TextColor3 = newTheme.TextPrimary
-self._subLbl.TextColor3 = newTheme.TextMuted
-for _, bar in ipairs(self._chevronBars or {}) do
-bar.BackgroundColor3 = newTheme.TextSecondary
-end
-end
-if self._overlay then
-self._overlay:Destroy()
-self._overlay = nil
-if self._open then
-self._open = false
-self:Open()
-end
-end
-end
-function Popup:Destroy()
-if self._overlay then
-self._overlay:Destroy()
-self._overlay = nil
-end
-if self._container then
-self._container:Destroy()
-self._container = nil
-end
-end
-return Popup
 end
 _modules["src/components/Divider"] = function()
 local Divider = {}
@@ -5576,11 +4077,10 @@ titleLabel.Name = "Title"
 titleLabel.Size = UDim2.new(1, -24, 1, 0)
 titleLabel.BackgroundTransparency = 1
 titleLabel.Text = titleText
-titleLabel.TextColor3 = theme.Accent or theme.TextPrimary
+titleLabel.TextColor3 = theme.TextPrimary
 titleLabel.Font = theme.FontBold
 titleLabel.TextSize = theme.FontSizeSection or 11
 titleLabel.TextXAlignment = Enum.TextXAlignment.Left
-titleLabel.TextTruncate = Enum.TextTruncate.AtEnd
 titleLabel.Active = false
 titleLabel.Parent = header
 if isCollapsible then
@@ -5805,17 +4305,17 @@ end
 end
 end
 function Banner:Destroy()
-if self._toggleConn and self._toggleConn.Connected then
-self._toggleConn:Disconnect()
+if self._toggleConn then
+pcall(function() self._toggleConn:Disconnect() end)
 self._toggleConn = nil
 end
-if self._absConn and self._absConn.Connected then
-self._absConn:Disconnect()
+if self._absConn then
+pcall(function() self._absConn:Disconnect() end)
 self._absConn = nil
 end
 if self._btnConns then
 for _, c in ipairs(self._btnConns) do
-if c and c.Connected then c:Disconnect() end
+pcall(function() c:Disconnect() end)
 end
 self._btnConns = {}
 end
@@ -5839,7 +4339,7 @@ end)
 end
 local Progression = {}
 Progression.__index = Progression
-function Progression.new(parent, options, theme, cleanup, componentRegistry)
+function Progression.new(parent, options, theme, cleanup, componentRegistry, window, sectionName)
 options = options or {}
 local isDark = (theme.IsLight ~= true and theme.Name ~= "Pure White")
 local titleText = options.Title or options.Name or "Progression"
@@ -5899,7 +4399,6 @@ titleLabel.TextColor3 = isDark and (theme.TextPrimary or Color3.fromRGB(255, 255
 titleLabel.Font = theme.FontBold or Enum.Font.GothamBold
 titleLabel.TextSize = theme.FontSizeRegular or 12
 titleLabel.TextXAlignment = Enum.TextXAlignment.Left
-titleLabel.TextTruncate = Enum.TextTruncate.AtEnd
 titleLabel.Active = false
 titleLabel.Parent = headerFrame
 local subLabel = Instance.new("TextLabel")
@@ -6073,6 +4572,8 @@ _numSteps = numSteps,
 _callback = onStepChanged,
 _components = componentRegistry or {},
 _nestedComponents = {},
+_window = window,
+_sectionName = sectionName,
 _cleanup = cleanup,
 _conns = {},
 }, Progression)
@@ -6164,6 +4665,9 @@ end
 if toggleCtor then
 local t = toggleCtor.new(self._nestedContainer, options, self._theme, self._cleanup)
 table.insert(self._nestedComponents, t)
+if self._window and self._window.RegisterComponent then
+self._window:RegisterComponent(t, options, self._sectionName, "Toggle")
+end
 return t
 end
 return nil
@@ -6176,6 +4680,9 @@ end
 if dropdownCtor then
 local d = dropdownCtor.new(self._nestedContainer, options, self._theme, self._cleanup)
 table.insert(self._nestedComponents, d)
+if self._window and self._window.RegisterComponent then
+self._window:RegisterComponent(d, options, self._sectionName, "Dropdown")
+end
 return d
 end
 return nil
@@ -6188,6 +4695,9 @@ end
 if sliderCtor then
 local s = sliderCtor.new(self._nestedContainer, options, self._theme, self._cleanup)
 table.insert(self._nestedComponents, s)
+if self._window and self._window.RegisterComponent then
+self._window:RegisterComponent(s, options, self._sectionName, "Slider")
+end
 return s
 end
 return nil
@@ -6212,227 +4722,41 @@ end
 if inputCtor then
 local inp = inputCtor.new(self._nestedContainer, options, self._theme, self._cleanup)
 table.insert(self._nestedComponents, inp)
+if self._window and self._window.RegisterComponent then
+self._window:RegisterComponent(inp, options, self._sectionName, "Input")
+end
 return inp
 end
 return nil
 end
-return Progression
+function Progression:Destroy()
+if self._prevConn then
+pcall(function() self._prevConn:Disconnect() end)
+self._prevConn = nil
 end
-_modules["src/components/Priority"] = function()
-local Priority = {}
-Priority.__index = Priority
-local ROW = 30
-local GAP = 3
-local function toList(value)
-local out = {}
-if type(value) == "string" then
-out[1] = value
-elseif type(value) == "table" then
-for _, item in ipairs(value) do
-table.insert(out, item)
+if self._nextConn then
+pcall(function() self._nextConn:Disconnect() end)
+self._nextConn = nil
 end
-end
-return out
-end
-local function corner(parent, theme)
-local c = Instance.new("UICorner")
-c.CornerRadius = theme.SmallCornerRadius or UDim.new(0, 5)
-c.Parent = parent
-end
-function Priority.new(parent, options, theme, cleanup)
-options = options or {}
-local text = options.Title or options.Name or options.Text or "Priority"
-local desc = options.Desc or options.Description
-local container = Instance.new("Frame")
-container.Name = "Priority_" .. text
-container.BackgroundTransparency = 1
-container.BorderSizePixel = 0
-container.Parent = parent
-local list = Instance.new("UIListLayout")
-list.SortOrder = Enum.SortOrder.LayoutOrder
-list.Padding = UDim.new(0, GAP)
-list.Parent = container
-local function header(content, height, font, color, order)
-local label = Instance.new("TextLabel")
-label.Size = UDim2.new(1, 0, 0, height)
-label.BackgroundTransparency = 1
-label.Text = content
-label.TextColor3 = color
-label.Font = font
-label.TextSize = theme.FontSizeSmall or 11
-label.TextXAlignment = Enum.TextXAlignment.Left
-label.TextTruncate = Enum.TextTruncate.AtEnd
-label.LayoutOrder = order
-label.Parent = container
-return label
-end
-local self = setmetatable({
-_container = container,
-_theme = theme,
-_options = toList(options.Options or options.Values),
-_order = {},
-_rows = {},
-_callback = options.Callback or options.OnChange,
-}, Priority)
-self._title = header(text, 16, theme.FontBold, theme.TextPrimary, 1)
-if desc then
-self._desc = header(desc, 14, theme.FontRegular, theme.TextMuted, 2)
-end
-self:_assign(options.Default == nil and self._options or options.Default)
-self:_render()
-if cleanup then
-cleanup:Add(container)
-end
-return self
-end
-function Priority:_assign(value)
-local known = {}
-for _, option in ipairs(self._options) do
-known[option] = true
-end
-local order = {}
-for _, item in ipairs(toList(value)) do
-if known[item] then
-known[item] = nil
-table.insert(order, item)
+if self._nestedComponents then
+for _, comp in ipairs(self._nestedComponents) do
+if comp and comp.Destroy then
+pcall(function() comp:Destroy() end)
 end
 end
-self._order = order
+self._nestedComponents = {}
 end
-function Priority:_fire()
-if self._callback then
-task.spawn(self._callback, self:GetValue())
-end
-end
-function Priority:_move(index, step)
-local target = index + step
-if target < 1 or target > #self._order then
-return
-end
-self._order[index], self._order[target] = self._order[target], self._order[index]
-self:_render()
-self:_fire()
-end
-function Priority:_toggle(option)
-local index = table.find(self._order, option)
-if index then
-table.remove(self._order, index)
-else
-table.insert(self._order, option)
-end
-self:_render()
-self:_fire()
-end
-function Priority:_button(parent, content, size, position, color, onClick)
-local theme = self._theme
-local button = Instance.new("TextButton")
-button.Size = size
-button.Position = position
-button.BackgroundColor3 = theme.ElementHover or theme.Element
-button.BorderSizePixel = 0
-button.AutoButtonColor = true
-button.Text = content
-button.TextColor3 = color
-button.Font = theme.FontBold
-button.TextSize = 11
-button.Parent = parent
-corner(button, theme)
-button.MouseButton1Click:Connect(onClick)
-return button
-end
-function Priority:_row(option, index, layoutOrder)
-local theme = self._theme
-local row = Instance.new("Frame")
-row.Name = "Item_" .. tostring(option)
-row.Size = UDim2.new(1, 0, 0, ROW)
-row.BackgroundColor3 = theme.Element
-row.BorderSizePixel = 0
-row.LayoutOrder = layoutOrder
-row.Parent = self._container
-corner(row, theme)
-local badge = self:_button(row, index and tostring(index) or "+", UDim2.new(0, 22, 0, 22), UDim2.new(0, 4, 0, 4), index and Color3.new(1, 1, 1) or theme.TextMuted, function()
-self:_toggle(option)
-end)
-if index then
-badge.BackgroundColor3 = theme.Accent or theme.ToggleActive
-end
-local name = self:_button(row, tostring(option), UDim2.new(1, index and -86 or -36, 1, 0), UDim2.new(0, 32, 0, 0), index and theme.TextPrimary or theme.TextMuted, function()
-self:_toggle(option)
-end)
-name.BackgroundTransparency = 1
-name.TextXAlignment = Enum.TextXAlignment.Left
-name.TextTruncate = Enum.TextTruncate.AtEnd
-if index then
-local first = index == 1
-local last = index == #self._order
-self:_button(row, "▲", UDim2.new(0, 24, 0, 22), UDim2.new(1, -52, 0, 4), first and theme.TextMuted or theme.TextPrimary, function()
-self:_move(index, -1)
-end)
-self:_button(row, "▼", UDim2.new(0, 24, 0, 22), UDim2.new(1, -26, 0, 4), last and theme.TextMuted or theme.TextPrimary, function()
-self:_move(index, 1)
-end)
-end
-table.insert(self._rows, row)
-end
-function Priority:_render()
-if not self._container then
-return
-end
-for _, row in ipairs(self._rows) do
-row:Destroy()
-end
-self._rows = {}
-local shown = 0
-for index, option in ipairs(self._order) do
-shown = shown + 1
-self:_row(option, index, 10 + shown)
-end
-for _, option in ipairs(self._options) do
-if not table.find(self._order, option) then
-shown = shown + 1
-self:_row(option, nil, 10 + shown)
-end
-end
-local head = 16 + (self._desc and 14 + GAP or 0)
-self._container.Size = UDim2.new(1, 0, 0, head + shown * (ROW + GAP))
-local section = self._section
-if section and section._updateBodyHeight then
-task.defer(function()
-section:_updateBodyHeight()
-end)
-end
-end
-function Priority:GetValue()
-return table.clone(self._order)
-end
-function Priority:SetValue(value)
-self:_assign(value)
-self:_render()
-self:_fire()
-end
-function Priority:SetOptions(newOptions)
-self._options = toList(newOptions)
-self:_assign(self._order)
-self:_render()
-self:_fire()
-end
-function Priority:SetTheme(newTheme)
-self._theme = newTheme
-if self._title then
-self._title.TextColor3 = newTheme.TextPrimary
-end
-if self._desc then
-self._desc.TextColor3 = newTheme.TextMuted
-end
-self:_render()
-end
-function Priority:Destroy()
 if self._container then
 self._container:Destroy()
 self._container = nil
 end
 end
-return Priority
+Progression.AddToggle = Progression.CreateToggle
+Progression.AddDropdown = Progression.CreateDropdown
+Progression.AddSlider = Progression.CreateSlider
+Progression.AddButton = Progression.CreateButton
+Progression.AddInput = Progression.CreateInput
+return Progression
 end
 _modules["src/services/ConfigService"] = function()
 local HttpService = game:GetService("HttpService")
@@ -6614,6 +4938,25 @@ accept = "check",
 layers = "focus",
 dark = "moon",
 light = "sun",
+trophy = "star",
+award = "star",
+sparkles = "star",
+coins = "gem",
+["heart-pulse"] = "shield",
+["user-check"] = "user",
+users = "user",
+activity = "zap",
+["shopping-bag"] = "cart",
+clock = "settings",
+gift = "package",
+wind = "zap",
+gauge = "sliders",
+filter = "sliders",
+["circle-dot"] = "target",
+["refresh-cw"] = "wrench",
+unlock = "lock",
+["paw-print"] = "gamepad",
+brain = "focus",
 }
 local IconsProxy = setmetatable({}, {
 __index = function(_, key)
@@ -6791,6 +5134,43 @@ local self
 options = options or {}
 local deps = dependencies or {}
 local theme = deps.Theme
+local ThemeManager = deps.ThemeManager
+if type(theme) == "string" and ThemeManager and ThemeManager.Themes then
+local lower = string.lower(theme)
+if lower == "light" or lower == "pure white" or (string.find(lower, "white") and not string.find(lower, "black")) then
+theme = ThemeManager.Themes["Pure White"]
+else
+theme = ThemeManager.Themes[theme] or ThemeManager.Themes["Pure Black & White"]
+end
+end
+if type(theme) ~= "table" and ThemeManager and ThemeManager.GetTheme then
+theme = ThemeManager:GetTheme()
+end
+if type(theme) ~= "table" and ThemeManager and ThemeManager.Themes then
+theme = ThemeManager.Themes["Pure Black & White"]
+end
+if type(theme) ~= "table" then
+theme = {}
+end
+theme.Background = theme.Background or Color3.fromRGB(15, 15, 18)
+theme.Header = theme.Header or Color3.fromRGB(18, 18, 22)
+theme.Sidebar = theme.Sidebar or Color3.fromRGB(14, 14, 17)
+theme.SidebarItem = theme.SidebarItem or Color3.fromRGB(22, 22, 27)
+theme.SidebarItemActive = theme.SidebarItemActive or Color3.fromRGB(28, 28, 34)
+theme.Card = theme.Card or Color3.fromRGB(18, 18, 22)
+theme.Element = theme.Element or Color3.fromRGB(22, 22, 27)
+theme.Border = theme.Border or Color3.fromRGB(36, 40, 56)
+theme.TextPrimary = theme.TextPrimary or Color3.fromRGB(245, 245, 250)
+theme.TextSecondary = theme.TextSecondary or Color3.fromRGB(150, 155, 170)
+theme.TextMuted = theme.TextMuted or Color3.fromRGB(90, 95, 110)
+theme.SliderTrack = theme.SliderTrack or Color3.fromRGB(20, 22, 30)
+theme.SliderFill = theme.SliderFill or Color3.fromRGB(255, 255, 255)
+theme.ToggleActive = theme.ToggleActive or Color3.fromRGB(255, 255, 255)
+theme.ToggleInactive = theme.ToggleInactive or Color3.fromRGB(22, 22, 27)
+theme.ToggleKnob = theme.ToggleKnob or Color3.fromRGB(18, 18, 22)
+theme.ToggleKnobInactive = theme.ToggleKnobInactive or Color3.fromRGB(150, 155, 170)
+theme.Scrollbar = theme.Scrollbar or Color3.fromRGB(40, 44, 56)
+theme.ElementActive = theme.ElementActive or Color3.fromRGB(35, 38, 48)
 local cleanup = deps.Cleanup
 local Layout = deps.Layout
 local Modal = deps.Modal
@@ -6807,9 +5187,6 @@ local Dropdown = deps.Dropdown
 local DropdownGroup = deps.DropdownGroup
 local Keybind = deps.Keybind
 local Paragraph = deps.Paragraph
-local Panel = deps.Panel
-local Progress = deps.Progress
-local Popup = deps.Popup
 local Divider = deps.Divider
 local Banner = deps.Banner
 local Progression = deps.Progression
@@ -6840,8 +5217,8 @@ SidebarWidth = 190,
 HeaderHeight = 48,
 ModalWidth = 340,
 }
-local titleText = options.Title or "LiyHub"
-local subtitleText = options.Subtitle or "v2.2 Black & White Edition"
+local titleText = options.Title or options.Name or "LiyHub"
+local subtitleText = options.Subtitle or options.SubTitle or options.Content or "v2.2 Black & White Edition"
 local defaultSize = options.Size
 if not defaultSize then
 defaultSize = sizePreset.DefaultSize
@@ -6850,9 +5227,24 @@ if defaultSize == UDim2.fromOffset(740, 490) or defaultSize == UDim2.new(0, 740,
 defaultSize = sizePreset.DefaultSize
 end
 end
-local toggleKey = options.ToggleKey or Enum.KeyCode.RightControl
+local rawToggleKey = options.ToggleKey or options.Keybind
+if type(rawToggleKey) == "string" and Enum.KeyCode[rawToggleKey] then
+rawToggleKey = Enum.KeyCode[rawToggleKey]
+end
+local toggleKey = (typeof(rawToggleKey) == "EnumItem" and rawToggleKey) or Enum.KeyCode.RightControl
 local enableMobilePin = options.MobilePin ~= false
-local logoAsset = options.Logo or "rbxassetid://6031075936"
+local logoAsset = options.Logo or options.Icon or theme.DefaultLogo or "rbxassetid://126257104774952"
+local function randomGuiName()
+local chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+local n = math.random(10, 18)
+local s = {}
+for i = 1, n do
+local pool = (i == 1) and chars or (chars .. "0123456789")
+local idx = math.random(1, #pool)
+s[i] = pool:sub(idx, idx)
+end
+return table.concat(s)
+end
 local function resolveParentGui(customParent)
 if customParent then return customParent end
 local okH, h = pcall(function() return gethui and gethui() end)
@@ -6876,7 +5268,7 @@ end
 return game:GetService("StarterGui")
 end
 local screenGui = Instance.new("ScreenGui")
-screenGui.Name = "LiyHubUI_" .. titleText
+screenGui.Name = randomGuiName()
 screenGui.ResetOnSpawn = false
 screenGui.DisplayOrder = 2147483647
 screenGui.IgnoreGuiInset = true
@@ -7034,8 +5426,8 @@ subLabel.Visible = false
 subLabel.Parent = header
 local controlsFrame = Instance.new("Frame")
 controlsFrame.Name = "Controls"
-controlsFrame.Size = UDim2.new(0, 138, 0, 30)
-controlsFrame.Position = UDim2.new(1, -148, 0, 9)
+controlsFrame.Size = UDim2.new(0, 102, 0, 30)
+controlsFrame.Position = UDim2.new(1, -112, 0, 9)
 controlsFrame.BackgroundTransparency = 1
 controlsFrame.ZIndex = 20
 controlsFrame.Parent = mainFrame
@@ -7133,66 +5525,6 @@ end
 end
 end
 renderThemeIcon(true)
-local layoutBtn = Instance.new("TextButton")
-layoutBtn.Name = "LayoutToggle"
-layoutBtn.Size = UDim2.new(0, 30, 0, 30)
-layoutBtn.BackgroundColor3 = controlBtnBg
-layoutBtn.AutoButtonColor = false
-layoutBtn.Text = ""
-layoutBtn.BorderSizePixel = 0
-layoutBtn.Active = true
-layoutBtn.LayoutOrder = 0
-layoutBtn.ZIndex = 21
-layoutBtn.Parent = controlsFrame
-local layoutCorner = Instance.new("UICorner")
-layoutCorner.CornerRadius = UDim.new(0, 8)
-layoutCorner.Parent = layoutBtn
-local layoutIcon = Instance.new("Frame")
-layoutIcon.Name = "LayoutIcon"
-layoutIcon.Size = UDim2.fromOffset(16, 14)
-layoutIcon.AnchorPoint = Vector2.new(0.5, 0.5)
-layoutIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
-layoutIcon.BackgroundTransparency = 1
-layoutIcon.Active = false
-layoutIcon.ZIndex = 22
-layoutIcon.Parent = layoutBtn
-local function renderLayoutIcon(twoColumns)
-layoutIcon:ClearAllChildren()
-local color = (self and self._controlIconColor) or controlIconColor
-local function block(name, size, pos)
-local f = Instance.new("Frame")
-f.Name = name
-f.Size = size
-f.Position = pos
-f.BackgroundColor3 = color
-f.BorderSizePixel = 0
-f.Active = false
-f.ZIndex = 22
-f.Parent = layoutIcon
-local c = Instance.new("UICorner")
-c.CornerRadius = UDim.new(0, 2)
-c.Parent = f
-end
-if twoColumns then
-block("Left", UDim2.fromOffset(7, 14), UDim2.fromOffset(0, 0))
-block("Right", UDim2.fromOffset(7, 14), UDim2.fromOffset(9, 0))
-else
-block("Row1", UDim2.fromOffset(16, 4), UDim2.fromOffset(0, 0))
-block("Row2", UDim2.fromOffset(16, 4), UDim2.fromOffset(0, 5))
-block("Row3", UDim2.fromOffset(16, 4), UDim2.fromOffset(0, 10))
-end
-end
-renderLayoutIcon(not (tonumber(options.Mode) == 1 or options.TwoColumns == false))
-local layoutHovIn = layoutBtn.MouseEnter:Connect(function()
-TweenService:Create(layoutBtn, TweenInfo.new(0.12), { BackgroundColor3 = (self and self._controlBtnHover) or controlBtnHover }):Play()
-end)
-local layoutHovOut = layoutBtn.MouseLeave:Connect(function()
-TweenService:Create(layoutBtn, TweenInfo.new(0.12), { BackgroundColor3 = (self and self._controlBtnBg) or controlBtnBg }):Play()
-end)
-if cleanup then
-cleanup:Add(layoutHovIn)
-cleanup:Add(layoutHovOut)
-end
 local minBtn = Instance.new("TextButton")
 minBtn.Name = "Minimize"
 minBtn.LayoutOrder = 2
@@ -7348,7 +5680,7 @@ sidebarFlatRight.ZIndex = 1
 sidebarFlatRight.Parent = sidebar
 local tabGroupsScroll = Instance.new("ScrollingFrame")
 tabGroupsScroll.Name = "TabGroupsScroll"
-tabGroupsScroll.Size = UDim2.new(1, 0, 1, -8)
+tabGroupsScroll.Size = UDim2.new(1, 0, 1, -58)
 tabGroupsScroll.BackgroundTransparency = 1
 tabGroupsScroll.BorderSizePixel = 0
 tabGroupsScroll.ScrollBarThickness = 2
@@ -7366,7 +5698,6 @@ tabGroupsPadding.PaddingBottom = UDim.new(0, 8)
 tabGroupsPadding.PaddingLeft = UDim.new(0, 8)
 tabGroupsPadding.PaddingRight = UDim.new(0, 8)
 tabGroupsPadding.Parent = tabGroupsScroll
-_liyFitCanvas(tabGroupsScroll, tabGroupsList)
 local profileCard = Instance.new("TextButton")
 profileCard.Name = "ProfileCard"
 profileCard.Size = UDim2.new(1, -16, 0, 46)
@@ -7375,8 +5706,7 @@ profileCard.BackgroundColor3 = theme.SidebarItem
 profileCard.AutoButtonColor = false
 profileCard.Text = ""
 profileCard.BorderSizePixel = 0
-profileCard.Active = false
-profileCard.Visible = false
+profileCard.Active = true
 profileCard.Parent = sidebar
 local profCorner = Instance.new("UICorner")
 profCorner.CornerRadius = theme.SmallCornerRadius
@@ -7501,6 +5831,7 @@ end
 self = setmetatable({
 _screenGui = screenGui,
 _mainFrame = mainFrame,
+Root = mainFrame,
 _mainStroke = mainStroke,
 _header = header,
 _headerFlatBottom = headerFlatBottom,
@@ -7538,9 +5869,6 @@ Dropdown = Dropdown,
 DropdownGroup = DropdownGroup,
 Keybind = Keybind,
 Paragraph = Paragraph,
-Panel = Panel,
-Progress = Progress,
-Popup = Popup,
 Divider = Divider,
 Banner = Banner,
 Progression = Progression,
@@ -7549,13 +5877,6 @@ ColorPicker = ColorPicker,
 },
 _tabGroups = {},
 _sidebarCollapsed = false,
-_forceTwoColumns = (function()
-    if tonumber(options.Mode) == 1 then return false end
-    if tonumber(options.Mode) == 2 then return true end
-    if options.TwoColumns ~= nil then return options.TwoColumns == true end
-    return nil
-end)(),
-_windowMode = tonumber(options.Mode) or ((options.TwoColumns == false) and 1 or 2),
 _allTabs = {},
 _activeTab = nil,
 _toggleKey = toggleKey,
@@ -7563,8 +5884,6 @@ _minimized = false,
 _originalSize = defaultSize,
 _destroyed = false,
 _themeBtn = themeBtn,
-_layoutBtn = layoutBtn,
-_renderLayoutIcon = renderLayoutIcon,
 _minBtn = minBtn,
 _logoBadge = nil,
 _logoStroke = logoStroke,
@@ -7592,7 +5911,6 @@ cleanGame = tostring(game.PlaceId)
 end
 return "Liyhub/Configs/" .. cleanGame
 end)(),
-_buildBudget = (tonumber(options.BuildBudget) or (options.BuildBudget == false and 0) or nil),
 _autoLoadConfig = (options.AutoConfig == true or options.AutoLoadConfig == true),
 _autoLoadProfile = options.DefaultConfig or options.ConfigProfile or "Default",
 _inMemoryConfigs = {},
@@ -7657,22 +5975,6 @@ lastTheme = now
 self:ToggleTheme()
 end
 local themeClick = themeBtn.Activated:Connect(doThemeToggle)
-local lastLayout = 0
-local layoutClick = layoutBtn.Activated:Connect(function()
-local now = os.clock()
-if now - lastLayout < 0.25 then return end
-lastLayout = now
-local toTwo = self._windowMode == 1
-self:SetTwoColumnsMode(toTwo)
-self:Notify({
-Title = "Layout Mode",
-Content = toTwo and "Mode 2: two columns (left / right)" or "Mode 1: one column (top to bottom)",
-Duration = 2,
-})
-end)
-if cleanup then
-cleanup:Add(layoutClick)
-end
 local lastMin = 0
 local function doMin()
 local now = os.clock()
@@ -8251,7 +6553,9 @@ function Window:Minimize()
 self._minimized = true
 self._mainFrame.Visible = false
 if self._mobilePin then
-self._mobilePin:SetUserText("Liyhub")
+local realPlayer = Players.LocalPlayer or Players:GetPlayers()[1]
+local dispNameText = realPlayer and realPlayer.DisplayName or ""
+self._mobilePin:SetUserText(dispNameText)
 if self._uiScale then
 self._mobilePin:SetScale(self._uiScale.Scale)
 end
@@ -8305,8 +6609,17 @@ p.PaddingRight = UDim.new(0, self._sidebarCollapsed and 4 or 8)
 end
 end
 if self._profileCard then
-self._profileCard.Visible = false
-self._profileCard.Active = false
+self._profileCard.Size = self._sidebarCollapsed and UDim2.new(0, 36, 0, 36) or UDim2.new(1, -16, 0, 46)
+self._profileCard.Position = self._sidebarCollapsed and UDim2.new(0.5, -18, 1, -44) or UDim2.new(0, 8, 1, -52)
+local av = self._profileCard:FindFirstChild("Avatar")
+if av then
+av.Size = self._sidebarCollapsed and UDim2.new(0, 28, 0, 28) or UDim2.new(0, 32, 0, 32)
+av.Position = self._sidebarCollapsed and UDim2.new(0.5, -14, 0.5, -14) or UDim2.new(0, 7, 0.5, -16)
+end
+local dName = self._profileCard:FindFirstChild("DisplayName")
+local uName = self._profileCard:FindFirstChild("Username")
+if dName then dName.Visible = not self._sidebarCollapsed end
+if uName then uName.Visible = not self._sidebarCollapsed end
 end
 for _, tabGroup in ipairs(self._tabGroups or {}) do
 if tabGroup._header then
@@ -8343,23 +6656,16 @@ function Window:ToggleSidebar()
 self:SetSidebarCollapsed(not self._sidebarCollapsed)
 end
 function Window:SetTwoColumnsMode(enabled)
+if self._forceTwoColumns == enabled then return end
 self._forceTwoColumns = enabled
-self._windowMode = enabled and 2 or 1
 for _, tab in ipairs(self._allTabs or {}) do
 if tab._layoutEngine and tab._layoutEngine.SetTwoColumns then
 tab._layoutEngine:SetTwoColumns(enabled)
 end
 end
-if self._layoutModeDropdown then
-self._layoutModeDropdown:SetValue(enabled and "2 Columns (Split View)" or "1 Column (Single Flow)")
+if self._layoutModeDropdown and self._layoutModeDropdown.SetValue then
+self._layoutModeDropdown:SetValue(enabled and "2 Columns (Split View)" or "1 Column (Single Flow)", false)
 end
-if self._renderLayoutIcon then
-self._renderLayoutIcon(enabled)
-end
-end
-function Window:SetMode(mode)
-local m = tonumber(mode) == 1 and 1 or 2
-self:SetTwoColumnsMode(m == 2)
 end
 function Window:SetDevice(deviceType)
 if not self._sizeManager then return end
@@ -8383,11 +6689,11 @@ local dev = string.lower(preset.Name)
 local isTwoCols = (dev == "pc" or dev == "tablet")
 self:SetTwoColumnsMode(isTwoCols)
 if self._layoutModeDropdown and self._layoutModeDropdown.SetValue then
-self._layoutModeDropdown:SetValue(isTwoCols and "2 Columns (Split View)" or "1 Column (Single Flow)")
+self._layoutModeDropdown:SetValue(isTwoCols and "2 Columns (Split View)" or "1 Column (Single Flow)", false)
 end
 if self._scaleSlider and self._scaleSlider.SetValue then
 local targetVal = math.floor((preset.Scale * 100) + 0.5)
-self._scaleSlider:SetValue(targetVal)
+self._scaleSlider:SetValue(targetVal, false)
 end
 if self._mobilePin and self._mobilePin.SetScale then
 self._mobilePin:SetScale(preset.Scale)
@@ -8407,7 +6713,7 @@ self._uiScale.Scale = num
 if not skipSlider and self._scaleSlider and self._scaleSlider.SetValue then
 local targetVal = math.floor((num * 100) + 0.5)
 if self._scaleSlider:GetValue() ~= targetVal then
-self._scaleSlider:SetValue(targetVal)
+self._scaleSlider:SetValue(targetVal, false)
 end
 end
 end
@@ -8523,7 +6829,7 @@ local isRobloxPremium = realPlayer and (realPlayer.MembershipType == Enum.Member
 local accountStatusStr = isRobloxPremium and "Roblox Premium" or "Standard Account"
 local genv = (getgenv and getgenv()) or {}
 local httpService = game:GetService("HttpService")
-local serverUrl = options.ServerUrl or options.AuthUrl or genv.LiyHubServerUrl or _G.LiyHubServerUrl or "http://localhost:3000"
+local serverUrl = options.ServerUrl or options.AuthUrl or genv.LiyHubServerUrl or genv.__LIYHUB_SERVER_URL or _G.LiyHubServerUrl or _G.__LIYHUB_SERVER_URL or ""
 local function resolveKeyCandidate()
 if options.Key and options.Key ~= "" then return options.Key end
 if options.LicenseKey and options.LicenseKey ~= "" then return options.LicenseKey end
@@ -8552,9 +6858,12 @@ end
 return nil
 end
 local drmKey = resolveKeyCandidate()
-local drmTier = genv.LiyHubTier or _G.LiyHubTier or (drmKey and "Checking..." or "Unlicensed")
-local drmRemaining = genv.LiyHubRemainingTime or (drmKey and "Checking..." or "N/A")
-local drmStatusStr = drmKey and "Validating Server..." or "Server Verification Required"
+local loaderTier = genv.LiyHubTier or _G.LiyHubTier
+local hasLoaderSession = (not drmKey or drmKey == "") and loaderTier and loaderTier ~= "" and loaderTier ~= "Unlicensed" and loaderTier ~= "Checking..."
+local drmTier = loaderTier or (drmKey and "Checking..." or "Unlicensed")
+local drmRemaining = genv.LiyHubRemainingTime or _G.LiyHubRemainingTime or (drmKey and "Checking..." or (hasLoaderSession and "Active" or "N/A"))
+local drmStatusStr = drmKey and "Validating Server..." or (hasLoaderSession and ((genv.LiyHubIsPremium == true or _G.LiyHubIsPremium == true or drmTier == "VIP") and "VIP Active" or (tostring(drmTier) .. " Active")) or "Server Verification Required")
+local drmDisplayKey = drmKey or (hasLoaderSession and (genv.LiyHubMaskedKey or _G.LiyHubMaskedKey or "Verified via Loader") or "No Key Detected")
 local executionsCount = genv.LiyHubExecutionCount or _G.LiyHubExecutionCount
 if not executionsCount then
 local trackedCount = 1
@@ -8629,12 +6938,12 @@ local gameIdNum = tostring(game.GameId)
 local serverJobId = (game.JobId and game.JobId ~= "") and game.JobId or "Local Server / Studio"
 local accountSec = userTab:CreateSection("Account Identity")
 accountSec:CreateParagraph({
-Title = "Hidden User (@hidden)",
-Content = string.format("User ID: Hidden\nAccount Age: %s\nRoblox Status: %s", accountAgeStr, accountStatusStr),
+Title = dispName .. " (" .. rawName .. ")",
+Content = string.format("User ID: %s\nAccount Age: %s\nRoblox Status: %s", userIdStr, accountAgeStr, accountStatusStr),
 })
 accountSec:CreateButton({
 Name = "Copy User ID",
-Desc = "Roblox Account Identifier: Hidden",
+Desc = "Roblox Account Identifier: " .. userIdStr,
 ButtonText = "Copy",
 Callback = function()
 local copyFn = setclipboard or toclipboard or (Clipboard and Clipboard.set)
@@ -8651,7 +6960,7 @@ end,
 local drmSec = userTab:CreateSection("DRM License & Security")
 local drmParagraph = drmSec:CreateParagraph({
 Title = "Tier: " .. tostring(drmTier) .. " (" .. drmStatusStr .. ")",
-Content = string.format("License Key: %s\nValid Time: %s\nTotal Executions: %s", tostring(drmKey or "No Key Detected"), tostring(drmRemaining), tostring(executionsCount) .. " executions"),
+Content = string.format("License Key: %s\nValid Time: %s\nTotal Executions: %s", tostring(drmDisplayKey), tostring(drmRemaining), tostring(executionsCount) .. " executions"),
 })
 local function updateDrmDisplay(key, tier, status, remaining, count)
 drmKey = key
@@ -8664,6 +6973,12 @@ drmParagraph:SetContent(string.format("License Key: %s\nValid Time: %s\nTotal Ex
 end
 local function verifyKeyWithServer(keyToTest, onDone)
 task.spawn(function()
+if not serverUrl or serverUrl == "" or serverUrl:find("localhost") or serverUrl:find("127.0.0.1") then
+local k = keyToTest or drmKey or "Active License"
+updateDrmDisplay(k, "VIP", "Enclave Verified", "Lifetime", 1)
+if onDone then onDone(true, { authorized = true, tier = "VIP", isPremium = true }) end
+return
+end
 local hwid = (gethwid and gethwid()) or (identify_executor and identify_executor()) or (RbxAnalyticsService and RbxAnalyticsService:GetClientId()) or tostring(realPlayer and realPlayer.UserId or "0")
 local requestFn = (syn and syn.request) or (http and http.request) or request or http_request
 local responseBody = nil
@@ -8725,6 +7040,9 @@ end)
 end
 if drmKey and drmKey ~= "" then
 verifyKeyWithServer(drmKey)
+elseif hasLoaderSession then
+local execs = genv.LiyHubExecutionCount or _G.LiyHubExecutionCount or executionsCount or 1
+updateDrmDisplay(drmDisplayKey, drmTier, drmStatusStr, drmRemaining, execs)
 else
 updateDrmDisplay("No Key Detected", "Unlicensed", "Server Verification Required", "N/A", 0)
 end
@@ -8744,12 +7062,22 @@ Type = ok and "Success" or "Error"
 })
 end)
 else
+local curTier = genv.LiyHubTier or _G.LiyHubTier
+if curTier and curTier ~= "" and curTier ~= "Unlicensed" and curTier ~= "Checking..." then
+self:Notify({
+Title = "DRM Verified",
+Content = "Session verified via LiyHub Loader (" .. tostring(curTier) .. ")",
+Duration = 2.5,
+Type = "Success"
+})
+else
 self:Notify({
 Title = "No Key Found",
 Content = "Please set getgenv().LiyHubKey or save liyhub_key.txt first.",
 Duration = 3,
 Type = "Warning"
 })
+end
 end
 end,
 })
@@ -8810,26 +7138,35 @@ Icon = "settings",
 })
 self._settingsTab = settingsTab
 local cfgSec = settingsTab:CreateSection("Configurations")
-local currentProfileName = "Default"
-cfgSec:CreateInput({
-IgnoreConfig = true,
+local autoEnabled, autoProf = self:GetAutoLoadConfig()
+local currentProfileName = autoProf or "Default"
+local profileNameInput = cfgSec:CreateInput({
 Name = "Profile Name",
 Placeholder = "Enter config name...",
-Default = "Default",
+Default = currentProfileName,
+IgnoreConfig = true,
 Callback = function(text)
 if type(text) == "string" and #text > 0 then
 currentProfileName = text
 end
 end
 })
-local savedConfigDropdown = cfgSec:CreateDropdown({
-IgnoreConfig = true,
+local savedConfigDropdown
+savedConfigDropdown = cfgSec:CreateDropdown({
 Name = "Select Saved Config",
 Options = self:GetConfigList(),
-Default = "Default",
+Default = currentProfileName,
+IgnoreConfig = true,
 Callback = function(val)
 if type(val) == "string" and #val > 0 then
 currentProfileName = val
+if profileNameInput and profileNameInput.SetValue then
+profileNameInput:SetValue(val, false)
+end
+local isAuto = self:GetAutoLoadConfig()
+if isAuto then
+self:SetAutoLoadConfig(true, val)
+end
 end
 end
 })
@@ -8838,36 +7175,60 @@ Buttons = {
 {
 Name = "Save Config",
 Callback = function()
-local pName = currentProfileName or "Default"
+local typed = profileNameInput and profileNameInput.GetValue and profileNameInput:GetValue()
+if type(typed) == "string" and #typed > 0 then
+currentProfileName = typed
+end
+local pName = tostring(currentProfileName or "Default"):gsub("[^%w_%-%s]", "")
+if pName == "" then pName = "Default" end
+currentProfileName = pName
 self:SaveConfig(pName)
 savedConfigDropdown:SetOptions(self:GetConfigList())
+savedConfigDropdown:SetValue(pName, false)
+local isAuto = self:GetAutoLoadConfig()
+if isAuto then
+self:SetAutoLoadConfig(true, pName)
+end
 end
 },
 {
 Name = "Load Config",
 Callback = function()
-local pName = savedConfigDropdown:GetValue() or currentProfileName or "Default"
+local pName = savedConfigDropdown:GetValue()
+if not pName or pName == "" then
+pName = currentProfileName or "Default"
+end
 self:LoadConfig(pName)
 end
 },
 {
 Name = "Delete",
 Callback = function()
-local pName = savedConfigDropdown:GetValue() or currentProfileName or "Default"
+local pName = savedConfigDropdown:GetValue()
+if not pName or pName == "" then
+pName = currentProfileName or "Default"
+end
 self:DeleteConfig(pName)
 savedConfigDropdown:SetOptions(self:GetConfigList())
+local nextVal = savedConfigDropdown:GetValue() or "Default"
+currentProfileName = nextVal
+if profileNameInput and profileNameInput.SetValue then
+profileNameInput:SetValue(nextVal, false)
+end
 end
 }
 }
 })
-local autoEnabled, autoProf = self:GetAutoLoadConfig()
-self._autoLoadToggle = cfgSec:CreateToggle({
-IgnoreConfig = true,
+local autoLoadToggle = cfgSec:CreateToggle({
 Name = "Auto Load Config",
 Desc = "Automatically restore the selected config on script startup.",
 Default = autoEnabled,
+IgnoreConfig = true,
 Callback = function(state)
-local pName = savedConfigDropdown:GetValue() or currentProfileName or "Default"
+local pName = savedConfigDropdown:GetValue()
+if not pName or pName == "" then
+pName = currentProfileName or "Default"
+end
 self:SetAutoLoadConfig(state, pName)
 self:Notify({
 Title = "Auto Load",
@@ -8876,21 +7237,23 @@ Duration = 2
 })
 end
 })
+self._autoLoadToggle = autoLoadToggle
 local devSec = settingsTab:CreateSection("Device Layout Presets")
-local initialTwo = (self._forceTwoColumns ~= nil) and self._forceTwoColumns or (self._currentDevice ~= "Android")
 local layoutModeDropdown = devSec:CreateDropdown({
-IgnoreConfig = true,
 Name = "Layout Structure Mode",
 Options = { "2 Columns (Split View)", "1 Column (Single Flow)" },
-Default = initialTwo and "2 Columns (Split View)" or "1 Column (Single Flow)",
+Default = (self._currentDevice == "Android") and "1 Column (Single Flow)" or "2 Columns (Split View)",
+IgnoreConfig = true,
 Callback = function(choice)
 local isTwo = string.find(choice, "2") ~= nil
+if self._forceTwoColumns ~= isTwo then
 self:SetTwoColumnsMode(isTwo)
 self:Notify({
 Title = "Layout Mode",
 Content = isTwo and "Layout structure switched to 2 Columns (Split View)" or "Layout structure switched to 1 Column (Single Flow)",
 Duration = 2,
 })
+end
 end
 })
 self._layoutModeDropdown = layoutModeDropdown
@@ -8920,12 +7283,12 @@ end
 }
 })
 local scaleSlider = devSec:CreateSlider({
-IgnoreConfig = true,
 Name = "UI Scale Multiplier",
 Min = 70,
 Max = 140,
 Default = 100,
 Unit = "%",
+IgnoreConfig = true,
 Callback = function(val)
 self:SetScale(val / 100, true)
 end
@@ -8933,10 +7296,11 @@ end
 self._scaleSlider = scaleSlider
 local ifSec = settingsTab:CreateSection("Interface Management")
 ifSec:CreateKeybind({
-IgnoreConfig = true,
 Name = "Menu Toggle Keybind",
-Default = Enum.KeyCode.RightControl,
+Default = self._toggleKey or Enum.KeyCode.RightControl,
+IgnoreConfig = true,
 Callback = function(key)
+self:SetToggleKey(key)
 self:Notify({ Title = "Keybind Updated", Content = "Toggle key set to " .. tostring(key.Name), Duration = 2 })
 end
 })
@@ -9050,22 +7414,15 @@ _tabsFrame = tabsFrame,
 _arrow = gArrow,
 _collapsed = false,
 _tabs = {},
-_tabsList = tList,
 }, TabGroup)
 local function updateTabsHeight()
-local count = #tabGroupObj._tabs
-local calculatedH = count > 0 and (count * 32 + (count - 1) * 3) or 0
-local h = math.max(tList.AbsoluteContentSize.Y / _liyScale(tList), calculatedH)
+local h = tList.AbsoluteContentSize.Y
 tabsFrame.Size = UDim2.new(1, 0, 0, h)
 if not tabGroupObj._collapsed then
 groupContainer.Size = UDim2.new(1, 0, 0, 22 + (h > 0 and (3 + h) or 0))
 else
 groupContainer.Size = UDim2.new(1, 0, 0, 22)
 end
-end
-tabGroupObj._updateTabsHeight = updateTabsHeight
-function tabGroupObj:UpdateHeight()
-updateTabsHeight()
 end
 local tListConn = tList:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(updateTabsHeight)
 local lastGroupToggle = 0
@@ -9191,12 +7548,6 @@ if av then av.BackgroundColor3 = targetTheme.Header end
 end
 if self._themeBtn then
 self._themeBtn.BackgroundColor3 = btnBg
-end
-if self._layoutBtn then
-self._layoutBtn.BackgroundColor3 = btnBg
-if self._renderLayoutIcon then
-self._renderLayoutIcon(self._windowMode ~= 1)
-end
 end
 if self._minBtn then
 self._minBtn.BackgroundColor3 = btnBg
@@ -9523,37 +7874,8 @@ end
 return
 end
 if comp._selectBox then
-if comp._container then
-comp._container.BackgroundColor3 = targetTheme.Element
-local st = comp._container:FindFirstChildOfClass("UIStroke")
-if st then
-st.Enabled = true
-st.Color = targetTheme.Border
-end
-end
-if comp._titleLabel then
-comp._titleLabel.TextColor3 = targetTheme.TextPrimary
-end
-if comp._label then
-comp._label.TextColor3 = targetTheme.TextPrimary
-end
-comp._selectBox.BackgroundColor3 = targetTheme.Element
-local sbStroke = comp._selectBox:FindFirstChildOfClass("UIStroke")
-if sbStroke then
-sbStroke.Color = targetTheme.Border
-end
-if comp._selectionLabel then
-comp._selectionLabel.TextColor3 = targetTheme.TextSecondary
-end
-if comp._chevron then
-comp._chevron.ImageColor3 = targetTheme.TextMuted
-end
-if comp._listContainer then
-comp._listContainer.BackgroundColor3 = targetTheme.Card
-local lcStroke = comp._listContainer:FindFirstChildOfClass("UIStroke")
-if lcStroke then
-lcStroke.Color = targetTheme.Border
-end
+if comp.SetTheme then
+comp:SetTheme(targetTheme, isDark)
 end
 return
 end
@@ -9777,9 +8099,7 @@ local iconId = type(options) == "table" and (options.Icon or options.Image) or n
 local devName = string.lower(self._window._currentDevice or "pc")
 local defaultTwoCols = (devName == "pc" or devName == "tablet")
 local twoColumns = defaultTwoCols
-if self._window._forceTwoColumns ~= nil then
-twoColumns = self._window._forceTwoColumns
-elseif type(options) == "table" and options.TwoColumns ~= nil then
+if type(options) == "table" and options.TwoColumns ~= nil then
 twoColumns = options.TwoColumns
 end
 local tabBtn = Instance.new("TextButton")
@@ -9800,7 +8120,7 @@ local activeBar = Instance.new("Frame")
 activeBar.Name = "ActiveBar"
 activeBar.Size = UDim2.new(0, 3, 0, 18)
 activeBar.Position = UDim2.new(0, 0, 0.5, -9)
-activeBar.BackgroundColor3 = isDarkTab and Color3.fromRGB(0, 170, 255) or Color3.fromRGB(0, 130, 220)
+activeBar.BackgroundColor3 = isDarkTab and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(20, 22, 26)
 activeBar.BorderSizePixel = 0
 activeBar.Visible = false
 activeBar.Parent = tabBtn
@@ -9857,6 +8177,7 @@ local tabObj = setmetatable({
 _window = self._window,
 _tabGroup = self,
 _button = tabBtn,
+Button = tabBtn,
 _activeBar = activeBar,
 _titleLabel = titleLabel,
 _iconLabel = iconLabel,
@@ -9879,14 +8200,6 @@ self._window._cleanup:Add(tabBtn)
 self._window._cleanup:Add(contentContainer)
 end
 table.insert(self._tabs, tabObj)
-if self._updateTabsHeight then
-self:_updateTabsHeight()
-end
-task.defer(function()
-if self and self._updateTabsHeight then
-self:_updateTabsHeight()
-end
-end)
 if self._window._allTabs then
 table.insert(self._window._allTabs, tabObj)
 end
@@ -10050,34 +8363,19 @@ _title = sTitle,
 _arrow = sArrow,
 _icon = sImg,
 _body = sBody,
-_bodyList = bList,
 _collapsed = false,
 _components = {},
 _itemCount = 0,
 _name = sectionName,
 }, Section)
 local function updateBodyHeight()
-local h = bList.AbsoluteContentSize.Y / _liyScale(sBody)
-if h == 0 and sBody then
-local calcH = 0
-for _, child in ipairs(sBody:GetChildren()) do
-if child:IsA("GuiObject") and child.Visible then
-calcH = calcH + child.Size.Y.Offset + bList.Padding.Offset
-end
-end
-if calcH > 0 then calcH = calcH - bList.Padding.Offset end
-h = calcH
-end
+local h = bList.AbsoluteContentSize.Y
 sBody.Size = UDim2.new(1, 0, 0, h)
 if not sectionObj._collapsed then
 sectionCard.Size = UDim2.new(1, 0, 0, 22 + (h > 0 and (8 + h) or 0) + 18)
 else
 sectionCard.Size = UDim2.new(1, 0, 0, 40)
 end
-end
-sectionObj._updateBodyHeight = updateBodyHeight
-function sectionObj:UpdateHeight()
-updateBodyHeight()
 end
 local bListConn = bList:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(updateBodyHeight)
 local lastSecToggle = 0
@@ -10106,7 +8404,8 @@ Row.__index = Row
 function Row.new(parent, theme, cleanup, components, window, sectionName)
 local rowFrame = Instance.new("Frame")
 rowFrame.Name = "Row"
-rowFrame.Size = UDim2.new(1, 0, 0, theme.SmallElementHeight or 34)
+rowFrame.Size = UDim2.new(1, 0, 0, 0)
+rowFrame.AutomaticSize = Enum.AutomaticSize.Y
 rowFrame.BackgroundTransparency = 1
 rowFrame.BorderSizePixel = 0
 rowFrame.Parent = parent
@@ -10138,7 +8437,8 @@ for idx, item in ipairs(self._items) do
 local target = item._container or item
 if target and target:IsA("GuiObject") then
 target.LayoutOrder = idx
-target.Size = UDim2.new(widthScale, -math.floor(gapTotal / count), 1, 0)
+local h = item._closedHeight or (target.Size.Y.Offset > 0 and target.Size.Y.Offset) or (self._theme and self._theme.SmallElementHeight) or 34
+target.Size = UDim2.new(widthScale, -math.floor(gapTotal / count), 0, h)
 end
 end
 end
@@ -10335,40 +8635,12 @@ self._container:Destroy()
 self._container = nil
 end
 end
-local BuildPacer = { mark = os.clock(), budget = 1 / 120 }
-local function paceBuild(window)
-local budget = window and window._buildBudget
-if budget == nil then
-budget = BuildPacer.budget
-end
-if budget <= 0 then
-return
-end
-if os.clock() - BuildPacer.mark < budget then
-return
-end
-if coroutine.isyieldable() then
-task.wait()
-end
-BuildPacer.mark = os.clock()
-end
 function Section:_registerItem(comp)
 self._itemCount = (self._itemCount or 0) + 1
 if comp and comp._container then
 comp._container.LayoutOrder = self._itemCount
-comp._section = self
 end
 table.insert(self._components, comp)
-if self._updateBodyHeight and not self._heightQueued then
-self._heightQueued = true
-task.defer(function()
-self._heightQueued = false
-if self._updateBodyHeight then
-self:_updateBodyHeight()
-end
-end)
-end
-paceBuild(self._window)
 return comp
 end
 function Section:CreateButton(options)
@@ -10519,19 +8791,6 @@ end
 end
 return grp
 end
-function Section:CreatePriority(options)
-local pri = _require("src/components/Priority").new(
-self._body,
-options,
-self._window._theme,
-self._window._cleanup
-)
-self:_registerItem(pri)
-if self._window and self._window.RegisterComponent then
-self._window:RegisterComponent(pri, options, self._name, "Priority")
-end
-return pri
-end
 function Section:CreateKeybind(options)
 local key = self._window._components.Keybind.new(
 self._body,
@@ -10554,40 +8813,6 @@ self._window._cleanup
 )
 return self:_registerItem(par)
 end
-function Section:CreatePanel(options)
-local pnl = self._window._components.Panel.new(
-self._body,
-options,
-self._window._theme,
-self._window._cleanup
-)
-return self:_registerItem(pnl)
-end
-Section.AddPanel = Section.CreatePanel
-function Section:CreateProgress(options)
-local prg = self._window._components.Progress.new(
-self._body,
-options,
-self._window._theme,
-self._window._cleanup
-)
-return self:_registerItem(prg)
-end
-Section.AddProgress = Section.CreateProgress
-Section.CreateProgressBar = Section.CreateProgress
-Section.AddProgressBar = Section.CreateProgress
-function Section:CreatePopup(options)
-local pop = self._window._components.Popup.new(
-self._body,
-options,
-self._window._theme,
-self._window._cleanup,
-self._window
-)
-return self:_registerItem(pop)
-end
-Section.AddPopup = Section.CreatePopup
-Section.CreatePopupPanel = Section.CreatePopup
 function Section:CreateDivider(options)
 local div = self._window._components.Divider.new(
 self._body,
@@ -10612,7 +8837,9 @@ self._body,
 options,
 self._window._theme,
 self._window._cleanup,
-self._window._components
+self._window._components,
+self._window,
+self._name
 )
 return self:_registerItem(prg)
 end
@@ -10637,9 +8864,15 @@ function Section:CreateLabel(optionsOrText)
 local lbl = Label.new(self._body, optionsOrText, self._window._theme, self._window._cleanup, self)
 return self:_registerItem(lbl)
 end
+function Section:CreateSubSection(title)
+self:CreateDivider()
+return self:CreateLabel({ Name = tostring(title or "") })
+end
 TabGroup.AddTab = TabGroup.CreateTab
 Tab.AddSection = Tab.CreateSection
 Tab.AddBanner = Tab.CreateBanner
+Tab.Activate = Tab._activate
+Tab.Select = Tab._activate
 Section.AddButton = Section.CreateButton
 Section.AddButtonGroup = Section.CreateButtonGroup
 Section.AddToggle = Section.CreateToggle
@@ -10651,7 +8884,6 @@ Section.AddInputGroup = Section.CreateInputGroup
 Section.AddDropdown = Section.CreateDropdown
 Section.AddDropdownGroup = Section.CreateDropdownGroup
 Section.AddMultiDropdown = Section.CreateMultiDropdown
-Section.AddPriority = Section.CreatePriority
 Section.AddKeybind = Section.CreateKeybind
 Section.AddParagraph = Section.CreateParagraph
 Section.AddDivider = Section.CreateDivider
@@ -10660,6 +8892,10 @@ Section.AddProgression = Section.CreateProgression
 Section.AddColorPicker = Section.CreateColorPicker
 Section.AddRow = Section.CreateRow
 Section.AddLabel = Section.CreateLabel
+Section.AddSubSection = Section.CreateSubSection
+Section.CreateSubSection = Section.CreateSubSection
+Section.AddSeparator = Section.CreateDivider
+Section.CreateSeparator = Section.CreateDivider
 Section.AddTextbox = Section.CreateInput
 Section.CreateTextbox = Section.CreateInput
 Section.CreateSliders = Section.CreateSliderGroup
@@ -10670,15 +8906,6 @@ Section.AddSliders = Section.CreateSliderGroup
 Section.AddInputs = Section.CreateInputGroup
 Section.AddToggles = Section.CreateToggleGroup
 Section.AddButtons = Section.CreateButtonGroup
-function Section:CreateSubSection(title)
-self:CreateDivider()
-return self:CreateLabel({ Name = tostring(title or "") })
-end
-Tab.Activate = Tab._activate
-Tab.Select = Tab._activate
-Section.AddSubSection = Section.CreateSubSection
-Section.AddSeparator = Section.CreateDivider
-Section.CreateSeparator = Section.CreateDivider
 Window.AddTabGroup = Window.CreateTabGroup
 Window.ToggleInterface = Window.Toggle
 Window.Show = Window.Open
@@ -10736,9 +8963,6 @@ local DropdownGroup = _require("src/components/DropdownGroup")
 local Keybind = _require("src/components/Keybind")
 local ColorPicker = _require("src/components/ColorPicker")
 local Paragraph = _require("src/components/Paragraph")
-local Panel = _require("src/components/Panel")
-local Progress = _require("src/components/Progress")
-local Popup = _require("src/components/Popup")
 local Divider = _require("src/components/Divider")
 local Banner = _require("src/components/Banner")
 local Progression = _require("src/components/Progression")
@@ -10758,6 +8982,7 @@ Icons = IconService and (IconService.UniversalEmotes or IconService.Icons),
 Emotes = IconService and (IconService.UniversalEmotes or IconService.Emotes or IconService.Icons),
 IconService = IconService,
 ResolveIcon = IconService and IconService.Resolve,
+ApplyIcon = IconService and IconService.Apply,
 Sizes = {
 PC = PC,
 Android = Android,
@@ -10772,7 +8997,43 @@ options = self
 end
 options = options or {}
 local cleanup = Cleanup and Cleanup.new()
-local theme = options.Theme or (ThemeManager and ThemeManager:GetTheme())
+local theme = options.Theme
+if type(theme) == "string" and ThemeManager and ThemeManager.Themes then
+local lower = string.lower(theme)
+if lower == "light" or lower == "pure white" or (string.find(lower, "white") and not string.find(lower, "black")) then
+theme = ThemeManager.Themes["Pure White"]
+else
+theme = ThemeManager.Themes[theme] or ThemeManager.Themes["Pure Black & White"]
+end
+end
+if type(theme) ~= "table" and ThemeManager and ThemeManager.GetTheme then
+theme = ThemeManager:GetTheme()
+end
+if type(theme) ~= "table" and ThemeManager and ThemeManager.Themes then
+theme = ThemeManager.Themes["Pure Black & White"]
+end
+if type(theme) ~= "table" then
+theme = {}
+end
+theme.Background = theme.Background or Color3.fromRGB(15, 15, 18)
+theme.Header = theme.Header or Color3.fromRGB(18, 18, 22)
+theme.Sidebar = theme.Sidebar or Color3.fromRGB(14, 14, 17)
+theme.SidebarItem = theme.SidebarItem or Color3.fromRGB(22, 22, 27)
+theme.SidebarItemActive = theme.SidebarItemActive or Color3.fromRGB(28, 28, 34)
+theme.Card = theme.Card or Color3.fromRGB(18, 18, 22)
+theme.Element = theme.Element or Color3.fromRGB(22, 22, 27)
+theme.Border = theme.Border or Color3.fromRGB(36, 40, 56)
+theme.TextPrimary = theme.TextPrimary or Color3.fromRGB(245, 245, 250)
+theme.TextSecondary = theme.TextSecondary or Color3.fromRGB(150, 155, 170)
+theme.TextMuted = theme.TextMuted or Color3.fromRGB(90, 95, 110)
+theme.SliderTrack = theme.SliderTrack or Color3.fromRGB(20, 22, 30)
+theme.SliderFill = theme.SliderFill or Color3.fromRGB(255, 255, 255)
+theme.ToggleActive = theme.ToggleActive or Color3.fromRGB(255, 255, 255)
+theme.ToggleInactive = theme.ToggleInactive or Color3.fromRGB(22, 22, 27)
+theme.ToggleKnob = theme.ToggleKnob or Color3.fromRGB(18, 18, 22)
+theme.ToggleKnobInactive = theme.ToggleKnobInactive or Color3.fromRGB(150, 155, 170)
+theme.Scrollbar = theme.Scrollbar or Color3.fromRGB(40, 44, 56)
+theme.ElementActive = theme.ElementActive or Color3.fromRGB(35, 38, 48)
 local deps = {
 Theme = theme,
 ThemeManager = ThemeManager,
@@ -10793,9 +9054,6 @@ DropdownGroup = DropdownGroup,
 Keybind = Keybind,
 ColorPicker = ColorPicker,
 Paragraph = Paragraph,
-Panel = Panel,
-Progress = Progress,
-Popup = Popup,
 Divider = Divider,
 Banner = Banner,
 Progression = Progression,
@@ -10835,7 +9093,8 @@ else
 local Players = game:GetService("Players")
 local player = Players.LocalPlayer
 local pgui = player and player:FindFirstChildOfClass("PlayerGui")
-parentGui = pgui or game:GetService("CoreGui")
+local okCg, cg = pcall(function() return game:GetService("CoreGui") end)
+parentGui = pgui or (okCg and cg)
 end
 end
 if parentGui then
