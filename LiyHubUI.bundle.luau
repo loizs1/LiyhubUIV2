@@ -1270,50 +1270,100 @@ local leaveConn = container.MouseLeave:Connect(function()
 hovering = false
 applyHover()
 end)
-local dragStart, startPos, dragMoved = nil, nil, false
+local dragStart, startPos, dragMoved, activeInput = nil, nil, false, nil
+local function clampPinPosition(pos)
+local cam = workspace.CurrentCamera
+local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+local pGui = container.Parent
+local pAbs = (pGui and pGui:IsA("GuiBase2d")) and pGui.AbsolutePosition or Vector2.zero
+local pSize = (pGui and pGui:IsA("GuiBase2d") and pGui.AbsoluteSize.X > 0) and pGui.AbsoluteSize or vp
+local absSize = container.AbsoluteSize
+local w = math.max(absSize.X, 46)
+local h = math.max(absSize.Y, 46)
+local ox = pos.X.Scale * pSize.X + pos.X.Offset
+local oy = pos.Y.Scale * pSize.Y + pos.Y.Offset
+local absX = pAbs.X + ox
+local absY = pAbs.Y + oy
+local clampedAbsX = math.clamp(absX, 8, math.max(8, vp.X - w - 8))
+local clampedAbsY = math.clamp(absY, 12, math.max(12, vp.Y - h - 8))
+return UDim2.fromOffset(math.floor(clampedAbsX - pAbs.X + 0.5), math.floor(clampedAbsY - pAbs.Y + 0.5))
+end
+task.defer(function()
+if container and container.Parent then
+container.Position = clampPinPosition(container.Position)
+end
+end)
+local vpConn = nil
+if workspace.CurrentCamera then
+vpConn = workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+if container and container.Parent then
+container.Position = clampPinPosition(container.Position)
+end
+end)
+end
 local downConn = container.InputBegan:Connect(function(input)
-if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+if activeInput == nil and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+activeInput = input
 self._dragging = true
 dragMoved = false
 dragStart = input.Position
-startPos = container.Position
+startPos = clampPinPosition(container.Position)
+container.Position = startPos
 TweenService:Create(pinScale, hoverInfo, { Scale = self._baseScale * 0.92 }):Play()
 end
 end)
 self._downConn = downConn
 local moveConn = UserInputService.InputChanged:Connect(function(input)
-if self._dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+if not self._dragging or not activeInput or not startPos or not dragStart then
+return
+end
+local isSameTouch = (activeInput.UserInputType == Enum.UserInputType.Touch and input == activeInput)
+local isMouseDrag = (activeInput.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.MouseMovement)
+if isSameTouch or isMouseDrag then
 local delta = input.Position - dragStart
-if delta.Magnitude > 3 then
+if delta.Magnitude > 4 then
 dragMoved = true
 end
-container.Position = UDim2.new(
-startPos.X.Scale,
-startPos.X.Offset + delta.X,
-startPos.Y.Scale,
-startPos.Y.Offset + delta.Y
-)
+container.Position = clampPinPosition(UDim2.fromOffset(startPos.X.Offset + delta.X, startPos.Y.Offset + delta.Y))
 end
 end)
 self._moveConn = moveConn
-local upConn = UserInputService.InputEnded:Connect(function(input)
-if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+local function finishDrag(triggerToggle)
 if self._dragging then
 self._dragging = false
+activeInput = nil
 applyHover()
-if not dragMoved and window then
+if container and container.Parent then
+container.Position = clampPinPosition(container.Position)
+end
+if triggerToggle and not dragMoved and window then
 window:Toggle()
 end
+else
+activeInput = nil
 end
+end
+local upConn = UserInputService.InputEnded:Connect(function(input)
+if activeInput and input == activeInput then
+finishDrag(true)
 end
 end)
 self._upConn = upConn
+local focusConn = UserInputService.WindowFocusReleased:Connect(function()
+finishDrag(false)
+end)
+self._focusConn = focusConn
+self._vpConn = vpConn
 if cleanup then
 cleanup:Add(enterConn)
 cleanup:Add(leaveConn)
 cleanup:Add(downConn)
 cleanup:Add(moveConn)
 cleanup:Add(upConn)
+cleanup:Add(focusConn)
+if vpConn then
+cleanup:Add(vpConn)
+end
 cleanup:Add(container)
 end
 return self
@@ -1366,6 +1416,14 @@ end
 if self._upConn then
 pcall(function() self._upConn:Disconnect() end)
 self._upConn = nil
+end
+if self._focusConn then
+pcall(function() self._focusConn:Disconnect() end)
+self._focusConn = nil
+end
+if self._vpConn then
+pcall(function() self._vpConn:Disconnect() end)
+self._vpConn = nil
 end
 if self._container then
 self._container:Destroy()
@@ -2281,6 +2339,14 @@ end
 if self._upConn then
 pcall(function() self._upConn:Disconnect() end)
 self._upConn = nil
+end
+if self._focusConn then
+pcall(function() self._focusConn:Disconnect() end)
+self._focusConn = nil
+end
+if self._vpConn then
+pcall(function() self._vpConn:Disconnect() end)
+self._vpConn = nil
 end
 if self._container then
 self._container:Destroy()
@@ -7711,7 +7777,8 @@ User = dispNameText,
 if self._uiScale then
 self._mobilePin:SetScale(self._uiScale.Scale)
 end
-self._mobilePin:SetVisible(false)
+self._mobilePin:SetVisible(true)
+self._mobilePin:SetOpenState(true)
 end
 local isResizing = false
 local resizeStartMouse = Vector2.zero
@@ -8268,7 +8335,7 @@ function Window:Open()
 self._minimized = false
 self._mainFrame.Visible = true
 if self._mobilePin then
-self._mobilePin:SetVisible(false)
+self._mobilePin:SetVisible(true)
 self._mobilePin:SetOpenState(true)
 end
 for _, tab in ipairs(self._allTabs or {}) do
