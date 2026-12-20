@@ -8619,9 +8619,12 @@ end
 return nil
 end
 local drmKey = resolveKeyCandidate()
-local drmTier = genv.LiyHubTier or _G.LiyHubTier or (drmKey and "Checking..." or "Unlicensed")
-local drmRemaining = genv.LiyHubRemainingTime or (drmKey and "Checking..." or "N/A")
-local drmStatusStr = drmKey and "Validating Server..." or "Server Verification Required"
+local loaderTier = genv.LiyHubTier or _G.LiyHubTier
+local hasLoaderSession = (not drmKey or drmKey == "") and loaderTier and loaderTier ~= "" and loaderTier ~= "Unlicensed" and loaderTier ~= "Checking..."
+local drmTier = loaderTier or (drmKey and "Checking..." or "Unlicensed")
+local drmRemaining = genv.LiyHubRemainingTime or _G.LiyHubRemainingTime or (drmKey and "Checking..." or (hasLoaderSession and "Active" or "N/A"))
+local drmStatusStr = drmKey and "Validating Server..." or (hasLoaderSession and ((genv.LiyHubIsPremium == true or _G.LiyHubIsPremium == true or drmTier == "VIP") and "VIP Active" or (tostring(drmTier) .. " Active")) or "Server Verification Required")
+local drmDisplayKey = drmKey or (hasLoaderSession and (genv.LiyHubMaskedKey or _G.LiyHubMaskedKey or "Verified via Loader") or "No Key Detected")
 local executionsCount = genv.LiyHubExecutionCount or _G.LiyHubExecutionCount
 if not executionsCount then
 local trackedCount = 1
@@ -8718,7 +8721,7 @@ end,
 local drmSec = userTab:CreateSection("DRM License & Security")
 local drmParagraph = drmSec:CreateParagraph({
 Title = "Tier: " .. tostring(drmTier) .. " (" .. drmStatusStr .. ")",
-Content = string.format("License Key: %s\nValid Time: %s\nTotal Executions: %s", tostring(drmKey or "No Key Detected"), tostring(drmRemaining), tostring(executionsCount) .. " executions"),
+Content = string.format("License Key: %s\nValid Time: %s\nTotal Executions: %s", tostring(drmDisplayKey or "No Key Detected"), tostring(drmRemaining), tostring(executionsCount) .. " executions"),
 })
 local function updateDrmDisplay(key, tier, status, remaining, count)
 drmKey = key
@@ -8792,6 +8795,9 @@ end)
 end
 if drmKey and drmKey ~= "" then
 verifyKeyWithServer(drmKey)
+elseif hasLoaderSession then
+local execs = genv.LiyHubExecutionCount or _G.LiyHubExecutionCount or executionsCount or 1
+updateDrmDisplay(drmDisplayKey, drmTier, drmStatusStr, drmRemaining, execs)
 else
 updateDrmDisplay("No Key Detected", "Unlicensed", "Server Verification Required", "N/A", 0)
 end
@@ -8811,12 +8817,22 @@ Type = ok and "Success" or "Error"
 })
 end)
 else
+local curTier = genv.LiyHubTier or _G.LiyHubTier
+if curTier and curTier ~= "" and curTier ~= "Unlicensed" and curTier ~= "Checking..." then
+self:Notify({
+Title = "DRM Verified",
+Content = "Session verified via LiyHub Loader (" .. tostring(curTier) .. ")",
+Duration = 2.5,
+Type = "Success"
+})
+else
 self:Notify({
 Title = "No Key Found",
 Content = "Please set getgenv().LiyHubKey or save liyhub_key.txt first.",
 Duration = 3,
 Type = "Warning"
 })
+end
 end
 end,
 })
