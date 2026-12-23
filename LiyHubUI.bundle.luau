@@ -53,6 +53,161 @@ scroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(schedule)
 scroll.AncestryChanged:Connect(schedule)
 schedule()
 end
+local function _liyShade(theme)
+local light = theme.IsLight == true or theme.Name == "Pure White"
+return ColorSequence.new(Color3.new(1, 1, 1), light and Color3.fromRGB(228, 230, 236) or Color3.fromRGB(212, 214, 220))
+end
+local function _liyLum(c)
+return c.R * 0.299 + c.G * 0.587 + c.B * 0.114
+end
+-- Readable text colour on top of a filled shape
+local function _liyOn(c)
+if _liyLum(c) > 0.55 then
+return c:Lerp(Color3.fromRGB(2, 12, 20), 0.84)
+end
+return Color3.fromRGB(246, 250, 254)
+end
+-- Accent coloured text, or the normal text colour when the accent is too close to the panel
+local function _liyAccentText(theme)
+local accent = theme.Accent or Color3.fromRGB(127, 212, 255)
+if math.abs(_liyLum(accent) - _liyLum(theme.Card or theme.Element)) < 0.25 then
+return theme.TextPrimary
+end
+return accent
+end
+-- Button colours: background, hover, pressed, text
+local function _liyButton(theme, primary)
+local accent = theme.Accent or Color3.fromRGB(127, 212, 255)
+if primary then
+return accent, accent:Lerp(Color3.new(1, 1, 1), 0.22), accent:Lerp(Color3.new(0, 0, 0), 0.14), _liyOn(accent)
+end
+local base = theme.Element or Color3.fromRGB(22, 32, 44)
+return base:Lerp(accent, 0.015), base:Lerp(accent, 0.06), base:Lerp(accent, 0.015):Lerp(Color3.new(0, 0, 0), 0.18), theme.TextPrimary or _liyAccentText(theme)
+end
+-- Long names shrink a little before they are cut off
+local _liyTextService = game:GetService("TextService")
+local function _liyFitLabel(label, maxSize, minSize)
+local lastWidth, lastText = nil, nil
+local function fit()
+local width = math.floor(label.AbsoluteSize.X / _liyScale(label))
+local text = label.Text
+if width <= 6 or text == "" or (width == lastWidth and text == lastText) then
+return
+end
+lastWidth, lastText = width, text
+local size = maxSize
+while size > minSize and _liyTextService:GetTextSize(text, size, label.Font, Vector2.new(4000, 100)).X > width - 1 do
+size = size - 1
+end
+label.TextSize = size
+end
+local waiting = false
+local function queue()
+if waiting then
+return
+end
+waiting = true
+task.defer(function()
+waiting = false
+fit()
+end)
+end
+label:GetPropertyChangedSignal("AbsoluteSize"):Connect(queue)
+label:GetPropertyChangedSignal("Text"):Connect(queue)
+queue()
+end
+-- Fill for fields and buttons that sit directly on the window background
+local function _liyHeaderFill(theme)
+return theme.Background
+end
+-- Lets a description use up to three lines and grows its row to match
+local function _liyWrapDesc(row, label, rowHeight)
+label.TextWrapped = true
+label.TextYAlignment = Enum.TextYAlignment.Top
+local lastWidth, lastText = nil, nil
+local function fit()
+local width = math.floor(label.AbsoluteSize.X / _liyScale(label))
+if width <= 20 or (width == lastWidth and label.Text == lastText) then
+return
+end
+lastWidth, lastText = width, label.Text
+local plain = string.gsub(label.Text, "<[^>]+>", "")
+local height = _liyTextService:GetTextSize(plain, label.TextSize, label.Font, Vector2.new(width - 1, 1000)).Y
+height = math.clamp(math.ceil(height), 14, math.ceil(label.TextSize * 1.2) * 3)
+if row.Size.Y.Scale ~= 0 then
+height = math.min(height, 15)
+end
+local extra = height > 18 and height - 14 or 0
+label.Size = UDim2.new(label.Size.X.Scale, label.Size.X.Offset, 0, height + 2)
+if row.Size.Y.Scale == 0 then
+row.Size = UDim2.new(row.Size.X.Scale, row.Size.X.Offset, 0, rowHeight + extra)
+end
+end
+local waiting = false
+local function queue()
+if waiting then
+return
+end
+waiting = true
+task.defer(function()
+waiting = false
+fit()
+end)
+end
+label:GetPropertyChangedSignal("AbsoluteSize"):Connect(queue)
+label:GetPropertyChangedSignal("Text"):Connect(queue)
+queue()
+end
+
+-- Bordered box behind a control; it brightens on hover and while the control is on
+local function _liyTilePaint(box, theme)
+local on = box:GetAttribute("LiyOn") == true
+local accent = theme.Accent or theme.TextPrimary
+local edge = on and theme.Border:Lerp(accent, 0.24) or theme.Border
+box.BackgroundTransparency = 0
+box.BackgroundColor3 = theme.Card:Lerp(theme.Element, on and 0.85 or 0.45)
+box:SetAttribute("LiyEdge", edge)
+box:SetAttribute("LiyEdgeHover", theme.Border:Lerp(accent, on and 0.36 or 0.2))
+local stroke = box:FindFirstChild("TileStroke")
+if stroke then
+stroke.Color = edge
+end
+end
+local function _liyTile(box, theme, pad, corner)
+box:SetAttribute("LiyTile", true)
+local stroke = Instance.new("UIStroke")
+stroke.Name = "TileStroke"
+stroke.Thickness = 1
+stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+stroke.Parent = box
+if corner then
+local round = Instance.new("UICorner")
+round.CornerRadius = theme.SmallCornerRadius or UDim.new(0, 6)
+round.Parent = box
+end
+if pad then
+local inset = Instance.new("UIPadding")
+inset.PaddingLeft = UDim.new(0, pad)
+inset.PaddingRight = UDim.new(0, pad)
+inset.Parent = box
+box.MouseEnter:Connect(function()
+stroke.Color = box:GetAttribute("LiyEdgeHover")
+end)
+box.MouseLeave:Connect(function()
+stroke.Color = box:GetAttribute("LiyEdge")
+end)
+end
+_liyTilePaint(box, theme)
+end
+local function _liyFieldStroke(field, theme)
+local stroke = Instance.new("UIStroke")
+stroke.Name = "BorderStroke"
+stroke.Color = theme.Border
+stroke.Thickness = 1
+stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+stroke.Parent = field
+return stroke
+end
 _modules["src/themes/PureBlackWhite"] = function()
 local function _resolveDefaultLogo()
 local asset = nil
@@ -88,58 +243,58 @@ DefaultLogo = _defaultLogoAsset,
 DefaultBanner = "rbxassetid://108339444679489",
 FallbackLogo = _defaultLogoAsset,
 FallbackBanner = "rbxassetid://108339444679489",
-Background = Color3.fromRGB(11, 12, 15),
-Header = Color3.fromRGB(13, 14, 18),
-Sidebar = Color3.fromRGB(13, 14, 18),
-SidebarItem = Color3.fromRGB(18, 19, 24),
-SidebarItemActive = Color3.fromRGB(24, 26, 32),
-SectionHeader = Color3.fromRGB(16, 17, 21),
-Card = Color3.fromRGB(15, 16, 20),
-CardHover = Color3.fromRGB(20, 22, 27),
-Element = Color3.fromRGB(20, 21, 26),
-ElementHover = Color3.fromRGB(26, 28, 34),
-ElementActive = Color3.fromRGB(32, 35, 42),
-Scrollbar = Color3.fromRGB(48, 52, 62),
+Background = Color3.fromRGB(21, 22, 27),
+Header = Color3.fromRGB(24, 26, 31),
+Sidebar = Color3.fromRGB(17, 18, 23),
+SidebarItem = Color3.fromRGB(28, 30, 36),
+SidebarItemActive = Color3.fromRGB(43, 45, 55),
+SectionHeader = Color3.fromRGB(32, 34, 42),
+Card = Color3.fromRGB(26, 28, 34),
+CardHover = Color3.fromRGB(22, 23, 27),
+Element = Color3.fromRGB(40, 42, 51),
+ElementHover = Color3.fromRGB(49, 52, 62),
+ElementActive = Color3.fromRGB(58, 61, 73),
+Scrollbar = Color3.fromRGB(58, 61, 70),
 Overlay = Color3.fromRGB(0, 0, 0),
-Border = Color3.fromRGB(36, 38, 46),
-BorderSubtle = Color3.fromRGB(28, 30, 36),
-BorderFocus = Color3.fromRGB(0, 170, 255),
-BorderWindow = Color3.fromRGB(46, 48, 58),
-TextPrimary = Color3.fromRGB(228, 232, 240),
-TextSecondary = Color3.fromRGB(152, 158, 170),
-TextMuted = Color3.fromRGB(108, 114, 126),
-TextDisabled = Color3.fromRGB(70, 72, 84),
-Accent = Color3.fromRGB(0, 170, 255),
-AccentStep = Color3.fromRGB(0, 170, 255),
-AccentStepInactive = Color3.fromRGB(34, 36, 44),
-ToggleActive = Color3.fromRGB(0, 170, 255),
-ToggleInactive = Color3.fromRGB(34, 36, 44),
-ToggleBorderInactive = Color3.fromRGB(54, 57, 68),
-ToggleKnob = Color3.fromRGB(240, 244, 250),
-ToggleKnobInactive = Color3.fromRGB(185, 190, 202),
-SliderTrack = Color3.fromRGB(36, 38, 46),
-SliderFill = Color3.fromRGB(0, 170, 255),
-Success = Color3.fromRGB(46, 204, 113),
-Warning = Color3.fromRGB(241, 196, 15),
-Error = Color3.fromRGB(231, 76, 60),
-Info = Color3.fromRGB(52, 152, 219),
+Border = Color3.fromRGB(46, 49, 59),
+BorderSubtle = Color3.fromRGB(37, 39, 47),
+BorderFocus = Color3.fromRGB(233, 234, 238),
+BorderWindow = Color3.fromRGB(59, 62, 74),
+TextPrimary = Color3.fromRGB(236, 238, 242),
+TextSecondary = Color3.fromRGB(169, 173, 183),
+TextMuted = Color3.fromRGB(128, 132, 143),
+TextDisabled = Color3.fromRGB(74, 78, 88),
+Accent = Color3.fromRGB(240, 241, 244),
+AccentStep = Color3.fromRGB(240, 241, 244),
+AccentStepInactive = Color3.fromRGB(43, 45, 53),
+ToggleActive = Color3.fromRGB(240, 241, 244),
+ToggleInactive = Color3.fromRGB(22, 23, 28),
+ToggleBorderInactive = Color3.fromRGB(78, 82, 95),
+ToggleKnob = Color3.fromRGB(13, 14, 17),
+ToggleKnobInactive = Color3.fromRGB(128, 132, 143),
+SliderTrack = Color3.fromRGB(53, 56, 67),
+SliderFill = Color3.fromRGB(240, 241, 244),
+Success = Color3.fromRGB(95, 217, 164),
+Warning = Color3.fromRGB(245, 200, 105),
+Error = Color3.fromRGB(255, 125, 125),
+Info = Color3.fromRGB(169, 199, 255),
 WindowCornerRadius = UDim.new(0, 10),
 CornerRadius = UDim.new(0, 7),
-SmallCornerRadius = UDim.new(0, 5),
-PillCornerRadius = UDim.new(1, 0),
-CardPadding = 10,
-ElementPadding = 8,
-ElementHeight = 36,
-SmallElementHeight = 30,
+SmallCornerRadius = UDim.new(0, 6),
+PillCornerRadius = UDim.new(0, 6),
+CardPadding = 14,
+ElementPadding = 10,
+ElementHeight = 42,
+SmallElementHeight = 36,
 FontTitle = Enum.Font.GothamBold,
 FontHeader = Enum.Font.GothamBold,
 FontRegular = Enum.Font.GothamMedium,
 FontBold = Enum.Font.GothamBold,
 FontSizeTitle = 15,
-FontSizeSubtitle = 11,
-FontSizeSection = 11,
-FontSizeRegular = 12,
-FontSizeSmall = 10,
+FontSizeSubtitle = 12,
+FontSizeSection = 13,
+FontSizeRegular = 13,
+FontSizeSmall = 12,
 UseStrokes = true,
 StrokeThickness = 1,
 AnimationFast = 0.15,
@@ -164,41 +319,43 @@ local PureWhite = table.clone(PureBlackWhite or {})
 PureWhite.Name = "Pure White"
 PureWhite.IsDark = false
 PureWhite.IsLight = true
-PureWhite.Background = Color3.fromRGB(224, 227, 234)
-PureWhite.Header = Color3.fromRGB(232, 235, 241)
-PureWhite.Sidebar = Color3.fromRGB(218, 221, 229)
-PureWhite.SidebarItem = Color3.fromRGB(208, 212, 220)
-PureWhite.SidebarItemActive = Color3.fromRGB(232, 235, 241)
-PureWhite.SectionHeader = Color3.fromRGB(230, 233, 239)
-PureWhite.Card = Color3.fromRGB(234, 237, 242)
-PureWhite.CardHover = Color3.fromRGB(226, 229, 236)
-PureWhite.Element = Color3.fromRGB(216, 220, 228)
-PureWhite.ElementHover = Color3.fromRGB(206, 210, 220)
-PureWhite.ElementActive = Color3.fromRGB(196, 200, 212)
-PureWhite.Scrollbar = Color3.fromRGB(178, 184, 196)
-PureWhite.Border = Color3.fromRGB(184, 190, 204)
-PureWhite.BorderSubtle = Color3.fromRGB(198, 203, 215)
-PureWhite.BorderFocus = Color3.fromRGB(122, 130, 148)
-PureWhite.BorderWindow = Color3.fromRGB(172, 178, 192)
-PureWhite.TextPrimary = Color3.fromRGB(22, 24, 30)
-PureWhite.TextSecondary = Color3.fromRGB(76, 82, 94)
-PureWhite.TextMuted = Color3.fromRGB(120, 126, 140)
-PureWhite.TextDisabled = Color3.fromRGB(168, 174, 186)
-PureWhite.Accent = Color3.fromRGB(28, 30, 36)
-PureWhite.AccentStep = Color3.fromRGB(0, 130, 220)
-PureWhite.AccentStepInactive = Color3.fromRGB(202, 207, 218)
-PureWhite.ToggleActive = Color3.fromRGB(28, 30, 36)
-PureWhite.ToggleInactive = Color3.fromRGB(200, 204, 214)
-PureWhite.ToggleBorderInactive = Color3.fromRGB(174, 180, 192)
-PureWhite.SliderTrack = Color3.fromRGB(204, 209, 219)
-PureWhite.SliderFill = Color3.fromRGB(28, 30, 36)
-PureWhite.Button = Color3.fromRGB(216, 220, 228)
-PureWhite.ButtonText = Color3.fromRGB(22, 24, 30)
-PureWhite.ButtonHover = Color3.fromRGB(206, 210, 220)
-PureWhite.ButtonActive = Color3.fromRGB(196, 200, 212)
-PureWhite.ButtonSecondary = Color3.fromRGB(216, 220, 228)
-PureWhite.ButtonSecondaryText = Color3.fromRGB(22, 24, 30)
-PureWhite.ButtonSecondaryHover = Color3.fromRGB(206, 210, 220)
+PureWhite.Background = Color3.fromRGB(243, 244, 246)
+PureWhite.Header = Color3.fromRGB(255, 255, 255)
+PureWhite.Sidebar = Color3.fromRGB(243, 244, 246)
+PureWhite.SidebarItem = Color3.fromRGB(233, 235, 238)
+PureWhite.SidebarItemActive = Color3.fromRGB(220, 223, 229)
+PureWhite.SectionHeader = Color3.fromRGB(248, 249, 250)
+PureWhite.Card = Color3.fromRGB(255, 255, 255)
+PureWhite.CardHover = Color3.fromRGB(248, 249, 250)
+PureWhite.Element = Color3.fromRGB(236, 238, 241)
+PureWhite.ElementHover = Color3.fromRGB(227, 229, 234)
+PureWhite.ElementActive = Color3.fromRGB(214, 217, 223)
+PureWhite.Scrollbar = Color3.fromRGB(181, 185, 194)
+PureWhite.Border = Color3.fromRGB(221, 224, 229)
+PureWhite.BorderSubtle = Color3.fromRGB(230, 232, 236)
+PureWhite.BorderFocus = Color3.fromRGB(23, 25, 30)
+PureWhite.BorderWindow = Color3.fromRGB(201, 205, 212)
+PureWhite.TextPrimary = Color3.fromRGB(21, 23, 28)
+PureWhite.TextSecondary = Color3.fromRGB(74, 79, 90)
+PureWhite.TextMuted = Color3.fromRGB(106, 112, 124)
+PureWhite.TextDisabled = Color3.fromRGB(169, 174, 184)
+PureWhite.Accent = Color3.fromRGB(23, 25, 30)
+PureWhite.AccentStep = Color3.fromRGB(23, 25, 30)
+PureWhite.AccentStepInactive = Color3.fromRGB(214, 217, 223)
+PureWhite.ToggleActive = Color3.fromRGB(23, 25, 30)
+PureWhite.ToggleInactive = Color3.fromRGB(255, 255, 255)
+PureWhite.ToggleBorderInactive = Color3.fromRGB(191, 196, 205)
+PureWhite.SliderTrack = Color3.fromRGB(217, 220, 226)
+PureWhite.SliderFill = Color3.fromRGB(23, 25, 30)
+PureWhite.Button = Color3.fromRGB(23, 25, 30)
+PureWhite.ButtonText = Color3.fromRGB(255, 255, 255)
+PureWhite.ButtonHover = Color3.fromRGB(43, 46, 54)
+PureWhite.ButtonActive = Color3.fromRGB(0, 0, 0)
+PureWhite.ButtonSecondary = Color3.fromRGB(227, 229, 234)
+PureWhite.ButtonSecondaryText = Color3.fromRGB(23, 25, 30)
+PureWhite.ButtonSecondaryHover = Color3.fromRGB(214, 217, 223)
+PureWhite.ToggleKnob = Color3.fromRGB(255, 255, 255)
+PureWhite.ToggleKnobInactive = Color3.fromRGB(255, 255, 255)
 return PureWhite
 end
 _modules["src/themes/ThemeManager"] = function()
@@ -268,13 +425,13 @@ _modules["src/size/PC"] = function()
 local PC = {
 Name = "PC",
 Scale = 1.00,
-DefaultSize = UDim2.fromOffset(740, 490),
-MinSize = Vector2.new(480, 340),
+DefaultSize = UDim2.fromOffset(760, 500),
+MinSize = Vector2.new(560, 380),
 MaxSize = Vector2.new(1280, 840),
-SidebarWidth = 190,
-HeaderHeight = 48,
+SidebarWidth = 192,
+HeaderHeight = 46,
 ModalWidth = 340,
-SmallElementHeight = 34,
+SmallElementHeight = 38,
 NormalElementHeight = 46,
 Padding = 10,
 CornerRadius = 7,
@@ -288,8 +445,8 @@ Scale = 1.10,
 DefaultSize = UDim2.fromOffset(580, 410),
 MinSize = Vector2.new(380, 270),
 MaxSize = Vector2.new(780, 520),
-SidebarWidth = 155,
-HeaderHeight = 44,
+SidebarWidth = 152,
+HeaderHeight = 46,
 ModalWidth = 290,
 SmallElementHeight = 38,
 NormalElementHeight = 50,
@@ -302,11 +459,11 @@ _modules["src/size/Tablet"] = function()
 local Tablet = {
 Name = "Tablet",
 Scale = 1.05,
-DefaultSize = UDim2.fromOffset(640, 440),
+DefaultSize = UDim2.fromOffset(680, 460),
 MinSize = Vector2.new(430, 310),
 MaxSize = Vector2.new(920, 640),
 SidebarWidth = 170,
-HeaderHeight = 46,
+HeaderHeight = 50,
 ModalWidth = 320,
 SmallElementHeight = 36,
 NormalElementHeight = 48,
@@ -326,13 +483,13 @@ local okPc, resPc = pcall(function() return require(script.Parent.PC) end)
 PC = okPc and resPc or {
 Name = "PC",
 Scale = 1.00,
-DefaultSize = UDim2.fromOffset(740, 490),
-MinSize = Vector2.new(480, 340),
+DefaultSize = UDim2.fromOffset(760, 500),
+MinSize = Vector2.new(560, 380),
 MaxSize = Vector2.new(1280, 840),
-SidebarWidth = 190,
-HeaderHeight = 48,
+SidebarWidth = 192,
+HeaderHeight = 46,
 ModalWidth = 340,
-SmallElementHeight = 34,
+SmallElementHeight = 38,
 NormalElementHeight = 46,
 Padding = 10,
 CornerRadius = 7,
@@ -341,11 +498,11 @@ local okTab, resTab = pcall(function() return require(script.Parent.Tablet) end)
 Tablet = okTab and resTab or {
 Name = "Tablet",
 Scale = 1.05,
-DefaultSize = UDim2.fromOffset(640, 440),
+DefaultSize = UDim2.fromOffset(680, 460),
 MinSize = Vector2.new(430, 310),
 MaxSize = Vector2.new(920, 640),
 SidebarWidth = 170,
-HeaderHeight = 46,
+HeaderHeight = 50,
 ModalWidth = 320,
 SmallElementHeight = 36,
 NormalElementHeight = 48,
@@ -359,8 +516,8 @@ Scale = 1.10,
 DefaultSize = UDim2.fromOffset(580, 410),
 MinSize = Vector2.new(380, 270),
 MaxSize = Vector2.new(780, 520),
-SidebarWidth = 155,
-HeaderHeight = 44,
+SidebarWidth = 152,
+HeaderHeight = 46,
 ModalWidth = 290,
 SmallElementHeight = 38,
 NormalElementHeight = 50,
@@ -646,7 +803,7 @@ local leftCol = Instance.new("ScrollingFrame")
 leftCol.Name = "LeftColumn"
 leftCol.BackgroundTransparency = 1
 leftCol.BorderSizePixel = 0
-leftCol.Size = UDim2.new(0.5, -6, 1, 0)
+leftCol.Size = UDim2.new(0.5, -1, 1, 0)
 leftCol.Position = UDim2.new(0, 0, 0, 0)
 leftCol.ScrollBarThickness = 3
 leftCol.ScrollBarImageColor3 = sbColor
@@ -658,17 +815,17 @@ leftList.SortOrder = Enum.SortOrder.LayoutOrder
 leftList.Padding = UDim.new(0, 8)
 leftList.Parent = leftCol
 local leftPadding = Instance.new("UIPadding")
-leftPadding.PaddingTop = UDim.new(0, 4)
-leftPadding.PaddingBottom = UDim.new(0, 8)
-leftPadding.PaddingLeft = UDim.new(0, 2)
-leftPadding.PaddingRight = UDim.new(0, 4)
+leftPadding.PaddingTop = UDim.new(0, 1)
+leftPadding.PaddingBottom = UDim.new(0, 2)
+leftPadding.PaddingLeft = UDim.new(0, 1)
+leftPadding.PaddingRight = UDim.new(0, 6)
 leftPadding.Parent = leftCol
 local rightCol = Instance.new("ScrollingFrame")
 rightCol.Name = "RightColumn"
 rightCol.BackgroundTransparency = 1
 rightCol.BorderSizePixel = 0
-rightCol.Size = UDim2.new(0.5, -6, 1, 0)
-rightCol.Position = UDim2.new(0.5, 6, 0, 0)
+rightCol.Size = UDim2.new(0.5, 0, 1, 0)
+rightCol.Position = UDim2.new(0.5, 0, 0, 0)
 rightCol.ScrollBarThickness = 3
 rightCol.ScrollBarImageColor3 = sbColor
 rightCol.AutomaticCanvasSize = Enum.AutomaticSize.Y
@@ -679,10 +836,10 @@ rightList.SortOrder = Enum.SortOrder.LayoutOrder
 rightList.Padding = UDim.new(0, 8)
 rightList.Parent = rightCol
 local rightPadding = Instance.new("UIPadding")
-rightPadding.PaddingTop = UDim.new(0, 4)
-rightPadding.PaddingBottom = UDim.new(0, 8)
-rightPadding.PaddingLeft = UDim.new(0, 4)
-rightPadding.PaddingRight = UDim.new(0, 2)
+rightPadding.PaddingTop = UDim.new(0, 1)
+rightPadding.PaddingBottom = UDim.new(0, 2)
+rightPadding.PaddingLeft = UDim.new(0, 1)
+rightPadding.PaddingRight = UDim.new(0, 6)
 rightPadding.Parent = rightCol
 local singleCol = Instance.new("ScrollingFrame")
 singleCol.Name = "SingleColumn"
@@ -700,9 +857,9 @@ singleList.SortOrder = Enum.SortOrder.LayoutOrder
 singleList.Padding = UDim.new(0, 8)
 singleList.Parent = singleCol
 local singlePadding = Instance.new("UIPadding")
-singlePadding.PaddingTop = UDim.new(0, 4)
-singlePadding.PaddingBottom = UDim.new(0, 10)
-singlePadding.PaddingLeft = UDim.new(0, 2)
+singlePadding.PaddingTop = UDim.new(0, 1)
+singlePadding.PaddingBottom = UDim.new(0, 2)
+singlePadding.PaddingLeft = UDim.new(0, 1)
 singlePadding.PaddingRight = UDim.new(0, 6)
 singlePadding.Parent = singleCol
 self._dualContainer = dualContainer
@@ -864,8 +1021,7 @@ local dialog = Instance.new("Frame")
 dialog.Name = "Dialog"
 dialog.AnchorPoint = Vector2.new(0.5, 0.5)
 dialog.Position = UDim2.new(0.5, 0, 0.5, 0)
-dialog.Size = UDim2.new(0.85, 0, 0, 0)
-dialog.AutomaticSize = Enum.AutomaticSize.Y
+dialog.Size = UDim2.new(0.85, 0, 0, 150)
 dialog.BackgroundColor3 = isDark and (theme.Header or Color3.fromRGB(16, 16, 19)) or Color3.fromRGB(255, 255, 255)
 dialog.BorderSizePixel = 0
 dialog.ZIndex = 101
@@ -880,17 +1036,22 @@ dConstraint.MinSize = Vector2.new(280, 130)
 dConstraint.MaxSize = Vector2.new(420, 500)
 dConstraint.Parent = dialog
 local dPad = Instance.new("UIPadding")
-dPad.PaddingTop = UDim.new(0, 14)
-dPad.PaddingBottom = UDim.new(0, 14)
-dPad.PaddingLeft = UDim.new(0, 16)
-dPad.PaddingRight = UDim.new(0, 16)
+dPad.PaddingTop = UDim.new(0, 18)
+dPad.PaddingBottom = UDim.new(0, 18)
+dPad.PaddingLeft = UDim.new(0, 18)
+dPad.PaddingRight = UDim.new(0, 18)
 dPad.Parent = dialog
 local dList = Instance.new("UIListLayout")
 dList.SortOrder = Enum.SortOrder.LayoutOrder
-dList.Padding = UDim.new(0, 10)
+dList.Padding = UDim.new(0, 12)
 dList.Parent = dialog
+local function fitDialog()
+dialog.Size = UDim2.new(0.85, 0, 0, dList.AbsoluteContentSize.Y / _liyScale(dialog) + 36)
+end
+dList:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(fitDialog)
+task.defer(fitDialog)
 local corner = Instance.new("UICorner")
-corner.CornerRadius = theme.CornerRadius or UDim.new(0, 7)
+corner.CornerRadius = theme.WindowCornerRadius or UDim.new(0, 18)
 corner.Parent = dialog
 local stroke = Instance.new("UIStroke")
 stroke.Name = "DialogStroke"
@@ -928,7 +1089,7 @@ msgLabel.ZIndex = 102
 msgLabel.Parent = dialog
 local btnRow = Instance.new("Frame")
 btnRow.Name = "Buttons"
-btnRow.Size = UDim2.new(1, 0, 0, 32)
+btnRow.Size = UDim2.new(1, 0, 0, 38)
 btnRow.BackgroundTransparency = 1
 btnRow.LayoutOrder = 3
 btnRow.ZIndex = 102
@@ -963,22 +1124,23 @@ local bCb = bData.Callback or function() end
 local isPrimary = (bVariant == "Primary")
 local btn = Instance.new("TextButton")
 btn.Name = "ModalBtn_" .. bText
-btn.Size = UDim2.new(0, math.clamp(#bText * 9 + 20, 80, 160), 1, 0)
-btn.BackgroundColor3 = isPrimary and (isDark and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24)) or (isDark and Color3.fromRGB(22, 22, 27) or Color3.fromRGB(236, 238, 243))
-btn.TextColor3 = isPrimary and (isDark and Color3.fromRGB(14, 14, 16) or Color3.fromRGB(255, 255, 255)) or (isDark and Color3.fromRGB(200, 200, 210) or Color3.fromRGB(18, 20, 24))
+btn.Size = UDim2.new(0, math.clamp(#bText * 9 + 34, 90, 180), 1, 0)
+btn.BackgroundColor3 = (_liyButton(theme, isPrimary))
+btn.TextColor3 = select(4, _liyButton(theme, isPrimary))
 btn.Font = theme.FontBold or Enum.Font.GothamBold
 btn.Text = bText
-btn.TextSize = theme.FontSizeSmall or 10
+btn.TextSize = theme.FontSizeSmall + 1
 btn.BorderSizePixel = 0
 btn.AutoButtonColor = false
 btn.ZIndex = 103
 btn.Parent = btnRow
 local bCorner = Instance.new("UICorner")
-bCorner.CornerRadius = theme.SmallCornerRadius or UDim.new(0, 5)
+bCorner.CornerRadius = UDim.new(0, 6)
 bCorner.Parent = btn
 local bStroke = Instance.new("UIStroke")
 bStroke.Name = "ButtonStroke"
-bStroke.Color = isPrimary and (isDark and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24)) or (isDark and Color3.fromRGB(42, 42, 50) or Color3.fromRGB(218, 222, 230))
+bStroke.Color = theme.Border
+bStroke.Transparency = 1
 bStroke.Thickness = 1
 bStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 bStroke.Parent = btn
@@ -990,43 +1152,45 @@ end
 else
 local cancelBtn = Instance.new("TextButton")
 cancelBtn.Name = "CancelButton"
-cancelBtn.Size = UDim2.new(0, 90, 1, 0)
-cancelBtn.BackgroundColor3 = isDark and Color3.fromRGB(22, 22, 27) or Color3.fromRGB(236, 238, 243)
+cancelBtn.Size = UDim2.new(0, math.clamp(#cancelText * 9 + 36, 100, 170), 1, 0)
+cancelBtn.BackgroundColor3 = theme.Element
 cancelBtn.AutoButtonColor = false
 cancelBtn.Text = cancelText
-cancelBtn.TextColor3 = isDark and Color3.fromRGB(200, 200, 210) or Color3.fromRGB(18, 20, 24)
+cancelBtn.TextColor3 = theme.TextSecondary
 cancelBtn.Font = theme.FontBold or Enum.Font.GothamBold
-cancelBtn.TextSize = theme.FontSizeSmall or 10
+cancelBtn.TextSize = theme.FontSizeSmall + 1
 cancelBtn.BorderSizePixel = 0
 cancelBtn.ZIndex = 103
 cancelBtn.Parent = btnRow
 local cCorner = Instance.new("UICorner")
-cCorner.CornerRadius = theme.SmallCornerRadius or UDim.new(0, 5)
+cCorner.CornerRadius = UDim.new(0, 6)
 cCorner.Parent = cancelBtn
 local cStroke = Instance.new("UIStroke")
 cStroke.Name = "ButtonStroke"
-cStroke.Color = isDark and Color3.fromRGB(42, 42, 50) or Color3.fromRGB(218, 222, 230)
+cStroke.Color = theme.Border
+cStroke.Transparency = 1
 cStroke.Thickness = 1
 cStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 cStroke.Parent = cancelBtn
 local confirmBtn = Instance.new("TextButton")
 confirmBtn.Name = "ConfirmButton"
-confirmBtn.Size = UDim2.new(0, 90, 1, 0)
-confirmBtn.BackgroundColor3 = isDark and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24)
+confirmBtn.Size = UDim2.new(0, math.clamp(#confirmText * 9 + 36, 100, 170), 1, 0)
+confirmBtn.BackgroundColor3 = (_liyButton(theme, true))
 confirmBtn.AutoButtonColor = false
 confirmBtn.Text = confirmText
-confirmBtn.TextColor3 = isDark and Color3.fromRGB(14, 14, 16) or Color3.fromRGB(255, 255, 255)
+confirmBtn.TextColor3 = _liyOn(theme.Accent)
 confirmBtn.Font = theme.FontBold or Enum.Font.GothamBold
-confirmBtn.TextSize = theme.FontSizeSmall or 10
+confirmBtn.TextSize = theme.FontSizeSmall + 1
 confirmBtn.BorderSizePixel = 0
 confirmBtn.ZIndex = 103
 confirmBtn.Parent = btnRow
 local cfCorner = Instance.new("UICorner")
-cfCorner.CornerRadius = theme.SmallCornerRadius or UDim.new(0, 5)
+cfCorner.CornerRadius = UDim.new(0, 6)
 cfCorner.Parent = confirmBtn
 local cfStroke = Instance.new("UIStroke")
 cfStroke.Name = "ButtonStroke"
-cfStroke.Color = isDark and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24)
+cfStroke.Color = theme.Border
+cfStroke.Transparency = 1
 cfStroke.Thickness = 1
 cfStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 cfStroke.Parent = confirmBtn
@@ -1058,8 +1222,8 @@ local holder = parentScreenGui:FindFirstChild("NotificationHolder")
 if not holder then
 holder = Instance.new("Frame")
 holder.Name = "NotificationHolder"
-holder.Size = UDim2.new(0, 260, 1, -20)
-holder.Position = UDim2.new(1, -270, 0, 10)
+holder.Size = UDim2.new(0, 310, 1, -24)
+holder.Position = UDim2.new(1, -322, 0, 12)
 holder.BackgroundTransparency = 1
 holder.ZIndex = 90
 holder.Parent = parentScreenGui
@@ -1067,12 +1231,13 @@ local hList = Instance.new("UIListLayout")
 hList.VerticalAlignment = Enum.VerticalAlignment.Bottom
 hList.HorizontalAlignment = Enum.HorizontalAlignment.Right
 hList.SortOrder = Enum.SortOrder.LayoutOrder
-hList.Padding = UDim.new(0, 6)
+hList.Padding = UDim.new(0, 8)
 hList.Parent = holder
 end
 local toast = Instance.new("Frame")
 toast.Name = "Toast"
-toast.Size = UDim2.new(1, 0, 0, 48)
+local messageHeight = math.clamp(game:GetService("TextService"):GetTextSize(string.gsub(tostring(message), "<[^>]+>", ""), 13, theme.FontRegular, Vector2.new(270, 1000)).Y, 15, 48)
+toast.Size = UDim2.new(1, 0, 0, 42 + messageHeight)
 toast.Position = UDim2.new(1, 300, 0, 0)
 toast.BackgroundColor3 = isDark and (theme.Header or Color3.fromRGB(16, 16, 19)) or Color3.fromRGB(255, 255, 255)
 toast.BorderSizePixel = 0
@@ -1090,9 +1255,9 @@ stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 stroke.Parent = toast
 local bar = Instance.new("Frame")
 bar.Name = "Bar"
-bar.Size = UDim2.new(0, 3, 1, -12)
-bar.Position = UDim2.new(0, 5, 0, 6)
-bar.BackgroundColor3 = isDark and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24)
+bar.Size = UDim2.new(0, 4, 1, -24)
+bar.Position = UDim2.new(0, 11, 0, 12)
+bar.BackgroundColor3 = theme.Accent
 bar.BorderSizePixel = 0
 bar.ZIndex = 92
 bar.Parent = toast
@@ -1101,26 +1266,28 @@ bCorner.CornerRadius = UDim.new(1, 0)
 bCorner.Parent = bar
 local titleLabel = Instance.new("TextLabel")
 titleLabel.Name = "Title"
-titleLabel.Size = UDim2.new(1, -20, 0, 16)
-titleLabel.Position = UDim2.new(0, 14, 0, 8)
+titleLabel.Size = UDim2.new(1, -40, 0, 18)
+titleLabel.Position = UDim2.new(0, 24, 0, 11)
 titleLabel.BackgroundTransparency = 1
 titleLabel.Text = title
 titleLabel.TextColor3 = isDark and (theme.TextPrimary or Color3.fromRGB(255, 255, 255)) or Color3.fromRGB(18, 20, 24)
 titleLabel.Font = theme.FontBold or Enum.Font.GothamBold
-titleLabel.TextSize = theme.FontSizeSmall or 10
+titleLabel.TextSize = theme.FontSizeSmall + 1
 titleLabel.TextXAlignment = Enum.TextXAlignment.Left
 titleLabel.TextTruncate = Enum.TextTruncate.AtEnd
 titleLabel.ZIndex = 92
 titleLabel.Parent = toast
 local msgLabel = Instance.new("TextLabel")
 msgLabel.Name = "Message"
-msgLabel.Size = UDim2.new(1, -20, 0, 14)
-msgLabel.Position = UDim2.new(0, 14, 0, 26)
+msgLabel.Size = UDim2.new(1, -36, 0, messageHeight)
+msgLabel.Position = UDim2.new(0, 24, 0, 30)
+msgLabel.TextWrapped = true
+msgLabel.TextYAlignment = Enum.TextYAlignment.Top
 msgLabel.BackgroundTransparency = 1
 msgLabel.Text = message
 msgLabel.TextColor3 = isDark and (theme.TextSecondary or Color3.fromRGB(160, 160, 172)) or Color3.fromRGB(80, 85, 96)
 msgLabel.Font = theme.FontRegular or Enum.Font.GothamMedium
-msgLabel.TextSize = 10
+msgLabel.TextSize = 13
 msgLabel.TextXAlignment = Enum.TextXAlignment.Left
 msgLabel.TextTruncate = Enum.TextTruncate.AtEnd
 msgLabel.ZIndex = 92
@@ -1152,18 +1319,18 @@ local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local MobilePin = {}
 MobilePin.__index = MobilePin
-local SIZE = 46
+local SIZE = 54
 local function palette(isDark, theme)
-local accent = (theme and theme.Accent) or Color3.fromRGB(0, 170, 255)
+local accent = (theme and theme.Accent) or Color3.fromRGB(127, 212, 255)
 if isDark then
 return {
-bg = Color3.fromRGB(16, 17, 21),
-bgHover = Color3.fromRGB(24, 26, 32),
+bg = (theme and theme.Header) or Color3.fromRGB(12, 17, 24),
+bgHover = (theme and theme.Element) or Color3.fromRGB(22, 32, 44),
 ring = accent,
 ringIdle = Color3.fromRGB(52, 56, 68),
 dotOn = Color3.fromRGB(46, 204, 113),
 dotOff = Color3.fromRGB(110, 116, 130),
-dotBorder = Color3.fromRGB(16, 17, 21),
+dotBorder = (theme and theme.Header) or Color3.fromRGB(12, 17, 24),
 }
 end
 return {
@@ -1195,7 +1362,7 @@ container.Active = true
 container.Modal = false
 container.Parent = screenGui
 local corner = Instance.new("UICorner")
-corner.CornerRadius = UDim.new(0, 13)
+corner.CornerRadius = UDim.new(0, 12)
 corner.Parent = container
 local pinScale = Instance.new("UIScale")
 pinScale.Name = "PinScale"
@@ -1210,7 +1377,7 @@ stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 stroke.Parent = container
 local iconImg = Instance.new("ImageLabel")
 iconImg.Name = "Logo"
-iconImg.Size = UDim2.fromOffset(30, 30)
+iconImg.Size = UDim2.fromOffset(36, 36)
 iconImg.AnchorPoint = Vector2.new(0.5, 0.5)
 iconImg.Position = UDim2.new(0.5, 0, 0.5, 0)
 iconImg.BackgroundTransparency = 1
@@ -1278,8 +1445,8 @@ local pGui = container.Parent
 local pAbs = (pGui and pGui:IsA("GuiBase2d")) and pGui.AbsolutePosition or Vector2.zero
 local pSize = (pGui and pGui:IsA("GuiBase2d") and pGui.AbsoluteSize.X > 0) and pGui.AbsoluteSize or vp
 local absSize = container.AbsoluteSize
-local w = math.max(absSize.X, 46)
-local h = math.max(absSize.Y, 46)
+local w = math.max(absSize.X, SIZE)
+local h = math.max(absSize.Y, SIZE)
 local ox = pos.X.Scale * pSize.X + pos.X.Offset
 local oy = pos.Y.Scale * pSize.Y + pos.Y.Offset
 local absX = pAbs.X + ox
@@ -1434,58 +1601,54 @@ return MobilePin
 end
 _modules["src/components/Button"] = function()
 local TweenService = game:GetService("TweenService")
+local TextService = game:GetService("TextService")
 local Button = {}
 Button.__index = Button
 function Button.new(parent, options, theme, cleanup)
-local self
 options = options or {}
 local isActionRow = (options.ButtonText ~= nil) or (options.Description ~= nil and options.Title ~= nil)
 local callback = options.Callback or options.OnClick or function() end
-local isDark = (theme.IsLight ~= true and theme.Name ~= "Pure White")
-local defaultBg = isDark and Color3.fromRGB(22, 22, 27) or Color3.fromRGB(236, 238, 243)
-local defaultHover = isDark and Color3.fromRGB(30, 30, 38) or Color3.fromRGB(224, 226, 234)
-local defaultActive = isDark and Color3.fromRGB(38, 38, 48) or Color3.fromRGB(212, 215, 224)
-local defaultTextCol = isDark and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24)
-local defaultBorderCol = isDark and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24)
+local primary = options.Primary == true or options.Accent == true or options.Style == "Primary"
+local self = setmetatable({
+_theme = theme,
+_callback = callback,
+_disabled = false,
+_isPrimary = primary,
+_conns = {},
+}, Button)
+local container, target
 if isActionRow then
 local titleText = options.Title or options.Name or "Action"
 local descText = options.Description or options.Desc or ""
 local btnText = options.ButtonText or options.Text or "Click"
-local rowContainer = Instance.new("Frame")
-rowContainer.Name = "ActionRow_" .. titleText
-rowContainer.Size = UDim2.new(1, 0, 0, descText ~= "" and 46 or 36)
-rowContainer.BackgroundColor3 = theme.Element
-rowContainer.BorderSizePixel = 0
-rowContainer.Parent = parent
-local rCorner = Instance.new("UICorner")
-rCorner.CornerRadius = theme.SmallCornerRadius or UDim.new(0, 5)
-rCorner.Parent = rowContainer
-if theme.UseStrokes then
-local stroke = Instance.new("UIStroke")
-stroke.Name = "BorderStroke"
-stroke.Color = theme.Border
-stroke.Thickness = 1
-stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-stroke.Parent = rowContainer
-end
+local btnWidth = math.clamp(TextService:GetTextSize(btnText, theme.FontSizeSmall + 1, theme.FontBold, Vector2.new(1000, 100)).X + 28, 76, 140)
+container = Instance.new("Frame")
+container.Name = "ActionRow_" .. titleText
+container.Size = UDim2.new(1, 0, 0, descText ~= "" and 54 or 42)
+container.BackgroundColor3 = theme.Element
+container.BackgroundTransparency = 1
+container.BorderSizePixel = 0
+container.Parent = parent
+_liyTile(container, theme, 10, true)
 local titleLabel = Instance.new("TextLabel")
 titleLabel.Name = "Title"
-titleLabel.Size = UDim2.new(1, -92, 0, 18)
-titleLabel.Position = UDim2.new(0, 10, 0, descText ~= "" and 6 or 9)
+titleLabel.Size = UDim2.new(1, -(btnWidth + 14), 0, 18)
+titleLabel.Position = UDim2.new(0, 2, 0, descText ~= "" and 8 or 12)
 titleLabel.BackgroundTransparency = 1
 titleLabel.Text = titleText
 titleLabel.TextColor3 = theme.TextPrimary
-titleLabel.Font = theme.FontBold
+titleLabel.Font = theme.FontRegular
 titleLabel.TextSize = theme.FontSizeRegular
 titleLabel.TextXAlignment = Enum.TextXAlignment.Left
 titleLabel.TextTruncate = Enum.TextTruncate.AtEnd
 titleLabel.Active = false
-titleLabel.Parent = rowContainer
+titleLabel.Parent = container
+_liyFitLabel(titleLabel, theme.FontSizeRegular, 11)
 if descText ~= "" then
 local descLabel = Instance.new("TextLabel")
 descLabel.Name = "Description"
-descLabel.Size = UDim2.new(1, -90, 0, 14)
-descLabel.Position = UDim2.new(0, 10, 0, 25)
+descLabel.Size = UDim2.new(1, -(btnWidth + 14), 0, 16)
+descLabel.Position = UDim2.new(0, 2, 0, 28)
 descLabel.BackgroundTransparency = 1
 descLabel.Text = descText
 descLabel.TextColor3 = theme.TextMuted
@@ -1494,157 +1657,140 @@ descLabel.TextSize = theme.FontSizeSmall
 descLabel.TextXAlignment = Enum.TextXAlignment.Left
 descLabel.TextTruncate = Enum.TextTruncate.AtEnd
 descLabel.Active = false
-descLabel.Parent = rowContainer
+descLabel.Parent = container
+_liyWrapDesc(container, descLabel, 54)
 end
-local actionBtn = Instance.new("TextButton")
-actionBtn.Name = "ActionButton"
-actionBtn.Size = UDim2.new(0, 68, 0, 26)
-actionBtn.Position = UDim2.new(1, -78, 0.5, -13)
-actionBtn.BackgroundColor3 = defaultBg
-actionBtn.AutoButtonColor = false
-actionBtn.Text = btnText
-actionBtn.TextColor3 = defaultTextCol
-actionBtn.Font = theme.FontBold
-actionBtn.TextSize = theme.FontSizeSmall
-actionBtn.BorderSizePixel = 0
-actionBtn.Active = true
-actionBtn.ZIndex = 5
-actionBtn.Parent = rowContainer
-local abCorner = Instance.new("UICorner")
-abCorner.CornerRadius = theme.SmallCornerRadius or UDim.new(0, 4)
-abCorner.Parent = actionBtn
-local abStroke = Instance.new("UIStroke")
-abStroke.Name = "ButtonStroke"
-abStroke.Color = defaultBorderCol
-abStroke.Thickness = 1
-abStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-abStroke.Parent = actionBtn
-local lastTrigger = 0
-local function trigger()
-local now = os.clock()
-if now - lastTrigger < 0.12 then return end
-lastTrigger = now
-task.spawn(callback)
-end
-local clickConn = actionBtn.Activated:Connect(trigger)
-local hConn = actionBtn.MouseEnter:Connect(function()
-local curDark = (self and self._theme and (self._theme.IsLight ~= true and self._theme.Name ~= "Pure White"))
-if curDark == nil then curDark = isDark end
-local curHov = curDark and Color3.fromRGB(30, 30, 38) or Color3.fromRGB(224, 226, 234)
-local anim = (self and self._theme and self._theme.AnimationFast) or theme.AnimationFast
-TweenService:Create(actionBtn, TweenInfo.new(anim), { BackgroundColor3 = curHov }):Play()
-end)
-local lConn = actionBtn.MouseLeave:Connect(function()
-local curDark = (self and self._theme and (self._theme.IsLight ~= true and self._theme.Name ~= "Pure White"))
-if curDark == nil then curDark = isDark end
-local curBg = curDark and Color3.fromRGB(22, 22, 27) or Color3.fromRGB(236, 238, 243)
-local anim = (self and self._theme and self._theme.AnimationFast) or theme.AnimationFast
-TweenService:Create(actionBtn, TweenInfo.new(anim), { BackgroundColor3 = curBg }):Play()
-end)
-if cleanup then
-cleanup:Add(clickConn)
-cleanup:Add(hConn)
-cleanup:Add(lConn)
-cleanup:Add(rowContainer)
-end
-self = setmetatable({
-_container = rowContainer,
-_actionBtn = actionBtn,
-_actionStroke = abStroke,
-_theme = theme,
-_callback = callback,
-_conns = { clickConn, hConn, lConn },
-}, Button)
-return self
-end
+target = Instance.new("TextButton")
+target.Name = "ActionButton"
+target.Size = UDim2.new(0, btnWidth, 0, 28)
+target.Position = UDim2.new(1, -btnWidth, 0.5, -14)
+target.Text = btnText
+target.Font = theme.FontBold
+target.TextSize = theme.FontSizeSmall + 1
+target.ZIndex = 5
+target.Parent = container
+self._actionBtn = target
+self._titleLabel = titleLabel
+else
 local text = options.Text or options.Name or options.Title or "Button"
-local container = Instance.new("TextButton")
+container = Instance.new("TextButton")
 container.Name = "Button_" .. text
-container.Size = UDim2.new(1, 0, 0, theme.SmallElementHeight or 32)
-container.BackgroundColor3 = defaultBg
-container.AutoButtonColor = false
+container.Size = UDim2.new(1, 0, 0, theme.SmallElementHeight or 38)
 container.Text = ""
-container.BorderSizePixel = 0
-container.Active = true
 container.Parent = parent
-local corner = Instance.new("UICorner")
-corner.CornerRadius = theme.SmallCornerRadius or UDim.new(0, 5)
-corner.Parent = container
-local stroke = Instance.new("UIStroke")
-stroke.Name = "ButtonStroke"
-stroke.Color = defaultBorderCol
-stroke.Thickness = 1
-stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-stroke.Parent = container
+target = container
 local label = Instance.new("TextLabel")
 label.Name = "Label"
-label.Size = UDim2.new(1, -8, 1, 0)
-label.Position = UDim2.new(0, 4, 0, 0)
+label.Size = UDim2.new(1, -12, 1, 0)
+label.Position = UDim2.new(0, 6, 0, 0)
 label.BackgroundTransparency = 1
 label.Text = text
-label.TextColor3 = defaultTextCol
 label.Font = theme.FontBold
-label.TextScaled = true
-label.TextSize = theme.FontSizeRegular
+label.TextSize = options.TextSize or theme.FontSizeRegular
 label.TextXAlignment = Enum.TextXAlignment.Center
+label.TextTruncate = Enum.TextTruncate.AtEnd
 label.Active = false
 label.Parent = container
-local sizeConstraint = Instance.new("UITextSizeConstraint")
-sizeConstraint.MinTextSize = 9
-sizeConstraint.MaxTextSize = options.TextSize or (theme.FontSizeRegular or 13)
-sizeConstraint.Parent = label
-self = setmetatable({
-_container = container,
-_label = label,
-_stroke = stroke,
-_theme = theme,
-_callback = callback,
-_disabled = false,
-_conns = {},
-}, Button)
-local hoverConn = container.MouseEnter:Connect(function()
+_liyFitLabel(label, options.TextSize or theme.FontSizeRegular, 10)
+self._label = label
+local arrow = Instance.new("ImageLabel")
+arrow.Name = "Arrow"
+arrow.Size = UDim2.fromOffset(14, 14)
+arrow.Position = UDim2.new(1, -24, 0.5, -7)
+arrow.BackgroundTransparency = 1
+arrow.Image = "rbxassetid://136111683851629"
+arrow.ImageRectSize = Vector2.new(24, 24)
+arrow.ImageRectOffset = Vector2.new(625, 25)
+arrow.ImageColor3 = theme.TextMuted
+arrow.Rotation = -90
+arrow.Visible = false
+arrow.Active = false
+arrow.Parent = container
+self._arrow = arrow
+local function fitArrow()
+arrow.Visible = container.AbsoluteSize.X / _liyScale(container) >= 215
+end
+container:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitArrow)
+fitArrow()
+end
+target.AutoButtonColor = false
+target.BorderSizePixel = 0
+target.Active = true
+local corner = Instance.new("UICorner")
+corner.CornerRadius = theme.PillCornerRadius or UDim.new(1, 0)
+corner.Parent = target
+local shade = Instance.new("UIGradient")
+shade.Name = "Shade"
+shade.Rotation = 90
+shade.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(212, 214, 220))
+shade.Parent = target
+-- Kept for scripts that colour the outline themselves; hidden in the default look
+local stroke = Instance.new("UIStroke")
+stroke.Name = "ButtonStroke"
+stroke.Thickness = 1
+stroke.Transparency = 0
+stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+stroke.Parent = target
+local shine = Instance.new("UIGradient")
+shine.Rotation = 90
+shine.Transparency = NumberSequence.new(0.84, 0.92)
+shine.Parent = stroke
+if self._actionBtn then self._actionStroke = stroke else self._stroke = stroke end
+self._container = container
+self._target = target
+self:_paint()
+local function tint(pick)
 if self._disabled then return end
-local curDark = (self._theme.IsLight ~= true and self._theme.Name ~= "Pure White")
-local curHover = curDark and Color3.fromRGB(30, 30, 38) or Color3.fromRGB(224, 226, 234)
-TweenService:Create(container, TweenInfo.new(self._theme.AnimationFast), { BackgroundColor3 = curHover }):Play()
-end)
-local leaveConn = container.MouseLeave:Connect(function()
-if self._disabled then return end
-local curDark = (self._theme.IsLight ~= true and self._theme.Name ~= "Pure White")
-local curBg = curDark and Color3.fromRGB(22, 22, 27) or Color3.fromRGB(236, 238, 243)
-TweenService:Create(container, TweenInfo.new(self._theme.AnimationFast), { BackgroundColor3 = curBg }):Play()
-end)
-local downConn = container.MouseButton1Down:Connect(function()
-if self._disabled then return end
-local curDark = (self._theme.IsLight ~= true and self._theme.Name ~= "Pure White")
-local curActive = curDark and Color3.fromRGB(38, 38, 48) or Color3.fromRGB(212, 215, 224)
-TweenService:Create(container, TweenInfo.new(self._theme.AnimationFast), { BackgroundColor3 = curActive }):Play()
-end)
-local upConn = container.MouseButton1Up:Connect(function()
-if self._disabled then return end
-local curDark = (self._theme.IsLight ~= true and self._theme.Name ~= "Pure White")
-local curHover = curDark and Color3.fromRGB(30, 30, 38) or Color3.fromRGB(224, 226, 234)
-TweenService:Create(container, TweenInfo.new(self._theme.AnimationFast), { BackgroundColor3 = curHover }):Play()
-end)
-local lastBtn = 0
-local function triggerBtn()
+local palette = self._theme
+local bg, hover, active = _liyButton(palette, self._isPrimary)
+local info = TweenInfo.new(palette.AnimationFast or 0.15)
+if self._arrow then
+TweenService:Create(self._arrow, info, { ImageColor3 = pick > 1 and palette.TextSecondary or palette.TextMuted }):Play()
+end
+TweenService:Create(target, info, { BackgroundColor3 = pick == 1 and bg or pick == 2 and hover or active }):Play()
+end
+local last = 0
+self._conns = {
+target.MouseEnter:Connect(function() tint(2) end),
+target.MouseLeave:Connect(function() tint(1) end),
+target.MouseButton1Down:Connect(function() tint(3) end),
+target.MouseButton1Up:Connect(function() tint(2) end),
+target.Activated:Connect(function()
 local now = os.clock()
-if now - lastBtn < 0.12 then return end
-lastBtn = now
+if now - last < 0.12 then return end
+last = now
 if self._disabled then return end
 task.spawn(self._callback)
+if game:GetService("UserInputService"):GetLastInputType() == Enum.UserInputType.Touch then
+task.delay(0.2, tint, 1)
 end
-local clickConn = container.Activated:Connect(triggerBtn)
-self._conns = { hoverConn, leaveConn, downConn, upConn, clickConn }
+end),
+}
 if cleanup then
-cleanup:Add(hoverConn)
-cleanup:Add(leaveConn)
-cleanup:Add(downConn)
-cleanup:Add(upConn)
-cleanup:Add(clickConn)
+for _, conn in ipairs(self._conns) do
+cleanup:Add(conn)
+end
 cleanup:Add(container)
 end
 return self
+end
+function Button:_paint()
+if self._arrow then self._arrow.ImageColor3 = self._theme.TextMuted end
+local bg, _, _, text = _liyButton(self._theme, self._isPrimary)
+self._target:SetAttribute("LiyPrimary", self._isPrimary == true)
+self._target.BackgroundColor3 = bg
+self._target.BackgroundTransparency = self._disabled and 0.5 or 0
+local color = self._disabled and self._theme.TextDisabled or text
+if self._label then self._label.TextColor3 = color end
+if self._actionBtn then self._actionBtn.TextColor3 = color end
+local stroke = self._actionStroke or self._stroke
+if stroke then stroke.Color = text end
+local shade = self._target:FindFirstChild("Shade")
+if shade then shade.Color = _liyShade(self._theme) end
+end
+function Button:SetPrimary(state)
+self._isPrimary = state == true
+self:_paint()
 end
 function Button:SetText(text)
 if self._label then self._label.Text = text end
@@ -1652,53 +1798,23 @@ if self._actionBtn then self._actionBtn.Text = text end
 end
 function Button:SetDisabled(state)
 self._disabled = state == true
-if self._container:IsA("TextButton") then
-self._container.AutoButtonColor = not self._disabled
+self:_paint()
 end
-if self._label then
-self._label.TextColor3 = self._disabled and self._theme.TextDisabled or (self._theme.IsLight and Color3.fromRGB(18, 20, 24) or Color3.fromRGB(255, 255, 255))
-end
-end
-function Button:SetTheme(newTheme, isDark)
+function Button:SetTheme(newTheme)
 self._theme = newTheme
-if isDark == nil then
-isDark = (newTheme.IsLight ~= true and newTheme.Name ~= "Pure White")
-end
-local defaultBg = isDark and Color3.fromRGB(22, 22, 27) or Color3.fromRGB(236, 238, 243)
-local defaultTextCol = isDark and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24)
-local defaultBorderCol = isDark and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24)
-if self._actionBtn then
-if self._container then
-self._container.BackgroundColor3 = newTheme.Element
-local st = self._container:FindFirstChild("BorderStroke")
-if st then st.Color = newTheme.Border end
-end
-local title = self._container and self._container:FindFirstChild("Title")
-if title then title.TextColor3 = newTheme.TextPrimary end
-local desc = self._container and self._container:FindFirstChild("Description")
+if self._actionBtn and self._container then
+_liyTilePaint(self._container, newTheme)
+if self._titleLabel then self._titleLabel.TextColor3 = newTheme.TextPrimary end
+local desc = self._container:FindFirstChild("Description")
 if desc then desc.TextColor3 = newTheme.TextMuted end
-self._actionBtn.BackgroundColor3 = defaultBg
-self._actionBtn.TextColor3 = defaultTextCol
-if self._actionStroke then self._actionStroke.Color = defaultBorderCol end
-else
-if self._container then
-self._container.BackgroundColor3 = defaultBg
 end
-if self._stroke then
-self._stroke.Color = defaultBorderCol
-end
-if self._label then
-self._label.TextColor3 = defaultTextCol
-end
-end
+self:_paint()
 end
 function Button:Destroy()
-if self._conns then
-for _, c in ipairs(self._conns) do
+for _, c in ipairs(self._conns or {}) do
 if c and c.Connected then c:Disconnect() end
 end
 self._conns = {}
-end
 if self._container then
 self._container:Destroy()
 self._container = nil
@@ -1725,7 +1841,7 @@ row.Parent = parent
 local layout = Instance.new("UIListLayout")
 layout.FillDirection = Enum.FillDirection.Horizontal
 layout.SortOrder = Enum.SortOrder.LayoutOrder
-layout.Padding = UDim.new(0, 6)
+layout.Padding = UDim.new(0, 8)
 layout.Parent = row
 local self = setmetatable({
 _container = row,
@@ -1747,7 +1863,7 @@ end
 function ButtonGroup:_rebalanceSizes()
 local count = #self._buttons
 if count == 0 then return end
-local gapTotal = (count - 1) * 6
+local gapTotal = (count - 1) * 8
 local widthScale = 1 / count
 for idx, btn in ipairs(self._buttons) do
 btn._container.LayoutOrder = idx
@@ -1778,6 +1894,7 @@ return ButtonGroup
 end
 _modules["src/components/Toggle"] = function()
 local TweenService = game:GetService("TweenService")
+local TickSheet = "rbxassetid://136111683851629"
 local Toggle = {}
 Toggle.__index = Toggle
 function Toggle.new(parent, options, theme, cleanup)
@@ -1788,43 +1905,39 @@ local defaultState = options.Default == true
 local callback = options.Callback or options.OnChange or function() end
 local container = Instance.new("TextButton")
 container.Name = "Toggle_" .. text
-container.Size = UDim2.new(1, 0, 0, desc and 46 or (theme.SmallElementHeight or 34))
+container.Size = UDim2.new(1, 0, 0, desc and 54 or 36)
 container.BackgroundColor3 = theme.Element
+container.BackgroundTransparency = 1
 container.AutoButtonColor = false
 container.Text = ""
 container.BorderSizePixel = 0
 container.Active = true
 container.Parent = parent
+container:SetAttribute("LiyOn", defaultState == true)
+_liyTile(container, theme, 10, false)
 local corner = Instance.new("UICorner")
 corner.CornerRadius = theme.SmallCornerRadius or UDim.new(0, 5)
 corner.Parent = container
-if theme.UseStrokes then
-local stroke = Instance.new("UIStroke")
-stroke.Name = "BorderStroke"
-stroke.Color = theme.Border
-stroke.Thickness = 1
-stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-stroke.Parent = container
-end
 local label = Instance.new("TextLabel")
 label.Name = "Label"
-label.Size = UDim2.new(1, -54, 0, 18)
-label.Position = UDim2.new(0, 10, 0, desc and 6 or 8)
+label.Size = desc and UDim2.new(1, -30, 0, 18) or UDim2.new(1, -30, 1, 0)
+label.Position = UDim2.new(0, 28, 0, desc and 8 or 0)
 label.BackgroundTransparency = 1
 label.Text = text
 label.TextColor3 = theme.TextPrimary
-label.Font = theme.FontBold
-label.TextSize = 11
+label.Font = theme.FontRegular
+label.TextSize = theme.FontSizeRegular
 label.TextXAlignment = Enum.TextXAlignment.Left
 label.TextTruncate = Enum.TextTruncate.AtEnd
 label.Active = false
 label.Parent = container
+_liyFitLabel(label, theme.FontSizeRegular, 11)
 local descLabel = nil
 if desc then
 descLabel = Instance.new("TextLabel")
 descLabel.Name = "Description"
-descLabel.Size = UDim2.new(1, -54, 0, 14)
-descLabel.Position = UDim2.new(0, 10, 0, 26)
+descLabel.Size = UDim2.new(1, -30, 0, 16)
+descLabel.Position = UDim2.new(0, 28, 0, 28)
 descLabel.BackgroundTransparency = 1
 descLabel.Text = desc
 descLabel.TextColor3 = theme.TextMuted
@@ -1834,17 +1947,18 @@ descLabel.TextXAlignment = Enum.TextXAlignment.Left
 descLabel.TextTruncate = Enum.TextTruncate.AtEnd
 descLabel.Active = false
 descLabel.Parent = container
+_liyWrapDesc(container, descLabel, 54)
 end
 local switch = Instance.new("Frame")
 switch.Name = "Switch"
-switch.Size = UDim2.new(0, 32, 0, 16)
-switch.Position = UDim2.new(1, -40, 0.5, -8)
+switch.Size = UDim2.new(0, 18, 0, 18)
+switch.Position = desc and UDim2.new(0, 1, 0, 8) or UDim2.new(0, 1, 0.5, -9)
 switch.BackgroundColor3 = defaultState and theme.ToggleActive or theme.ToggleInactive
 switch.BorderSizePixel = 0
 switch.Active = false
 switch.Parent = container
 local switchCorner = Instance.new("UICorner")
-switchCorner.CornerRadius = UDim.new(1, 0)
+switchCorner.CornerRadius = UDim.new(0, 5)
 switchCorner.Parent = switch
 local switchStroke = Instance.new("UIStroke")
 switchStroke.Name = "SwitchStroke"
@@ -1854,8 +1968,9 @@ switchStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 switchStroke.Parent = switch
 local knob = Instance.new("Frame")
 knob.Name = "Knob"
-knob.Size = UDim2.new(0, 12, 0, 12)
-knob.Position = defaultState and UDim2.new(1, -14, 0.5, -6) or UDim2.new(0, 2, 0.5, -6)
+knob.Size = UDim2.new(0, 0, 0, 0)
+knob.BackgroundTransparency = 1
+knob.Position = defaultState and UDim2.new(1, 0, 0.5, 0) or UDim2.new(0, 0, 0.5, 0)
 knob.BackgroundColor3 = defaultState and theme.ToggleKnob or theme.ToggleKnobInactive
 knob.BorderSizePixel = 0
 knob.Active = false
@@ -1863,6 +1978,17 @@ knob.Parent = switch
 local knobCorner = Instance.new("UICorner")
 knobCorner.CornerRadius = UDim.new(1, 0)
 knobCorner.Parent = knob
+local tick = Instance.new("ImageLabel")
+tick.Name = "Tick"
+tick.Size = UDim2.fromOffset(14, 14)
+tick.Position = UDim2.new(0.5, -7, 0.5, -7)
+tick.BackgroundTransparency = 1
+tick.Image = TickSheet
+tick.ImageRectSize = Vector2.new(24, 24)
+tick.ImageRectOffset = Vector2.new(175, 450)
+tick.ImageColor3 = _liyOn(theme.ToggleActive)
+tick.ImageTransparency = defaultState and 0 or 1
+tick.Parent = switch
 local self = setmetatable({
 _container = container,
 _label = label,
@@ -1870,6 +1996,7 @@ _descLabel = descLabel,
 _switch = switch,
 _switchStroke = switchStroke,
 _knob = knob,
+_tick = tick,
 _theme = theme,
 _state = defaultState,
 _callback = callback,
@@ -1880,8 +2007,12 @@ local function updateVisual(animate)
 local animTime = animate and (self._theme.AnimationFast or 0.15) or 0
 local targetSwitchColor = self._state and self._theme.ToggleActive or self._theme.ToggleInactive
 local targetStrokeColor = self._state and self._theme.ToggleActive or self._theme.ToggleBorderInactive
+self._container:SetAttribute("LiyOn", self._state)
+_liyTilePaint(self._container, self._theme)
+self._tick.ImageColor3 = _liyOn(self._theme.ToggleActive)
+self._tick.ImageTransparency = self._state and 0 or 1
 local targetKnobColor = self._state and self._theme.ToggleKnob or self._theme.ToggleKnobInactive
-local targetKnobPos = self._state and UDim2.new(1, -14, 0.5, -6) or UDim2.new(0, 2, 0.5, -6)
+local targetKnobPos = self._state and UDim2.new(1, 0, 0.5, 0) or UDim2.new(0, 0, 0.5, 0)
 if animTime > 0 then
 TweenService:Create(switch, TweenInfo.new(animTime), { BackgroundColor3 = targetSwitchColor }):Play()
 TweenService:Create(switchStroke, TweenInfo.new(animTime), { Color = targetStrokeColor }):Play()
@@ -1920,8 +2051,12 @@ self._state = state == true
 local animTime = self._theme.AnimationFast or 0.15
 local targetSwitchColor = self._state and self._theme.ToggleActive or self._theme.ToggleInactive
 local targetStrokeColor = self._state and self._theme.ToggleActive or self._theme.ToggleBorderInactive
+self._container:SetAttribute("LiyOn", self._state)
+_liyTilePaint(self._container, self._theme)
+self._tick.ImageColor3 = _liyOn(self._theme.ToggleActive)
+self._tick.ImageTransparency = self._state and 0 or 1
 local targetKnobColor = self._state and self._theme.ToggleKnob or self._theme.ToggleKnobInactive
-local targetKnobPos = self._state and UDim2.new(1, -14, 0.5, -6) or UDim2.new(0, 2, 0.5, -6)
+local targetKnobPos = self._state and UDim2.new(1, 0, 0.5, 0) or UDim2.new(0, 0, 0.5, 0)
 TweenService:Create(self._switch, TweenInfo.new(animTime), { BackgroundColor3 = targetSwitchColor }):Play()
 TweenService:Create(self._switchStroke, TweenInfo.new(animTime), { Color = targetStrokeColor }):Play()
 TweenService:Create(self._knob, TweenInfo.new(animTime), {
@@ -1936,7 +2071,7 @@ end
 function Toggle:SetTheme(newTheme)
 self._theme = newTheme
 if self._container then
-self._container.BackgroundColor3 = newTheme.Element
+_liyTilePaint(self._container, newTheme)
 local st = self._container:FindFirstChild("BorderStroke")
 if st then st.Color = newTheme.Border end
 end
@@ -1975,7 +2110,7 @@ function ToggleGroup.new(parent, options, theme, cleanup, toggleModule)
 options = options or {}
 local toggleCtor = toggleModule or Toggle
 local isDown = options.Direction == "Down"
-local h = theme.SmallElementHeight or 34
+local h = theme.SmallElementHeight or 38
 local row = Instance.new("Frame")
 row.Name = "ToggleGroup"
 row.Size = UDim2.new(1, 0, 0, h)
@@ -1985,7 +2120,7 @@ row.Parent = parent
 local layout = Instance.new("UIListLayout")
 layout.FillDirection = isDown and Enum.FillDirection.Vertical or Enum.FillDirection.Horizontal
 layout.SortOrder = Enum.SortOrder.LayoutOrder
-layout.Padding = UDim.new(0, 6)
+layout.Padding = UDim.new(0, isDown and 6 or 8)
 layout.Parent = row
 local self = setmetatable({
 _container = row,
@@ -2008,7 +2143,7 @@ end
 function ToggleGroup:_rebalanceSizes()
 local count = #self._toggles
 if count == 0 then return end
-local defaultH = self._theme.SmallElementHeight or 34
+local defaultH = self._theme.SmallElementHeight or 38
 if self._isDown then
 local totalH = 0
 for idx, t in ipairs(self._toggles) do
@@ -2022,10 +2157,11 @@ else
 local maxH = defaultH
 for _, t in ipairs(self._toggles) do
 local itemH = (t._container and t._container.Size.Y.Offset > 0) and t._container.Size.Y.Offset or defaultH
+if t._descLabel then itemH = math.max(itemH, 54) end
 if itemH > maxH then maxH = itemH end
 end
 self._container.Size = UDim2.new(1, 0, 0, maxH)
-local gapTotal = (count - 1) * 6
+local gapTotal = (count - 1) * 8
 local widthScale = 1 / count
 for idx, t in ipairs(self._toggles) do
 t._container.LayoutOrder = idx
@@ -2037,6 +2173,11 @@ function ToggleGroup:AddToggle(options)
 local t = self._toggleCtor.new(self._container, options, self._theme, self._cleanup)
 table.insert(self._toggles, t)
 self:_rebalanceSizes()
+if self._isDown and t._descLabel then
+t._container:GetPropertyChangedSignal("Size"):Connect(function()
+self:_rebalanceSizes()
+end)
+end
 return t
 end
 function ToggleGroup:GetToggles()
@@ -2096,38 +2237,33 @@ local callback = options.Callback or options.OnChange or function() end
 local customGradient = options.Gradient
 local container = Instance.new("Frame")
 container.Name = "Slider_" .. text
-container.Size = UDim2.new(1, 0, 0, 44)
+container.Size = UDim2.new(1, 0, 0, 52)
 container.BackgroundColor3 = theme.Element
+container.BackgroundTransparency = 1
 container.BorderSizePixel = 0
 container.ClipsDescendants = false
 container.Parent = parent
+_liyTile(container, theme, 10, false)
 local corner = Instance.new("UICorner")
 corner.CornerRadius = theme.SmallCornerRadius or UDim.new(0, 6)
 corner.Parent = container
-if theme.UseStrokes then
-local stroke = Instance.new("UIStroke")
-stroke.Name = "BorderStroke"
-stroke.Color = theme.Border
-stroke.Thickness = 1
-stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-stroke.Parent = container
-end
 local label = Instance.new("TextLabel")
 label.Name = "Label"
-label.Size = UDim2.new(1, -90, 0, 16)
-label.Position = UDim2.new(0, 10, 0, 5)
+label.Size = UDim2.new(1, -56, 0, 20)
+label.Position = UDim2.new(0, 2, 0, 6)
 label.BackgroundTransparency = 1
 label.Text = text
 label.TextColor3 = theme.TextPrimary
-label.Font = theme.FontBold
-label.TextSize = theme.FontSizeSmall or 12
+label.Font = theme.FontRegular
+label.TextSize = theme.FontSizeRegular
 label.TextXAlignment = Enum.TextXAlignment.Left
 label.TextTruncate = Enum.TextTruncate.AtEnd
 label.Parent = container
+_liyFitLabel(label, theme.FontSizeRegular, 11)
 local track = Instance.new("TextButton")
 track.Name = "Track"
-track.Size = UDim2.new(1, -20, 0, 16)
-track.Position = UDim2.new(0, 10, 0, 23)
+track.Size = UDim2.new(1, -4, 0, 22)
+track.Position = UDim2.new(0, 2, 0, 27)
 track.BackgroundTransparency = 1
 track.AutoButtonColor = false
 track.Text = ""
@@ -2149,7 +2285,7 @@ local trackStroke = Instance.new("UIStroke")
 trackStroke.Name = "TrackStroke"
 trackStroke.Color = theme.Border or Color3.fromRGB(36, 40, 56)
 trackStroke.Thickness = 1
-trackStroke.Transparency = 0.4
+trackStroke.Transparency = 1
 trackStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 trackStroke.Parent = bar
 local fill = Instance.new("Frame")
@@ -2168,7 +2304,7 @@ knob.Name = "Knob"
 knob.Size = UDim2.fromOffset(12, 12)
 knob.AnchorPoint = Vector2.new(0.5, 0.5)
 knob.Position = UDim2.new(1, 0, 0.5, 0)
-knob.BackgroundColor3 = Color3.fromRGB(245, 248, 255)
+knob.BackgroundColor3 = theme.SliderFill
 knob.BorderSizePixel = 0
 knob.Active = false
 knob.ZIndex = 4
@@ -2179,16 +2315,10 @@ knobCorner.Parent = knob
 local knobStroke = Instance.new("UIStroke")
 knobStroke.Name = "KnobStroke"
 knobStroke.Color = theme.SliderFill or Color3.fromRGB(0, 170, 255)
-knobStroke.Thickness = 2
+knobStroke.Thickness = 0
 knobStroke.Parent = knob
 local isLightInit = (theme and (theme.IsLight == true or theme.Name == "Pure White"))
-local defaultGradient = isLightInit and ColorSequence.new({
-ColorSequenceKeypoint.new(0, Color3.fromRGB(40, 44, 52)),
-ColorSequenceKeypoint.new(1, Color3.fromRGB(20, 22, 26)),
-}) or ColorSequence.new({
-ColorSequenceKeypoint.new(0, Color3.fromRGB(215, 220, 235)),
-ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 255, 255)),
-})
+local defaultGradient = ColorSequence.new(Color3.fromRGB(118, 123, 136), Color3.new(1, 1, 1))
 local fillGrad = Instance.new("UIGradient")
 fillGrad.Name = "FillGradient"
 fillGrad.Color = customGradient or defaultGradient
@@ -2196,15 +2326,25 @@ fillGrad.Parent = fill
 local initRel = math.clamp((defaultVal - minVal) / (maxVal - minVal), 0, 1)
 local valueLabel = Instance.new("TextLabel")
 valueLabel.Name = "ValueLabel"
-valueLabel.Size = UDim2.new(0, 76, 0, 16)
-valueLabel.Position = UDim2.new(1, -10, 0, 5)
+valueLabel.Size = UDim2.new(0, 0, 0, 20)
+valueLabel.AutomaticSize = Enum.AutomaticSize.X
+valueLabel.Position = UDim2.new(1, 1, 0, 6)
 valueLabel.AnchorPoint = Vector2.new(1, 0)
-valueLabel.BackgroundTransparency = 1
+valueLabel.BackgroundColor3 = theme.Element
+valueLabel.BorderSizePixel = 0
+valueLabel:SetAttribute("LiyChip", true)
+local chipCorner = Instance.new("UICorner")
+chipCorner.CornerRadius = UDim.new(0, 5)
+chipCorner.Parent = valueLabel
+local chipPad = Instance.new("UIPadding")
+chipPad.PaddingLeft = UDim.new(0, 7)
+chipPad.PaddingRight = UDim.new(0, 7)
+chipPad.Parent = valueLabel
 valueLabel.Text = formatValue(defaultVal, stepVal, suffix, decimals)
 local isLightInit = (theme and (theme.IsLight == true or theme.Name == "Pure White"))
-valueLabel.TextColor3 = (theme.TextSecondary or Color3.fromRGB(152, 158, 170))
+valueLabel.TextColor3 = _liyAccentText(theme)
 valueLabel.Font = theme.FontBold
-valueLabel.TextSize = 12
+valueLabel.TextSize = theme.FontSizeRegular
 valueLabel.TextXAlignment = Enum.TextXAlignment.Right
 valueLabel.ZIndex = 10
 valueLabel.Parent = container
@@ -2215,6 +2355,7 @@ _valueLabel = valueLabel,
 _track = bar,
 _hitbox = track,
 _knobStroke = knobStroke,
+_sliderKnob = knob,
 _trackStroke = trackStroke,
 _fill = fill,
 _fillGrad = fillGrad,
@@ -2243,7 +2384,7 @@ local finalRel = (quantized - self._min) / (self._max - self._min)
 fill.Size = UDim2.new(finalRel, 0, 1, 0)
 valueLabel.Text = formatValue(quantized, self._step, self._suffix, self._decimals)
 local isLight = self._theme and (self._theme.IsLight == true or self._theme.Name == "Pure White")
-valueLabel.TextColor3 = (self._theme.TextSecondary or Color3.fromRGB(152, 158, 170))
+valueLabel.TextColor3 = _liyAccentText(self._theme)
 task.spawn(self._callback, quantized)
 end
 fill.Size = UDim2.new(initRel, 0, 1, 0)
@@ -2283,7 +2424,7 @@ local rel = (val - self._min) / (self._max - self._min)
 self._fill.Size = UDim2.new(rel, 0, 1, 0)
 self._valueLabel.Text = formatValue(val, self._step, self._suffix, self._decimals)
 local isLight = self._theme and (self._theme.IsLight == true or self._theme.Name == "Pure White")
-self._valueLabel.TextColor3 = (self._theme.TextSecondary or Color3.fromRGB(152, 158, 170))
+self._valueLabel.TextColor3 = _liyAccentText(self._theme)
 task.spawn(self._callback, val)
 end
 function Slider:GetValue()
@@ -2292,7 +2433,7 @@ end
 function Slider:SetTheme(newTheme)
 self._theme = newTheme
 if self._container then
-self._container.BackgroundColor3 = newTheme.Element
+_liyTilePaint(self._container, newTheme)
 local st = self._container:FindFirstChild("BorderStroke")
 if st then st.Color = newTheme.Border end
 end
@@ -2308,23 +2449,20 @@ end
 if self._fill then
 self._fill.BackgroundColor3 = newTheme.SliderFill or Color3.fromRGB(255, 255, 255)
 end
+if self._sliderKnob then
+self._sliderKnob.BackgroundColor3 = newTheme.SliderFill
+end
 if self._knobStroke then
 self._knobStroke.Color = newTheme.SliderFill or Color3.fromRGB(0, 170, 255)
 end
 if self._fillGrad and not self._customGradient then
 local isLight = (newTheme and (newTheme.IsLight == true or newTheme.Name == "Pure White"))
-self._fillGrad.Color = isLight and ColorSequence.new({
-ColorSequenceKeypoint.new(0, Color3.fromRGB(40, 44, 52)),
-ColorSequenceKeypoint.new(1, Color3.fromRGB(20, 22, 26)),
-}) or ColorSequence.new({
-ColorSequenceKeypoint.new(0, Color3.fromRGB(215, 220, 235)),
-ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 255, 255)),
-})
+self._fillGrad.Color = ColorSequence.new(Color3.new(1, 1, 1))
 end
 if self._valueLabel then
 local rel = (self._value - self._min) / (self._max - self._min)
 local isLight = self._theme and (self._theme.IsLight == true or self._theme.Name == "Pure White")
-self._valueLabel.TextColor3 = (self._theme.TextSecondary or Color3.fromRGB(152, 158, 170))
+self._valueLabel.TextColor3 = _liyAccentText(self._theme)
 end
 end
 function Slider:Destroy()
@@ -2370,31 +2508,24 @@ local sliderCtor = sliderModule or Slider
 local isDown = options.Direction == "Down"
 local container = Instance.new("Frame")
 container.Name = "SliderGroup"
-container.Size = UDim2.new(1, 0, 0, 68)
+container.Size = UDim2.new(1, 0, 0, 52)
 container.BackgroundColor3 = theme.Card
+container.BackgroundTransparency = 1
 container.BorderSizePixel = 0
 container.Parent = parent
 local corner = Instance.new("UICorner")
 corner.CornerRadius = theme.CornerRadius
 corner.Parent = container
-if theme.UseStrokes then
-local stroke = Instance.new("UIStroke")
-stroke.Name = "BorderStroke"
-stroke.Color = theme.Border
-stroke.Thickness = 1
-stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-stroke.Parent = container
-end
 local padding = Instance.new("UIPadding")
-padding.PaddingTop = UDim.new(0, 6)
-padding.PaddingBottom = UDim.new(0, 6)
-padding.PaddingLeft = UDim.new(0, 6)
-padding.PaddingRight = UDim.new(0, 6)
+padding.PaddingTop = UDim.new(0, 0)
+padding.PaddingBottom = UDim.new(0, 0)
+padding.PaddingLeft = UDim.new(0, 0)
+padding.PaddingRight = UDim.new(0, 0)
 padding.Parent = container
 local list = Instance.new("UIListLayout")
 list.FillDirection = isDown and Enum.FillDirection.Vertical or Enum.FillDirection.Horizontal
 list.SortOrder = Enum.SortOrder.LayoutOrder
-list.Padding = UDim.new(0, 6)
+list.Padding = UDim.new(0, isDown and 6 or 8)
 list.Parent = container
 local self = setmetatable({
 _container = container,
@@ -2418,19 +2549,19 @@ function SliderGroup:_rebalanceSizes()
 local count = #self._sliders
 if count == 0 then return end
 if self._isDown then
-local totalH = count * 56 + (count - 1) * 6 + 12
+local totalH = count * 52 + (count - 1) * 6
 self._container.Size = UDim2.new(1, 0, 0, totalH)
 for idx, s in ipairs(self._sliders) do
 s._container.LayoutOrder = idx
-s._container.Size = UDim2.new(1, 0, 0, 56)
+s._container.Size = UDim2.new(1, 0, 0, 52)
 end
 else
-self._container.Size = UDim2.new(1, 0, 0, 68)
-local gapTotal = (count - 1) * 6
+self._container.Size = UDim2.new(1, 0, 0, 52)
+local gapTotal = (count - 1) * 8
 local widthScale = 1 / count
 for idx, s in ipairs(self._sliders) do
 s._container.LayoutOrder = idx
-s._container.Size = UDim2.new(widthScale, -math.floor(gapTotal / count), 0, 56)
+s._container.Size = UDim2.new(widthScale, -math.floor(gapTotal / count), 0, 52)
 end
 end
 end
@@ -2480,44 +2611,49 @@ local container = Instance.new("Frame")
 container.Name = "Input_" .. text
 container.Size = UDim2.new(1, 0, 0, theme.ElementHeight or 36)
 container.BackgroundColor3 = theme.Element
+container.BackgroundTransparency = 1
 container.BorderSizePixel = 0
 container.Parent = parent
+_liyTile(container, theme, 10, false)
 local corner = Instance.new("UICorner")
 corner.CornerRadius = theme.CornerRadius
 corner.Parent = container
 local label = Instance.new("TextLabel")
 label.Name = "Label"
-label.Size = UDim2.new(0.45, -16, 1, 0)
-label.Position = UDim2.new(0, 12, 0, 0)
+label.Size = UDim2.new(0.45, -6, 1, 0)
+label.Position = UDim2.new(0, 2, 0, 0)
 label.BackgroundTransparency = 1
 label.Text = text
 label.TextColor3 = theme.TextPrimary
-label.Font = theme.FontBold
+label.Font = theme.FontRegular
 label.TextSize = theme.FontSizeRegular
 label.TextXAlignment = Enum.TextXAlignment.Left
 label.TextTruncate = Enum.TextTruncate.AtEnd
 label.Parent = container
+_liyFitLabel(label, theme.FontSizeRegular, 11)
 local boxBg = Instance.new("Frame")
 boxBg.Name = "BoxBackground"
-boxBg.Size = UDim2.new(0.55, -20, 0, 26)
-boxBg.Position = UDim2.new(0.45, 8, 0.5, -13)
-boxBg.BackgroundColor3 = theme.Card
+boxBg.Size = UDim2.new(0.55, 0, 0, 30)
+boxBg.Position = UDim2.new(0.45, 0, 0.5, -15)
+boxBg.BackgroundColor3 = theme.Element
 boxBg.BorderSizePixel = 0
 boxBg.Parent = container
 local boxCorner = Instance.new("UICorner")
-boxCorner.CornerRadius = theme.SmallCornerRadius
+boxCorner.CornerRadius = theme.PillCornerRadius or UDim.new(1, 0)
 boxCorner.Parent = boxBg
+local boxStroke = _liyFieldStroke(boxBg, theme)
 local textBox = Instance.new("TextBox")
 textBox.Name = "TextBox"
-textBox.Size = UDim2.new(1, -12, 1, 0)
-textBox.Position = UDim2.new(0, 6, 0, 0)
+textBox.Size = UDim2.new(1, -20, 1, 0)
+textBox.Position = UDim2.new(0, 10, 0, 0)
 textBox.BackgroundTransparency = 1
 textBox.Text = defaultText
 textBox.PlaceholderText = placeholder
 textBox.PlaceholderColor3 = theme.TextMuted
 textBox.TextColor3 = theme.TextPrimary
 textBox.Font = theme.FontRegular
-textBox.TextSize = theme.FontSizeSmall
+textBox.TextSize = theme.FontSizeSmall + 1
+textBox.ClipsDescendants = true
 textBox.ClearTextOnFocus = clearOnFocus
 textBox.TextXAlignment = Enum.TextXAlignment.Left
 textBox.Parent = boxBg
@@ -2536,14 +2672,16 @@ _focusLostConn = nil,
 }, Input)
 local focusInConn = textBox.Focused:Connect(function()
 if self._disabled then return end
+boxStroke.Color = self._theme.Accent
 TweenService:Create(boxBg, TweenInfo.new(self._theme.AnimationFast or 0.15), {
 BackgroundColor3 = self._theme.ElementActive
 }):Play()
 end)
 local focusLostConn = textBox.FocusLost:Connect(function(enterPressed)
+boxStroke.Color = self._theme.Border
 if self._disabled then return end
 TweenService:Create(boxBg, TweenInfo.new(self._theme.AnimationFast or 0.15), {
-BackgroundColor3 = self._theme.Card
+BackgroundColor3 = self._theme.Element
 }):Play()
 self._value = textBox.Text
 task.spawn(self._callback, self._value)
@@ -2576,7 +2714,7 @@ end
 function Input:SetTheme(newTheme)
 self._theme = newTheme
 if self._container then
-self._container.BackgroundColor3 = newTheme.Element
+_liyTilePaint(self._container, newTheme)
 local st = self._container:FindFirstChild("BorderStroke")
 if st then st.Color = newTheme.Border end
 end
@@ -2584,7 +2722,7 @@ if self._label then
 self._label.TextColor3 = newTheme.TextPrimary
 end
 if self._boxBg then
-self._boxBg.BackgroundColor3 = newTheme.Card
+self._boxBg.BackgroundColor3 = newTheme.Element
 end
 if self._textBox then
 self._textBox.TextColor3 = newTheme.TextPrimary
@@ -2622,34 +2760,27 @@ function InputGroup.new(parent, options, theme, cleanup, inputModule)
 options = options or {}
 local inputCtor = inputModule or Input
 local isDown = options.Direction == "Down"
-local h = theme.SmallElementHeight or 34
+local h = theme.ElementHeight or 42
 local container = Instance.new("Frame")
 container.Name = "InputGroup"
-container.Size = UDim2.new(1, 0, 0, h + 12)
+container.Size = UDim2.new(1, 0, 0, h)
 container.BackgroundColor3 = theme.Card
+container.BackgroundTransparency = 1
 container.BorderSizePixel = 0
 container.Parent = parent
 local corner = Instance.new("UICorner")
 corner.CornerRadius = theme.CornerRadius
 corner.Parent = container
-if theme.UseStrokes then
-local stroke = Instance.new("UIStroke")
-stroke.Name = "BorderStroke"
-stroke.Color = theme.Border
-stroke.Thickness = 1
-stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-stroke.Parent = container
-end
 local padding = Instance.new("UIPadding")
-padding.PaddingTop = UDim.new(0, 6)
-padding.PaddingBottom = UDim.new(0, 6)
-padding.PaddingLeft = UDim.new(0, 6)
-padding.PaddingRight = UDim.new(0, 6)
+padding.PaddingTop = UDim.new(0, 0)
+padding.PaddingBottom = UDim.new(0, 0)
+padding.PaddingLeft = UDim.new(0, 0)
+padding.PaddingRight = UDim.new(0, 0)
 padding.Parent = container
 local list = Instance.new("UIListLayout")
 list.FillDirection = isDown and Enum.FillDirection.Vertical or Enum.FillDirection.Horizontal
 list.SortOrder = Enum.SortOrder.LayoutOrder
-list.Padding = UDim.new(0, 6)
+list.Padding = UDim.new(0, isDown and 6 or 8)
 list.Parent = container
 local self = setmetatable({
 _container = container,
@@ -2672,17 +2803,17 @@ end
 function InputGroup:_rebalanceSizes()
 local count = #self._inputs
 if count == 0 then return end
-local h = self._theme.SmallElementHeight or 34
+local h = self._theme.ElementHeight or 42
 if self._isDown then
-local totalH = count * h + (count - 1) * 6 + 12
+local totalH = count * h + (count - 1) * 6
 self._container.Size = UDim2.new(1, 0, 0, totalH)
 for idx, inp in ipairs(self._inputs) do
 inp._container.LayoutOrder = idx
 inp._container.Size = UDim2.new(1, 0, 0, h)
 end
 else
-self._container.Size = UDim2.new(1, 0, 0, h + 12)
-local gapTotal = (count - 1) * 6
+self._container.Size = UDim2.new(1, 0, 0, h)
+local gapTotal = (count - 1) * 8
 local widthScale = 1 / count
 for idx, inp in ipairs(self._inputs) do
 inp._container.LayoutOrder = idx
@@ -2739,7 +2870,7 @@ local isMulti = options.MultiSelect == true or options.Multi == true
 local defaultVal = options.Default
 local callback = options.Callback or options.OnChange or function() end
 local hasTitle = (options.NoTitle ~= true and options.HideTitle ~= true and text ~= "")
-local closedH = (hasTitle and 20 or 0) + (theme.SmallElementHeight or 32)
+local closedH = (hasTitle and 24 + 16 or 0) + (theme.SmallElementHeight or 38)
 local container = Instance.new("Frame")
 container.Name = "Dropdown_" .. text
 container.Size = UDim2.new(1, 0, 0, closedH)
@@ -2747,24 +2878,34 @@ container.BackgroundTransparency = 1
 container.BorderSizePixel = 0
 container.ClipsDescendants = false
 container.Parent = parent
+if hasTitle then
+_liyTile(container, theme, 10, true)
+local inset = container:FindFirstChildOfClass("UIPadding")
+inset.PaddingTop = UDim.new(0, 7)
+inset.PaddingBottom = UDim.new(0, 9)
+end
 local cList = Instance.new("UIListLayout")
 cList.SortOrder = Enum.SortOrder.LayoutOrder
-cList.Padding = UDim.new(0, 4)
+cList.Padding = UDim.new(0, 6)
 cList.Parent = container
 local titleLabel = Instance.new("TextLabel")
 titleLabel.Name = "Title"
-titleLabel.Size = UDim2.new(1, 0, 0, 16)
+titleLabel.Size = UDim2.new(1, 0, 0, 18)
 titleLabel.BackgroundTransparency = 1
 titleLabel.Text = text
 titleLabel.TextColor3 = theme.TextPrimary
-titleLabel.Font = theme.FontBold
-titleLabel.TextSize = theme.FontSizeSmall or 11
+titleLabel.Font = theme.FontRegular
+titleLabel.TextSize = theme.FontSizeRegular
 titleLabel.TextXAlignment = Enum.TextXAlignment.Left
 titleLabel.TextTruncate = Enum.TextTruncate.AtEnd
 titleLabel.Active = false
 titleLabel.Visible = hasTitle
 titleLabel.LayoutOrder = 1
 titleLabel.Parent = container
+_liyFitLabel(titleLabel, theme.FontSizeRegular, 11)
+local titlePad = Instance.new("UIPadding")
+titlePad.PaddingLeft = UDim.new(0, 2)
+titlePad.Parent = titleLabel
 local selectBox = Instance.new("TextButton")
 selectBox.Name = "SelectBox"
 selectBox.Size = UDim2.new(1, 0, 0, theme.SmallElementHeight or 32)
@@ -2777,25 +2918,18 @@ selectBox.ZIndex = 5
 selectBox.LayoutOrder = 2
 selectBox.Parent = container
 local sbCorner = Instance.new("UICorner")
-sbCorner.CornerRadius = theme.SmallCornerRadius or UDim.new(0, 5)
+sbCorner.CornerRadius = theme.PillCornerRadius or UDim.new(1, 0)
 sbCorner.Parent = selectBox
-if theme.UseStrokes then
-local stroke = Instance.new("UIStroke")
-stroke.Name = "BorderStroke"
-stroke.Color = theme.Border
-stroke.Thickness = 1
-stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-stroke.Parent = selectBox
-end
+_liyFieldStroke(selectBox, theme)
 local selectionLabel = Instance.new("TextLabel")
 selectionLabel.Name = "SelectionLabel"
-selectionLabel.Size = UDim2.new(1, -34, 1, 0)
+selectionLabel.Size = UDim2.new(1, -48, 1, 0)
 selectionLabel.Position = UDim2.new(0, 10, 0, 0)
 selectionLabel.BackgroundTransparency = 1
 selectionLabel.Text = "Select..."
 selectionLabel.TextColor3 = theme.TextSecondary
 selectionLabel.Font = theme.FontRegular
-selectionLabel.TextSize = theme.FontSizeSmall
+selectionLabel.TextSize = theme.FontSizeSmall + 1
 selectionLabel.TextXAlignment = Enum.TextXAlignment.Left
 selectionLabel.TextTruncate = Enum.TextTruncate.AtEnd
 selectionLabel.Active = false
@@ -2803,8 +2937,8 @@ selectionLabel.ZIndex = 6
 selectionLabel.Parent = selectBox
 local chevron = Instance.new("ImageLabel")
 chevron.Name = "Chevron"
-chevron.Size = UDim2.fromOffset(14, 14)
-chevron.Position = UDim2.new(1, -22, 0.5, -7)
+chevron.Size = UDim2.fromOffset(16, 16)
+chevron.Position = UDim2.new(1, -25, 0.5, -8)
 chevron.BackgroundTransparency = 1
 chevron.Image = LucideSheet
 chevron.ImageRectSize = ChevronRectSize
@@ -2817,7 +2951,7 @@ chevron.Parent = selectBox
 local listContainer = Instance.new("Frame")
 listContainer.Name = "ListContainer"
 listContainer.Size = UDim2.new(1, 0, 0, 0)
-listContainer.BackgroundColor3 = theme.Header
+listContainer.BackgroundColor3 = theme.Background
 listContainer.BorderSizePixel = 0
 listContainer.Visible = false
 listContainer.ClipsDescendants = true
@@ -2837,19 +2971,19 @@ lcStroke.Parent = listContainer
 end
 local lcList = Instance.new("UIListLayout")
 lcList.SortOrder = Enum.SortOrder.LayoutOrder
-lcList.Padding = UDim.new(0, 4)
+lcList.Padding = UDim.new(0, 6)
 lcList.Parent = listContainer
 local lcPad = Instance.new("UIPadding")
-lcPad.PaddingTop = UDim.new(0, 4)
-lcPad.PaddingBottom = UDim.new(0, 4)
-lcPad.PaddingLeft = UDim.new(0, 4)
-lcPad.PaddingRight = UDim.new(0, 4)
+lcPad.PaddingTop = UDim.new(0, 6)
+lcPad.PaddingBottom = UDim.new(0, 6)
+lcPad.PaddingLeft = UDim.new(0, 6)
+lcPad.PaddingRight = UDim.new(0, 6)
 lcPad.Parent = listContainer
 local actionsBar = nil
 if isMulti and #rawOptions >= 3 then
 actionsBar = Instance.new("Frame")
 actionsBar.Name = "ActionsBar"
-actionsBar.Size = UDim2.new(1, 0, 0, 22)
+actionsBar.Size = UDim2.new(1, 0, 0, 30)
 actionsBar.BackgroundTransparency = 1
 actionsBar.LayoutOrder = 1
 actionsBar.ZIndex = 26
@@ -2859,6 +2993,20 @@ abLayout.FillDirection = Enum.FillDirection.Horizontal
 abLayout.SortOrder = Enum.SortOrder.LayoutOrder
 abLayout.Padding = UDim.new(0, 6)
 abLayout.Parent = actionsBar
+local countLabel = Instance.new("TextLabel")
+countLabel.Name = "Count"
+countLabel.Size = UDim2.new(1, -150, 1, 0)
+countLabel.BackgroundTransparency = 1
+countLabel.Font = theme.FontRegular
+countLabel.TextSize = 12
+countLabel.TextXAlignment = Enum.TextXAlignment.Left
+countLabel.TextTruncate = Enum.TextTruncate.AtEnd
+countLabel.ZIndex = 27
+countLabel.LayoutOrder = 0
+countLabel.Parent = actionsBar
+local countPad = Instance.new("UIPadding")
+countPad.PaddingLeft = UDim.new(0, 5)
+countPad.Parent = countLabel
 local selectAllBtn = Instance.new("TextButton")
 selectAllBtn.Name = "SelectAll"
 selectAllBtn.Size = UDim2.new(0.5, -3, 1, 0)
@@ -2867,12 +3015,14 @@ selectAllBtn.AutoButtonColor = false
 selectAllBtn.Text = "Select All"
 selectAllBtn.TextColor3 = theme.TextPrimary
 selectAllBtn.Font = theme.FontBold
-selectAllBtn.TextSize = 10
+selectAllBtn.TextSize = 12
 selectAllBtn.BorderSizePixel = 0
 selectAllBtn.ZIndex = 27
+selectAllBtn.LayoutOrder = 1
 selectAllBtn.Parent = actionsBar
+_liyFieldStroke(selectAllBtn, theme)
 local saCorner = Instance.new("UICorner")
-saCorner.CornerRadius = UDim.new(0, 4)
+saCorner.CornerRadius = UDim.new(0, 6)
 saCorner.Parent = selectAllBtn
 local clearBtn = Instance.new("TextButton")
 clearBtn.Name = "Clear"
@@ -2882,17 +3032,26 @@ clearBtn.AutoButtonColor = false
 clearBtn.Text = "Clear"
 clearBtn.TextColor3 = theme.TextMuted
 clearBtn.Font = theme.FontBold
-clearBtn.TextSize = 10
+clearBtn.TextSize = 12
 clearBtn.BorderSizePixel = 0
 clearBtn.ZIndex = 27
+clearBtn.LayoutOrder = 2
 clearBtn.Parent = actionsBar
+_liyFieldStroke(clearBtn, theme)
+local function fitActions()
+local wide = actionsBar.AbsoluteSize.X / _liyScale(actionsBar) >= 235
+countLabel.Visible = wide
+selectAllBtn.Size = wide and UDim2.new(0, 80, 1, 0) or UDim2.new(0.5, -3, 1, 0)
+clearBtn.Size = wide and UDim2.new(0, 58, 1, 0) or UDim2.new(0.5, -3, 1, 0)
+end
+actionsBar:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitActions)
 local clCorner = Instance.new("UICorner")
-clCorner.CornerRadius = UDim.new(0, 4)
+clCorner.CornerRadius = UDim.new(0, 6)
 clCorner.Parent = clearBtn
 end
 local searchBar = Instance.new("Frame")
 searchBar.Name = "SearchBar"
-searchBar.Size = UDim2.new(1, 0, 0, 24)
+searchBar.Size = UDim2.new(1, 0, 0, 32)
 searchBar.BackgroundColor3 = theme.Element
 searchBar.BorderSizePixel = 0
 searchBar.LayoutOrder = 2
@@ -2900,18 +3059,19 @@ searchBar.ZIndex = 26
 searchBar.Visible = (#rawOptions >= 3)
 searchBar.Parent = listContainer
 local sbBarCorner = Instance.new("UICorner")
-sbBarCorner.CornerRadius = UDim.new(0, 4)
+sbBarCorner.CornerRadius = UDim.new(0, 6)
 sbBarCorner.Parent = searchBar
 local sbBarStroke = Instance.new("UIStroke")
 sbBarStroke.Name = "BorderStroke"
 sbBarStroke.Color = theme.Border
 sbBarStroke.Thickness = 1
+sbBarStroke.Transparency = 0
 sbBarStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 sbBarStroke.Parent = searchBar
 local searchIcon = Instance.new("ImageLabel")
 searchIcon.Name = "SearchIcon"
-searchIcon.Size = UDim2.fromOffset(12, 12)
-searchIcon.Position = UDim2.new(0, 6, 0.5, -6)
+searchIcon.Size = UDim2.fromOffset(14, 14)
+searchIcon.Position = UDim2.new(0, 11, 0.5, -7)
 searchIcon.BackgroundTransparency = 1
 searchIcon.Image = LucideSheet
 searchIcon.ImageRectSize = SearchRectSize
@@ -2923,15 +3083,15 @@ searchIcon.ZIndex = 27
 searchIcon.Parent = searchBar
 local searchBox = Instance.new("TextBox")
 searchBox.Name = "SearchInput"
-searchBox.Size = UDim2.new(1, -26, 1, 0)
-searchBox.Position = UDim2.new(0, 22, 0, 0)
+searchBox.Size = UDim2.new(1, -42, 1, 0)
+searchBox.Position = UDim2.new(0, 32, 0, 0)
 searchBox.BackgroundTransparency = 1
 searchBox.Text = ""
 searchBox.PlaceholderText = "Search..."
 searchBox.TextColor3 = theme.TextPrimary
 searchBox.PlaceholderColor3 = theme.TextMuted
 searchBox.Font = theme.FontRegular
-searchBox.TextSize = 10
+searchBox.TextSize = 13
 searchBox.TextXAlignment = Enum.TextXAlignment.Left
 searchBox.ClearTextOnFocus = false
 searchBox.ZIndex = 27
@@ -2962,6 +3122,7 @@ _chevron = chevron,
 _listContainer = listContainer,
 _scrollFrame = scrollFrame,
 _actionsBar = actionsBar,
+_countLabel = actionsBar and actionsBar:FindFirstChild("Count"),
 _searchBar = searchBar,
 _searchBox = searchBox,
 _searchIcon = searchIcon,
@@ -3027,11 +3188,30 @@ isChecked = self._selected[optData.value] == true
 else
 isChecked = (self._selected == optData.value)
 end
-optData.button.BackgroundColor3 = isChecked and self._theme.ElementActive or self._theme.Element
+optData.button.BackgroundColor3 = self._theme.ElementHover
+optData.button.BackgroundTransparency = isChecked and 0 or 1
+optData.button:SetAttribute("LiyOpt", isChecked)
 optData.label.TextColor3 = isChecked and self._theme.TextPrimary or self._theme.TextSecondary
 optData.label.Font = isChecked and self._theme.FontBold or self._theme.FontRegular
-optData.check.ImageColor3 = self._theme.TextPrimary
+optData.check.ImageColor3 = self._isMulti and _liyOn(self._theme.ToggleActive) or _liyAccentText(self._theme)
 optData.check.Visible = isChecked
+if self._isMulti then
+optData.mark.BackgroundColor3 = isChecked and self._theme.ToggleActive or self._theme.ToggleInactive
+optData.mark.BoxStroke.Color = isChecked and self._theme.ToggleActive or self._theme.ToggleBorderInactive
+else
+optData.mark.BackgroundColor3 = self._theme.Accent
+optData.mark.Visible = isChecked
+end
+end
+if self._countLabel then
+local picked = 0
+for _, option in ipairs(self._options) do
+if self._selected[option] then
+picked = picked + 1
+end
+end
+self._countLabel.Text = picked .. " / " .. #self._options .. " selected"
+self._countLabel.TextColor3 = self._theme.TextMuted
 end
 end
 function self:_filterOptions(query)
@@ -3045,13 +3225,29 @@ if match then
 visibleCount = visibleCount + 1
 end
 end
+local none = self._scrollFrame:FindFirstChild("Empty")
+if visibleCount == 0 and not none then
+none = Instance.new("TextLabel")
+none.Name = "Empty"
+none.Size = UDim2.new(1, -6, 0, 32)
+none.BackgroundTransparency = 1
+none.Font = self._theme.FontRegular
+none.TextSize = self._theme.FontSizeSmall
+none.ZIndex = 28
+none.Parent = self._scrollFrame
+end
+if none then
+none.Text = #self._options == 0 and "Nothing here yet" or "No results"
+none.TextColor3 = self._theme.TextMuted
+none.Visible = visibleCount == 0
+end
 if self._open then
-local scrollHeight = math.clamp(visibleCount * 28 + math.max(0, visibleCount - 1) * 2, 28, 140)
+local scrollHeight = math.clamp(visibleCount * 32 + math.max(0, visibleCount - 1) * 2, 32, 202)
 self._scrollFrame.Size = UDim2.new(1, 0, 0, scrollHeight)
-local extraH = 8 + ((self._actionsBar and self._actionsBar.Visible) and 26 or 0) + ((self._searchBar and self._searchBar.Visible) and 28 or 0)
+local extraH = 12 + ((self._actionsBar and self._actionsBar.Visible) and 36 or 0) + ((self._searchBar and self._searchBar.Visible) and 38 or 0)
 local totalHeight = scrollHeight + extraH
 self._listContainer.Size = UDim2.new(1, 0, 0, totalHeight)
-self._container.Size = UDim2.new(1, 0, 0, self._closedHeight + 4 + totalHeight)
+self._container.Size = UDim2.new(1, 0, 0, self._closedHeight + 6 + totalHeight)
 end
 end
 function self:_rebuildOptions()
@@ -3078,8 +3274,10 @@ isChecked = (self._selected == opt)
 end
 local optBtn = Instance.new("TextButton")
 optBtn.Name = "Opt_" .. optStr
-optBtn.Size = UDim2.new(1, 0, 0, 26)
-optBtn.BackgroundColor3 = isChecked and self._theme.ElementActive or self._theme.Element
+optBtn.Size = UDim2.new(1, -6, 0, 32)
+optBtn.BackgroundColor3 = self._theme.ElementHover
+optBtn.BackgroundTransparency = isChecked and 0 or 1
+optBtn:SetAttribute("LiyOpt", isChecked)
 optBtn.AutoButtonColor = false
 optBtn.Text = ""
 optBtn.BorderSizePixel = 0
@@ -3088,17 +3286,17 @@ optBtn.LayoutOrder = idx
 optBtn.ZIndex = 27
 optBtn.Parent = self._scrollFrame
 local obCorner = Instance.new("UICorner")
-obCorner.CornerRadius = UDim.new(0, 4)
+obCorner.CornerRadius = UDim.new(0, 5)
 obCorner.Parent = optBtn
 local optLabel = Instance.new("TextLabel")
 optLabel.Name = "Label"
-optLabel.Size = UDim2.new(1, -30, 1, 0)
-optLabel.Position = UDim2.new(0, 8, 0, 0)
+optLabel.Size = UDim2.new(1, self._isMulti and -40 or -44, 1, 0)
+optLabel.Position = UDim2.new(0, self._isMulti and 34 or 13, 0, 0)
 optLabel.BackgroundTransparency = 1
 optLabel.Text = optStr
 optLabel.TextColor3 = isChecked and self._theme.TextPrimary or self._theme.TextSecondary
 optLabel.Font = isChecked and self._theme.FontBold or self._theme.FontRegular
-optLabel.TextSize = self._theme.FontSizeSmall
+optLabel.TextSize = self._theme.FontSizeSmall + 1
 optLabel.TextXAlignment = Enum.TextXAlignment.Left
 optLabel.TextTruncate = Enum.TextTruncate.AtEnd
 optLabel.Active = false
@@ -3106,18 +3304,53 @@ optLabel.ZIndex = 28
 optLabel.Parent = optBtn
 local checkIcon = Instance.new("ImageLabel")
 checkIcon.Name = "Checkmark"
-checkIcon.Size = UDim2.fromOffset(14, 14)
-checkIcon.Position = UDim2.new(1, -22, 0.5, -7)
+checkIcon.Size = UDim2.fromOffset(16, 16)
+checkIcon.Position = UDim2.new(1, -26, 0.5, -8)
 checkIcon.BackgroundTransparency = 1
 checkIcon.Image = LucideSheet
 checkIcon.ImageRectSize = CheckRectSize
 checkIcon.ImageRectOffset = CheckRectOffset
-checkIcon.ImageColor3 = self._theme.TextPrimary
+checkIcon.ImageColor3 = _liyAccentText(self._theme)
 checkIcon.ScaleType = Enum.ScaleType.Fit
 checkIcon.Visible = isChecked
 checkIcon.Active = false
 checkIcon.ZIndex = 28
 checkIcon.Parent = optBtn
+local mark = Instance.new("Frame")
+mark.BorderSizePixel = 0
+mark.Active = false
+mark.ZIndex = 28
+local markCorner = Instance.new("UICorner")
+markCorner.Parent = mark
+if self._isMulti then
+mark.Name = "Box"
+mark.Size = UDim2.fromOffset(16, 16)
+mark.Position = UDim2.new(0, 9, 0.5, -8)
+markCorner.CornerRadius = UDim.new(0, 4)
+_liyFieldStroke(mark, self._theme).Name = "BoxStroke"
+checkIcon.Size = UDim2.fromOffset(12, 12)
+checkIcon.Position = UDim2.new(0.5, -6, 0.5, -6)
+checkIcon.ZIndex = 29
+checkIcon.Parent = mark
+else
+mark.Name = "Marker"
+mark.Size = UDim2.fromOffset(3, 14)
+mark.Position = UDim2.new(0, 4, 0.5, -7)
+markCorner.CornerRadius = UDim.new(1, 0)
+end
+mark.Parent = optBtn
+table.insert(self._optionConns, optBtn.MouseEnter:Connect(function()
+if not optBtn:GetAttribute("LiyOpt") then
+optBtn.BackgroundTransparency = 0.55
+optLabel.TextColor3 = self._theme.TextPrimary
+end
+end))
+table.insert(self._optionConns, optBtn.MouseLeave:Connect(function()
+if not optBtn:GetAttribute("LiyOpt") then
+optBtn.BackgroundTransparency = 1
+optLabel.TextColor3 = self._theme.TextSecondary
+end
+end))
 local lastOptClick = 0
 local function onOptionClicked()
 local now = os.clock()
@@ -3148,9 +3381,11 @@ table.insert(self._optionButtons, {
 button = optBtn,
 label = optLabel,
 check = checkIcon,
+mark = mark,
 value = opt,
 })
 end
+self:_syncVisuals()
 end
 if actionsBar then
 local saBtn = actionsBar:FindFirstChild("SelectAll")
@@ -3197,6 +3432,12 @@ end
 end
 local headerClick = selectBox.Activated:Connect(toggleDropdown)
 self._headerClick = headerClick
+selectBox.MouseEnter:Connect(function()
+selectBox.BackgroundColor3 = self._theme.ElementHover
+end)
+selectBox.MouseLeave:Connect(function()
+selectBox.BackgroundColor3 = self._theme.Element
+end)
 if cleanup then
 cleanup:Add(headerClick)
 cleanup:Add(searchConn)
@@ -3209,18 +3450,19 @@ self._open = true
 if self._optionsDirty or #self._optionButtons == 0 and #self._options > 0 then
 self:_rebuildOptions()
 end
-self._chevron.Rotation = 180
+TweenService:Create(self._chevron, TweenInfo.new(0.15), { Rotation = 180, ImageColor3 = self._theme.TextPrimary }):Play()
+self._selectBox.BorderStroke.Color = self._theme.Border:Lerp(self._theme.Accent, 0.55)
 self._listContainer.Visible = true
 if self._searchBox then
 self._searchBox.Text = ""
 end
 self:_filterOptions("")
 local itemCount = #self._options
-local scrollHeight = math.clamp(itemCount * 28 + math.max(0, itemCount - 1) * 2, 28, 140)
+local scrollHeight = math.clamp(itemCount * 32 + math.max(0, itemCount - 1) * 2, 32, 202)
 self._scrollFrame.Size = UDim2.new(1, 0, 0, scrollHeight)
-local extraH = 8 + ((self._actionsBar and self._actionsBar.Visible) and 26 or 0) + ((self._searchBar and self._searchBar.Visible) and 28 or 0)
+local extraH = 12 + ((self._actionsBar and self._actionsBar.Visible) and 36 or 0) + ((self._searchBar and self._searchBar.Visible) and 38 or 0)
 local totalHeight = scrollHeight + extraH
-self._container.Size = UDim2.new(1, 0, 0, self._closedHeight + 4 + totalHeight)
+self._container.Size = UDim2.new(1, 0, 0, self._closedHeight + 6 + totalHeight)
 if self._section and self._section.UpdateHeight then
 pcall(function() self._section:UpdateHeight() end)
 end
@@ -3230,7 +3472,8 @@ Size = UDim2.new(1, 0, 0, totalHeight)
 end
 function Dropdown:Close()
 self._open = false
-self._chevron.Rotation = 0
+TweenService:Create(self._chevron, TweenInfo.new(0.15), { Rotation = 0, ImageColor3 = self._theme.TextMuted }):Play()
+self._selectBox.BorderStroke.Color = self._theme.Border
 if self._searchBox then
 self._searchBox.Text = ""
 end
@@ -3336,16 +3579,19 @@ self:_updateSummary()
 self:_rebuildOptions()
 if self._open then
 local itemCount = #self._options
-local scrollHeight = math.clamp(itemCount * 28 + math.max(0, itemCount - 1) * 2, 28, 140)
+local scrollHeight = math.clamp(itemCount * 32 + math.max(0, itemCount - 1) * 2, 32, 202)
 self._scrollFrame.Size = UDim2.new(1, 0, 0, scrollHeight)
-local extraH = 8 + ((self._actionsBar and self._actionsBar.Visible) and 26 or 0) + ((self._searchBar and self._searchBar.Visible) and 28 or 0)
+local extraH = 12 + ((self._actionsBar and self._actionsBar.Visible) and 36 or 0) + ((self._searchBar and self._searchBar.Visible) and 38 or 0)
 local totalHeight = scrollHeight + extraH
 self._listContainer.Size = UDim2.new(1, 0, 0, totalHeight)
-self._container.Size = UDim2.new(1, 0, 0, self._closedHeight + 4 + totalHeight)
+self._container.Size = UDim2.new(1, 0, 0, self._closedHeight + 6 + totalHeight)
 end
 end
 function Dropdown:SetTheme(newTheme)
 self._theme = newTheme
+if self._container and self._container:GetAttribute("LiyTile") then
+_liyTilePaint(self._container, newTheme)
+end
 if self._titleLabel then
 self._titleLabel.TextColor3 = newTheme.TextPrimary
 end
@@ -3358,7 +3604,7 @@ if self._chevron then
 self._chevron.ImageColor3 = newTheme.TextMuted
 end
 if self._listContainer then
-self._listContainer.BackgroundColor3 = newTheme.Header
+self._listContainer.BackgroundColor3 = newTheme.Background
 local stroke = self._listContainer:FindFirstChild("BorderStroke")
 if stroke then stroke.Color = newTheme.Border end
 end
@@ -3382,11 +3628,13 @@ if self._actionsBar then
 local sa = self._actionsBar:FindFirstChild("SelectAll")
 if sa then
 sa.BackgroundColor3 = newTheme.Element
+sa.BorderStroke.Color = newTheme.Border
 sa.TextColor3 = newTheme.TextPrimary
 end
 local cl = self._actionsBar:FindFirstChild("Clear")
 if cl then
 cl.BackgroundColor3 = newTheme.Element
+cl.BorderStroke.Color = newTheme.Border
 cl.TextColor3 = newTheme.TextMuted
 end
 end
@@ -3431,7 +3679,7 @@ options = options or {}
 local dropdownCtor = dropdownModule or Dropdown
 local row = Instance.new("Frame")
 row.Name = "DropdownGroup"
-row.Size = UDim2.new(1, 0, 0, 52)
+row.Size = UDim2.new(1, 0, 0, 24 + (theme.SmallElementHeight or 38))
 row.BackgroundTransparency = 1
 row.BorderSizePixel = 0
 row.Parent = parent
@@ -3464,14 +3712,35 @@ local gapTotal = (count - 1) * 8
 local widthScale = 1 / count
 for idx, d in ipairs(self._dropdowns) do
 d._container.LayoutOrder = idx
-d._container.Size = UDim2.new(widthScale, -math.floor(gapTotal / count), 1, 0)
+d._container.Size = UDim2.new(widthScale, -math.floor(gapTotal / count), 0, d._container.Size.Y.Offset > 0 and d._container.Size.Y.Offset or d._closedHeight)
 end
 end
 function DropdownGroup:AddDropdown(options)
 local d = self._dropdownCtor.new(self._container, options, self._theme, self._cleanup)
 table.insert(self._dropdowns, d)
 self:_rebalanceSizes()
+local busy = false
+local function fitRow()
+if busy or not d._container then return end
+busy = true
+local count = #self._dropdowns
+local height = 0
+for _, item in ipairs(self._dropdowns) do
+if item._container then
+local h = item._container.Size.Y.Offset
+height = math.max(height, h)
+item._container.Size = UDim2.new(1 / count, -math.floor((count - 1) * 8 / count), 0, h)
+end
+end
+self._container.Size = UDim2.new(1, 0, 0, height)
+busy = false
+end
+d._container:GetPropertyChangedSignal("Size"):Connect(fitRow)
+fitRow()
 return d
+end
+function DropdownGroup:GetDropdowns()
+return self._dropdowns
 end
 function DropdownGroup:SetTheme(newTheme, isDark)
 self._theme = newTheme
@@ -3503,38 +3772,43 @@ local container = Instance.new("Frame")
 container.Name = "Keybind_" .. text
 container.Size = UDim2.new(1, 0, 0, theme.ElementHeight or 36)
 container.BackgroundColor3 = theme.Element
+container.BackgroundTransparency = 1
 container.BorderSizePixel = 0
 container.Parent = parent
+_liyTile(container, theme, 10, false)
 local corner = Instance.new("UICorner")
 corner.CornerRadius = theme.CornerRadius
 corner.Parent = container
 local label = Instance.new("TextLabel")
 label.Name = "Label"
-label.Size = UDim2.new(0.6, -16, 1, 0)
-label.Position = UDim2.new(0, 12, 0, 0)
+label.Size = UDim2.new(0.6, -6, 1, 0)
+label.Position = UDim2.new(0, 2, 0, 0)
 label.BackgroundTransparency = 1
 label.Text = text
 label.TextColor3 = theme.TextPrimary
-label.Font = theme.FontBold
+label.Font = theme.FontRegular
 label.TextSize = theme.FontSizeRegular
 label.TextXAlignment = Enum.TextXAlignment.Left
 label.TextTruncate = Enum.TextTruncate.AtEnd
 label.Parent = container
+_liyFitLabel(label, theme.FontSizeRegular, 11)
 local keyButton = Instance.new("TextButton")
 keyButton.Name = "KeyButton"
-keyButton.Size = UDim2.new(0.4, -20, 0, 24)
-keyButton.Position = UDim2.new(0.6, 10, 0.5, -12)
-keyButton.BackgroundColor3 = theme.Card
+keyButton.Size = UDim2.new(0.4, 0, 0, 28)
+keyButton.Position = UDim2.new(0.6, 0, 0.5, -14)
+keyButton.BackgroundColor3 = theme.Element
 keyButton.AutoButtonColor = false
 keyButton.Text = defaultKey.Name
 keyButton.TextColor3 = theme.TextPrimary
 keyButton.Font = theme.FontBold
 keyButton.TextSize = theme.FontSizeSmall
 keyButton.BorderSizePixel = 0
+keyButton.TextTruncate = Enum.TextTruncate.AtEnd
 keyButton.Parent = container
 local keyCorner = Instance.new("UICorner")
-keyCorner.CornerRadius = theme.SmallCornerRadius
+keyCorner.CornerRadius = theme.PillCornerRadius or UDim.new(1, 0)
 keyCorner.Parent = keyButton
+_liyFieldStroke(keyButton, theme)
 local self = setmetatable({
 _container = container,
 _label = label,
@@ -3565,7 +3839,7 @@ else
 self:SetValue(self._key, false)
 end
 TweenService:Create(self._keyButton, TweenInfo.new(self._theme.AnimationFast or 0.15), {
-BackgroundColor3 = self._theme.Card
+BackgroundColor3 = self._theme.Element
 }):Play()
 end
 else
@@ -3600,7 +3874,7 @@ end
 function Keybind:SetTheme(newTheme)
 self._theme = newTheme
 if self._container then
-self._container.BackgroundColor3 = newTheme.Element
+_liyTilePaint(self._container, newTheme)
 local st = self._container:FindFirstChild("BorderStroke")
 if st then st.Color = newTheme.Border end
 end
@@ -3608,7 +3882,7 @@ if self._label then
 self._label.TextColor3 = newTheme.TextPrimary
 end
 if self._keyButton then
-self._keyButton.BackgroundColor3 = newTheme.Card
+self._keyButton.BackgroundColor3 = newTheme.Element
 self._keyButton.TextColor3 = newTheme.TextPrimary
 local st = self._keyButton:FindFirstChild("BorderStroke")
 if st then st.Color = newTheme.Border end
@@ -3652,25 +3926,19 @@ local currentColor = options.Default or Color3.fromRGB(255, 255, 255)
 local callback = options.Callback or function() end
 local container = Instance.new("Frame")
 container.Name = "ColorPicker_" .. name
-container.Size = UDim2.new(1, 0, 0, theme.SmallElementHeight or 34)
+container.Size = UDim2.new(1, 0, 0, 40)
 container.BackgroundColor3 = theme.Element
+container.BackgroundTransparency = 1
 container.BorderSizePixel = 0
 container.ClipsDescendants = true
 container.Parent = parent
+_liyTile(container, theme, 10, false)
 local corner = Instance.new("UICorner")
 corner.CornerRadius = theme.SmallCornerRadius or UDim.new(0, 5)
 corner.Parent = container
-if theme.UseStrokes then
-local stroke = Instance.new("UIStroke")
-stroke.Name = "BorderStroke"
-stroke.Color = theme.Border
-stroke.Thickness = 1
-stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-stroke.Parent = container
-end
 local headerBtn = Instance.new("TextButton")
 headerBtn.Name = "HeaderButton"
-headerBtn.Size = UDim2.new(1, 0, 0, theme.SmallElementHeight or 34)
+headerBtn.Size = UDim2.new(1, 0, 0, 40)
 headerBtn.BackgroundTransparency = 1
 headerBtn.AutoButtonColor = false
 headerBtn.Text = ""
@@ -3679,26 +3947,26 @@ headerBtn.Parent = container
 local titleLabel = Instance.new("TextLabel")
 titleLabel.Name = "Title"
 titleLabel.Size = UDim2.new(1, -50, 1, 0)
-titleLabel.Position = UDim2.new(0, 10, 0, 0)
+titleLabel.Position = UDim2.new(0, 2, 0, 0)
 titleLabel.BackgroundTransparency = 1
 titleLabel.Text = name
 titleLabel.TextColor3 = theme.TextPrimary
-titleLabel.Font = theme.FontBold
-titleLabel.TextSize = 11
+titleLabel.Font = theme.FontRegular
+titleLabel.TextSize = theme.FontSizeRegular
 titleLabel.TextXAlignment = Enum.TextXAlignment.Left
 titleLabel.TextTruncate = Enum.TextTruncate.AtEnd
 titleLabel.Active = false
 titleLabel.Parent = headerBtn
 local colorChip = Instance.new("Frame")
 colorChip.Name = "ColorChip"
-colorChip.Size = UDim2.new(0, 26, 0, 16)
-colorChip.Position = UDim2.new(1, -36, 0.5, -8)
+colorChip.Size = UDim2.new(0, 30, 0, 18)
+colorChip.Position = UDim2.new(1, -31, 0.5, -9)
 colorChip.BackgroundColor3 = currentColor
 colorChip.BorderSizePixel = 0
 colorChip.Active = false
 colorChip.Parent = headerBtn
 local chipCorner = Instance.new("UICorner")
-chipCorner.CornerRadius = UDim.new(0, 4)
+chipCorner.CornerRadius = UDim.new(0, 6)
 chipCorner.Parent = colorChip
 local chipStroke = Instance.new("UIStroke")
 chipStroke.Color = Color3.fromRGB(255, 255, 255)
@@ -3707,8 +3975,8 @@ chipStroke.Thickness = 1
 chipStroke.Parent = colorChip
 local tray = Instance.new("Frame")
 tray.Name = "PaletteTray"
-tray.Size = UDim2.new(1, -16, 0, 96)
-tray.Position = UDim2.new(0, 8, 0, (theme.SmallElementHeight or 34) + 4)
+tray.Size = UDim2.new(1, -4, 0, 96)
+tray.Position = UDim2.new(0, 2, 0, 40 + 4)
 tray.BackgroundTransparency = 1
 tray.Visible = false
 tray.Parent = container
@@ -3785,7 +4053,7 @@ tag.BackgroundTransparency = 1
 tag.Text = ch.Name
 tag.TextColor3 = ch.Color
 tag.Font = theme.FontBold
-tag.TextSize = 10
+tag.TextSize = 12
 tag.Parent = row
 local track = Instance.new("TextButton")
 track.Name = "Track"
@@ -3815,7 +4083,7 @@ valLbl.BackgroundTransparency = 1
 valLbl.Text = tostring(ch.Getter())
 valLbl.TextColor3 = theme.TextMuted
 valLbl.Font = theme.FontRegular
-valLbl.TextSize = 10
+valLbl.TextSize = 12
 valLbl.TextXAlignment = Enum.TextXAlignment.Right
 valLbl.Parent = row
 channelWidgets[ch.Name] = { Fill = fill, ValLbl = valLbl, Channel = ch }
@@ -3856,7 +4124,7 @@ self._channelWidgets = channelWidgets
 local function toggleTray()
 self._isOpen = not self._isOpen
 tray.Visible = self._isOpen
-local targetH = self._isOpen and ((theme.SmallElementHeight or 34) + 104) or (theme.SmallElementHeight or 34)
+local targetH = self._isOpen and (40 + 104) or 40
 TweenService:Create(container, TweenInfo.new(theme.AnimationFast or 0.15), {
 Size = UDim2.new(1, 0, 0, targetH)
 }):Play()
@@ -3901,7 +4169,7 @@ end
 function ColorPicker:SetTheme(newTheme)
 self._theme = newTheme
 if self._container then
-self._container.BackgroundColor3 = newTheme.Element
+_liyTilePaint(self._container, newTheme)
 local st = self._container:FindFirstChild("BorderStroke")
 if st then st.Color = newTheme.Border end
 end
@@ -3950,14 +4218,15 @@ container.AutomaticSize = Enum.AutomaticSize.Y
 container.BackgroundColor3 = theme.Element
 container.BorderSizePixel = 0
 container.Parent = parent
+_liyTile(container, theme, nil, false)
 local corner = Instance.new("UICorner")
-corner.CornerRadius = theme.CornerRadius
+corner.CornerRadius = theme.SmallCornerRadius
 corner.Parent = container
 local padding = Instance.new("UIPadding")
-padding.PaddingTop = UDim.new(0, 10)
-padding.PaddingBottom = UDim.new(0, 10)
-padding.PaddingLeft = UDim.new(0, 12)
-padding.PaddingRight = UDim.new(0, 12)
+padding.PaddingTop = UDim.new(0, 11)
+padding.PaddingBottom = UDim.new(0, 12)
+padding.PaddingLeft = UDim.new(0, 14)
+padding.PaddingRight = UDim.new(0, 14)
 padding.Parent = container
 local list = Instance.new("UIListLayout")
 list.SortOrder = Enum.SortOrder.LayoutOrder
@@ -3972,6 +4241,8 @@ titleLabel.TextColor3 = theme.TextPrimary
 titleLabel.Font = theme.FontBold
 titleLabel.TextSize = theme.FontSizeRegular
 titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.TextWrapped = true
+titleLabel.AutomaticSize = Enum.AutomaticSize.Y
 titleLabel.LayoutOrder = 1
 titleLabel.Parent = container
 local contentLabel = Instance.new("TextLabel")
@@ -3982,7 +4253,8 @@ contentLabel.BackgroundTransparency = 1
 contentLabel.Text = contentText
 contentLabel.TextColor3 = theme.TextSecondary
 contentLabel.Font = theme.FontRegular
-contentLabel.TextSize = theme.FontSizeSmall
+contentLabel.TextSize = theme.FontSizeSmall + 1
+contentLabel.LineHeight = 1.12
 contentLabel.TextXAlignment = Enum.TextXAlignment.Left
 contentLabel.TextWrapped = true
 contentLabel.LayoutOrder = 2
@@ -4007,7 +4279,7 @@ end
 function Paragraph:SetTheme(newTheme)
 self._theme = newTheme
 if self._container then
-self._container.BackgroundColor3 = newTheme.Element
+_liyTilePaint(self._container, newTheme)
 local st = self._container:FindFirstChildOfClass("UIStroke")
 if st then st.Color = newTheme.Border end
 end
@@ -4033,7 +4305,7 @@ local function createRow(self, keyText, valText, order)
 local theme = self._theme
 local row = Instance.new("Frame")
 row.Name = "Row_" .. tostring(keyText)
-row.Size = UDim2.new(1, 0, 0, 26)
+row.Size = UDim2.new(1, 0, 0, 32)
 row.BackgroundTransparency = 1
 row.BorderSizePixel = 0
 row.LayoutOrder = order
@@ -4042,7 +4314,7 @@ local div = Instance.new("Frame")
 div.Name = "Divider"
 div.Size = UDim2.new(1, 0, 0, 1)
 div.Position = UDim2.new(0, 0, 0, 0)
-div.BackgroundColor3 = theme.BorderSubtle or theme.Border
+div.BackgroundColor3 = theme.ElementActive
 div.BorderSizePixel = 0
 div.Parent = row
 local keyLbl = Instance.new("TextLabel")
@@ -4053,7 +4325,7 @@ keyLbl.BackgroundTransparency = 1
 keyLbl.Text = tostring(keyText)
 keyLbl.TextColor3 = theme.TextSecondary
 keyLbl.Font = theme.FontRegular
-keyLbl.TextSize = theme.FontSizeSmall or 11
+keyLbl.TextSize = theme.FontSizeSmall + 1
 keyLbl.TextXAlignment = Enum.TextXAlignment.Left
 keyLbl.TextTruncate = Enum.TextTruncate.AtEnd
 keyLbl.Parent = row
@@ -4065,7 +4337,7 @@ valLbl.BackgroundTransparency = 1
 valLbl.Text = tostring(valText ~= nil and valText or "-")
 valLbl.TextColor3 = theme.TextPrimary
 valLbl.Font = theme.FontBold
-valLbl.TextSize = theme.FontSizeSmall or 11
+valLbl.TextSize = theme.FontSizeSmall + 1
 valLbl.TextXAlignment = Enum.TextXAlignment.Right
 valLbl.TextTruncate = Enum.TextTruncate.AtEnd
 valLbl.Parent = row
@@ -4083,22 +4355,15 @@ container.AutomaticSize = Enum.AutomaticSize.Y
 container.BackgroundColor3 = theme.Element
 container.BorderSizePixel = 0
 container.Parent = parent
+_liyTile(container, theme, nil, false)
 local corner = Instance.new("UICorner")
 corner.CornerRadius = theme.CornerRadius or UDim.new(0, 7)
 corner.Parent = container
-if theme.UseStrokes then
-local stroke = Instance.new("UIStroke")
-stroke.Name = "BorderStroke"
-stroke.Color = theme.Border
-stroke.Thickness = 1
-stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-stroke.Parent = container
-end
 local padding = Instance.new("UIPadding")
 padding.PaddingTop = UDim.new(0, 10)
 padding.PaddingBottom = UDim.new(0, 8)
-padding.PaddingLeft = UDim.new(0, 12)
-padding.PaddingRight = UDim.new(0, 12)
+padding.PaddingLeft = UDim.new(0, 14)
+padding.PaddingRight = UDim.new(0, 14)
 padding.Parent = container
 local list = Instance.new("UIListLayout")
 list.SortOrder = Enum.SortOrder.LayoutOrder
@@ -4197,7 +4462,7 @@ end
 function Panel:SetTheme(newTheme)
 self._theme = newTheme
 if self._container then
-self._container.BackgroundColor3 = newTheme.Element
+_liyTilePaint(self._container, newTheme)
 local st = self._container:FindFirstChildOfClass("UIStroke")
 if st then st.Color = newTheme.Border end
 end
@@ -4205,7 +4470,7 @@ if self._titleLabel then
 self._titleLabel.TextColor3 = newTheme.TextPrimary
 end
 for _, entry in pairs(self._rows) do
-if entry.divider then entry.divider.BackgroundColor3 = newTheme.BorderSubtle or newTheme.Border end
+if entry.divider then entry.divider.BackgroundColor3 = newTheme.ElementActive end
 if entry.keyLabel then entry.keyLabel.TextColor3 = newTheme.TextSecondary end
 if entry.valueLabel then entry.valueLabel.TextColor3 = newTheme.TextPrimary end
 end
@@ -4227,10 +4492,7 @@ return theme and (theme.IsLight == true or theme.Name == "Pure White")
 end
 local function fillGradient(theme)
 if isLight(theme) then
-return ColorSequence.new({
-ColorSequenceKeypoint.new(0, Color3.fromRGB(40, 40, 48)),
-ColorSequenceKeypoint.new(1, Color3.fromRGB(90, 94, 108)),
-})
+return ColorSequence.new(theme.SliderFill or theme.Accent)
 end
 local base = theme.SliderFill or theme.Accent or Color3.fromRGB(0, 170, 255)
 local h, s, v = base:ToHSV()
@@ -4273,41 +4535,33 @@ function StepProgress.new(parent, options, theme, cleanup)
 local titleText = tostring(options.Title or options.Name or options.Text or "Progress")
 local descText = options.Desc or options.Description
 local hasDesc = descText ~= nil and descText ~= ""
-local top = hasDesc and 38 or 26
+local top = hasDesc and 50 or 36
 local container = Instance.new("Frame")
 container.Name = "Progress_" .. titleText
-container.Size = UDim2.new(1, 0, 0, top + DOT + 26)
-container.BackgroundColor3 = theme.Element
+container.Size = UDim2.new(1, 0, 0, top + DOT + 30)
 container.BorderSizePixel = 0
+_liyTile(container, theme, nil, false)
 container.Parent = parent
 local corner = Instance.new("UICorner")
 corner.CornerRadius = theme.SmallCornerRadius or UDim.new(0, 6)
 corner.Parent = container
 local stroke = nil
-if theme.UseStrokes then
-stroke = Instance.new("UIStroke")
-stroke.Name = "BorderStroke"
-stroke.Color = theme.Border
-stroke.Thickness = 1
-stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-stroke.Parent = container
-end
 local titleLbl = Instance.new("TextLabel")
 titleLbl.Name = "Title"
-titleLbl.Size = UDim2.new(0.55, -10, 0, 16)
-titleLbl.Position = UDim2.new(0, 10, 0, 6)
+titleLbl.Size = UDim2.new(0.55, -14, 0, 18)
+titleLbl.Position = UDim2.new(0, 14, 0, 8)
 titleLbl.BackgroundTransparency = 1
 titleLbl.Text = titleText
 titleLbl.TextColor3 = theme.TextPrimary
 titleLbl.Font = theme.FontBold
-titleLbl.TextSize = (theme.FontSizeSmall or 10) + 1
+titleLbl.TextSize = theme.FontSizeSmall + 1
 titleLbl.TextXAlignment = Enum.TextXAlignment.Left
 titleLbl.TextTruncate = Enum.TextTruncate.AtEnd
 titleLbl.Parent = container
 local valueLbl = Instance.new("TextLabel")
 valueLbl.Name = "Value"
-valueLbl.Size = UDim2.new(0.45, -10, 0, 16)
-valueLbl.Position = UDim2.new(0.55, 0, 0, 6)
+valueLbl.Size = UDim2.new(0.45, -14, 0, 18)
+valueLbl.Position = UDim2.new(0.55, 0, 0, 8)
 valueLbl.BackgroundTransparency = 1
 valueLbl.Text = ""
 valueLbl.TextColor3 = theme.TextSecondary
@@ -4320,13 +4574,13 @@ local descLbl = nil
 if hasDesc then
 descLbl = Instance.new("TextLabel")
 descLbl.Name = "Desc"
-descLbl.Size = UDim2.new(1, -20, 0, 12)
-descLbl.Position = UDim2.new(0, 10, 0, 22)
+descLbl.Size = UDim2.new(1, -28, 0, 14)
+descLbl.Position = UDim2.new(0, 14, 0, 27)
 descLbl.BackgroundTransparency = 1
 descLbl.Text = tostring(descText)
 descLbl.TextColor3 = theme.TextMuted
 descLbl.Font = theme.FontRegular
-descLbl.TextSize = 10
+descLbl.TextSize = 11
 descLbl.TextXAlignment = Enum.TextXAlignment.Left
 descLbl.TextTruncate = Enum.TextTruncate.AtEnd
 descLbl.Parent = container
@@ -4359,7 +4613,7 @@ lineFillCorner.Parent = lineFill
 local self = setmetatable({
 _mode = "steps",
 _container = container,
-_stroke = stroke,
+_stroke = container:FindFirstChild("TileStroke"),
 _title = titleLbl,
 _valueLbl = valueLbl,
 _desc = descLbl,
@@ -4416,7 +4670,7 @@ number.Size = UDim2.fromScale(1, 1)
 number.BackgroundTransparency = 1
 number.Text = tostring(index)
 number.Font = self._theme.FontBold
-number.TextSize = 10
+number.TextSize = 11
 number.ZIndex = 4
 number.Parent = frame
 local check = Instance.new("ImageLabel")
@@ -4440,7 +4694,7 @@ label.Position = UDim2.new(x, 0, 0, DOT + 4)
 label.BackgroundTransparency = 1
 label.Text = stepName(step)
 label.Font = self._theme.FontRegular
-label.TextSize = 10
+label.TextSize = 11
 label.TextTruncate = Enum.TextTruncate.AtEnd
 label.ZIndex = 3
 label.Parent = self._area
@@ -4570,7 +4824,7 @@ self._theme = newTheme
 if not self._container then
 return
 end
-self._container.BackgroundColor3 = newTheme.Element
+_liyTilePaint(self._container, newTheme)
 if self._stroke then
 self._stroke.Color = newTheme.Border
 end
@@ -4602,41 +4856,33 @@ local titleText = tostring(options.Title or options.Name or options.Text or "Pro
 local descText = options.Desc or options.Description
 local hasDesc = descText ~= nil and descText ~= ""
 local barHeight = tonumber(options.BarHeight) or 6
-local cardHeight = (hasDesc and 52 or 40) + math.max(0, barHeight - 6)
+local cardHeight = (hasDesc and 66 or 50) + math.max(0, barHeight - 6)
 local container = Instance.new("Frame")
 container.Name = "Progress_" .. titleText
 container.Size = UDim2.new(1, 0, 0, cardHeight)
-container.BackgroundColor3 = theme.Element
 container.BorderSizePixel = 0
+_liyTile(container, theme, nil, false)
 container.Parent = parent
 local corner = Instance.new("UICorner")
 corner.CornerRadius = theme.SmallCornerRadius or UDim.new(0, 6)
 corner.Parent = container
 local stroke = nil
-if theme.UseStrokes then
-stroke = Instance.new("UIStroke")
-stroke.Name = "BorderStroke"
-stroke.Color = theme.Border
-stroke.Thickness = 1
-stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-stroke.Parent = container
-end
 local titleLbl = Instance.new("TextLabel")
 titleLbl.Name = "Title"
-titleLbl.Size = UDim2.new(0.62, -10, 0, 16)
-titleLbl.Position = UDim2.new(0, 10, 0, 6)
+titleLbl.Size = UDim2.new(0.62, -14, 0, 18)
+titleLbl.Position = UDim2.new(0, 14, 0, 8)
 titleLbl.BackgroundTransparency = 1
 titleLbl.Text = titleText
 titleLbl.TextColor3 = theme.TextPrimary
 titleLbl.Font = theme.FontBold
-titleLbl.TextSize = (theme.FontSizeSmall or 10) + 1
+titleLbl.TextSize = theme.FontSizeSmall + 1
 titleLbl.TextXAlignment = Enum.TextXAlignment.Left
 titleLbl.TextTruncate = Enum.TextTruncate.AtEnd
 titleLbl.Parent = container
 local valueLbl = Instance.new("TextLabel")
 valueLbl.Name = "Value"
-valueLbl.Size = UDim2.new(0.38, -10, 0, 16)
-valueLbl.Position = UDim2.new(0.62, 0, 0, 6)
+valueLbl.Size = UDim2.new(0.38, -14, 0, 18)
+valueLbl.Position = UDim2.new(0.62, 0, 0, 8)
 valueLbl.BackgroundTransparency = 1
 valueLbl.Text = ""
 valueLbl.TextColor3 = theme.TextSecondary
@@ -4649,21 +4895,21 @@ local descLbl = nil
 if hasDesc then
 descLbl = Instance.new("TextLabel")
 descLbl.Name = "Desc"
-descLbl.Size = UDim2.new(1, -20, 0, 12)
-descLbl.Position = UDim2.new(0, 10, 0, 22)
+descLbl.Size = UDim2.new(1, -28, 0, 14)
+descLbl.Position = UDim2.new(0, 14, 0, 27)
 descLbl.BackgroundTransparency = 1
 descLbl.Text = tostring(descText)
 descLbl.TextColor3 = theme.TextMuted
 descLbl.Font = theme.FontRegular
-descLbl.TextSize = 10
+descLbl.TextSize = 11
 descLbl.TextXAlignment = Enum.TextXAlignment.Left
 descLbl.TextTruncate = Enum.TextTruncate.AtEnd
 descLbl.Parent = container
 end
 local track = Instance.new("Frame")
 track.Name = "Track"
-track.Size = UDim2.new(1, -20, 0, barHeight)
-track.Position = UDim2.new(0, 10, 1, -(barHeight + 9))
+track.Size = UDim2.new(1, -28, 0, barHeight)
+track.Position = UDim2.new(0, 14, 1, -(barHeight + 13))
 track.BackgroundColor3 = theme.SliderTrack or Color3.fromRGB(36, 38, 46)
 track.BorderSizePixel = 0
 track.ClipsDescendants = true
@@ -4712,7 +4958,7 @@ shineTween:Play()
 end
 local self = setmetatable({
 _container = container,
-_stroke = stroke,
+_stroke = container:FindFirstChild("TileStroke"),
 _title = titleLbl,
 _valueLbl = valueLbl,
 _desc = descLbl,
@@ -4870,7 +5116,7 @@ self._theme = newTheme
 if not self._container then
 return
 end
-self._container.BackgroundColor3 = newTheme.Element
+_liyTilePaint(self._container, newTheme)
 if self._stroke then
 self._stroke.Color = newTheme.Border
 end
@@ -4934,6 +5180,53 @@ end
 local function colorToRich(c)
 return string.format("rgb(%d, %d, %d)", math.floor(c.R * 255), math.floor(c.G * 255), math.floor(c.B * 255))
 end
+local GOOD = { "done", "ready", "owned", "complete", "unlocked", "claimed", "finished", "met" }
+local NEED = { "missing", "locked", "need", "not ", "incomplete", "required" }
+-- true: finished, false: still needed, nil: the status says neither
+local function statusState(text)
+local s = string.lower(plainText(text or ""))
+if string.find(s, "unlocked", 1, true) then
+return true
+end
+for _, word in ipairs(NEED) do
+if string.find(s, word, 1, true) then return false end
+end
+for _, word in ipairs(GOOD) do
+if string.find(s, word, 1, true) then return true end
+end
+return nil
+end
+local function badge(parent, theme, size, position, icon, z)
+local box = Instance.new("Frame")
+box.Name = "Badge"
+box.Size = UDim2.fromOffset(size, size)
+box.Position = position
+box.BackgroundColor3 = theme.Element
+box.BorderSizePixel = 0
+box.ZIndex = z
+box.Parent = parent
+local round = Instance.new("UICorner")
+round.CornerRadius = UDim.new(0, 7)
+round.Parent = box
+_liyFieldStroke(box, theme)
+local image = Instance.new("ImageLabel")
+image.Name = "BadgeIcon"
+image.Size = UDim2.fromOffset(16, 16)
+image.Position = UDim2.new(0.5, -8, 0.5, -8)
+image.BackgroundTransparency = 1
+image.Image = "rbxassetid://136111683851629"
+image.ImageRectSize = Vector2.new(24, 24)
+image.ImageRectOffset = Vector2.new(800, 675)
+image.ImageColor3 = theme.TextPrimary
+image.ZIndex = z + 1
+image.Parent = box
+if icon then
+pcall(function()
+_require("src/services/IconService").Apply(image, icon, theme.TextPrimary)
+end)
+end
+return box
+end
 local function label(parent, props)
 local l = Instance.new("TextLabel")
 l.BackgroundTransparency = 1
@@ -4964,47 +5257,39 @@ _open = false,
 _overlay = nil,
 _query = "",
 _buttonText = tostring(options.ButtonText or "Open"),
+_iconName = options.Icon,
 _onOpen = options.OnOpen,
 _onClose = options.OnClose,
 }, Popup)
 local container = Instance.new("Frame")
 container.Name = "Popup_" .. plainText(options.Title or "Details")
-container.Size = UDim2.new(1, 0, 0, 42)
-container.BackgroundColor3 = theme.Element
+container.Size = UDim2.new(1, 0, 0, 54)
 container.BorderSizePixel = 0
+_liyTile(container, theme, nil, false)
 container.Parent = parent
 local corner = Instance.new("UICorner")
 corner.CornerRadius = theme.SmallCornerRadius or UDim.new(0, 6)
 corner.Parent = container
-if theme.UseStrokes then
-local stroke = Instance.new("UIStroke")
-stroke.Name = "BorderStroke"
-stroke.Color = theme.Border
-stroke.Thickness = 1
-stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-stroke.Parent = container
-self._stroke = stroke
-end
 local title = Instance.new("TextLabel")
 title.Name = "Title"
-title.Size = UDim2.new(1, -40, 0, 16)
-title.Position = UDim2.new(0, 10, 0, 5)
+title.Size = UDim2.new(1, -86, 0, 18)
+title.Position = UDim2.new(0, 51, 0, 9)
 title.BackgroundTransparency = 1
 title.RichText = true
 title.Font = theme.FontBold
-title.TextSize = (theme.FontSizeSmall or 10) + 1
+title.TextSize = theme.FontSizeRegular
 title.TextColor3 = theme.TextPrimary
 title.TextXAlignment = Enum.TextXAlignment.Left
 title.TextTruncate = Enum.TextTruncate.AtEnd
 title.Parent = container
 local sub = Instance.new("TextLabel")
 sub.Name = "Summary"
-sub.Size = UDim2.new(1, -40, 0, 14)
-sub.Position = UDim2.new(0, 10, 0, 22)
+sub.Size = UDim2.new(1, -86, 0, 15)
+sub.Position = UDim2.new(0, 51, 0, 29)
 sub.BackgroundTransparency = 1
 sub.RichText = true
 sub.Font = theme.FontRegular
-sub.TextSize = 10
+sub.TextSize = theme.FontSizeSmall
 sub.TextColor3 = theme.TextMuted
 sub.TextXAlignment = Enum.TextXAlignment.Left
 sub.TextTruncate = Enum.TextTruncate.AtEnd
@@ -5025,6 +5310,7 @@ chevron.Position = UDim2.new(1, -14, 0.5, 0)
 chevron.BackgroundTransparency = 1
 chevron.ZIndex = 2
 chevron.Parent = container
+self._badge = badge(container, theme, 32, UDim2.new(0, 10, 0.5, -16), options.Icon, 2)
 local chevronBars = {}
 for index, rot in ipairs({ 45, -45 }) do
 local bar = Instance.new("Frame")
@@ -5043,6 +5329,7 @@ bc.Parent = bar
 chevronBars[index] = bar
 end
 self._container = container
+self._stroke = container:FindFirstChild("TileStroke")
 self._titleLbl = title
 self._subLbl = sub
 self._button = button
@@ -5053,14 +5340,14 @@ self:Toggle()
 end)
 local hoverInfo = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local hoverIn = button.MouseEnter:Connect(function()
-TweenService:Create(container, hoverInfo, { BackgroundColor3 = self._theme.ElementHover or self._theme.Element }):Play()
+self._stroke.Color = container:GetAttribute("LiyEdgeHover")
 TweenService:Create(chevron, hoverInfo, { Position = UDim2.new(1, -10, 0.5, 0) }):Play()
 for _, bar in ipairs(chevronBars) do
 TweenService:Create(bar, hoverInfo, { BackgroundColor3 = self._theme.TextPrimary }):Play()
 end
 end)
 local hoverOut = button.MouseLeave:Connect(function()
-TweenService:Create(container, hoverInfo, { BackgroundColor3 = self._theme.Element }):Play()
+self._stroke.Color = container:GetAttribute("LiyEdge")
 TweenService:Create(chevron, hoverInfo, { Position = UDim2.new(1, -14, 0.5, 0) }):Play()
 for _, bar in ipairs(chevronBars) do
 TweenService:Create(bar, hoverInfo, { BackgroundColor3 = self._theme.TextSecondary }):Play()
@@ -5148,19 +5435,22 @@ overlay.AutoButtonColor = false
 overlay.Text = ""
 overlay.ZIndex = 60
 overlay.Parent = host
+local overlayCorner = Instance.new("UICorner")
+overlayCorner.CornerRadius = theme.WindowCornerRadius or UDim.new(0, 18)
+overlayCorner.Parent = overlay
 local panel = Instance.new("TextButton")
 panel.Name = "Panel"
 panel.AutoButtonColor = false
 panel.Text = ""
 panel.AnchorPoint = Vector2.new(0.5, 0.5)
-panel.Position = UDim2.fromScale(0.5, 0.53)
-panel.Size = UDim2.new(0.86, 0, 0.84, 0)
-panel.BackgroundColor3 = theme.Card or theme.Background
+panel.Position = UDim2.fromScale(0.5, 0.5)
+panel.Size = UDim2.new(0.86, 0, 0.88, 0)
+panel.BackgroundColor3 = theme.Background
 panel.BorderSizePixel = 0
 panel.ZIndex = 61
 panel.Parent = overlay
 local pc = Instance.new("UICorner")
-pc.CornerRadius = theme.CornerRadius or UDim.new(0, 8)
+pc.CornerRadius = UDim.new(0, 10)
 pc.Parent = panel
 local ps = Instance.new("UIStroke")
 ps.Color = theme.BorderWindow or theme.Border
@@ -5172,31 +5462,56 @@ scale.Scale = 0.94
 scale.Parent = panel
 local head = Instance.new("Frame")
 head.Name = "Header"
-head.Size = UDim2.new(1, -24, 0, 40)
-head.Position = UDim2.fromOffset(12, 10)
+head.Size = UDim2.new(1, -28, 0, 36)
+head.Position = UDim2.fromOffset(14, 12)
 head.BackgroundTransparency = 1
 head.ZIndex = 62
 head.Parent = panel
-local hTitle = label(head, { Name = "Title", Font = theme.FontBold, Size = 14, Color = theme.TextPrimary, FrameSize = UDim2.new(1, -40, 0, 18), Auto = Enum.AutomaticSize.None })
+badge(head, theme, 36, UDim2.fromOffset(0, 0), self._iconName, 62)
+local rule = Instance.new("Frame")
+rule.Name = "Rule"
+rule.Size = UDim2.new(1, 0, 0, 1)
+rule.Position = UDim2.fromOffset(0, 60)
+rule.BackgroundColor3 = theme.Border
+rule.BorderSizePixel = 0
+rule.ZIndex = 62
+rule.Parent = panel
+local ruleFill = Instance.new("Frame")
+ruleFill.Name = "RuleFill"
+ruleFill.Size = UDim2.new(0, 0, 0, 2)
+ruleFill.BackgroundColor3 = theme.Success or theme.Accent
+ruleFill.BorderSizePixel = 0
+ruleFill.ZIndex = 63
+ruleFill.Parent = rule
+self._ruleFill = ruleFill
+local hTitle = label(head, { Name = "Title", Font = theme.FontBold, Size = 15, Color = theme.TextPrimary, FrameSize = UDim2.new(1, -86, 0, 19), Auto = Enum.AutomaticSize.None })
+hTitle.Position = UDim2.fromOffset(47, 0)
 hTitle.TextTruncate = Enum.TextTruncate.AtEnd
 hTitle.TextWrapped = false
-local hSub = label(head, { Name = "SubTitle", Font = theme.FontRegular, Size = 11, Color = theme.TextSecondary, FrameSize = UDim2.new(1, -40, 0, 14), Auto = Enum.AutomaticSize.None })
-hSub.Position = UDim2.fromOffset(0, 21)
+local hSub = label(head, { Name = "SubTitle", Font = theme.FontRegular, Size = 12, Color = theme.TextMuted, FrameSize = UDim2.new(1, -86, 0, 16), Auto = Enum.AutomaticSize.None })
+hSub.Position = UDim2.fromOffset(47, 20)
 hSub.TextTruncate = Enum.TextTruncate.AtEnd
 hSub.TextWrapped = false
 local close = Instance.new("TextButton")
 close.Name = "Close"
 close.Size = UDim2.fromOffset(28, 28)
 close.AnchorPoint = Vector2.new(1, 0)
-close.Position = UDim2.new(1, 0, 0, 2)
+close.Position = UDim2.new(1, 0, 0, 4)
 close.BackgroundColor3 = theme.Element
 close.AutoButtonColor = false
 close.Text = ""
 close.ZIndex = 63
 close.Parent = head
 local cc = Instance.new("UICorner")
-cc.CornerRadius = UDim.new(0, 7)
+cc.CornerRadius = UDim.new(0, 6)
 cc.Parent = close
+_liyFieldStroke(close, theme)
+close.MouseEnter:Connect(function()
+close.BackgroundColor3 = theme.Error or theme.ElementActive
+end)
+close.MouseLeave:Connect(function()
+close.BackgroundColor3 = theme.Element
+end)
 for _, rot in ipairs({ 45, -45 }) do
 local bar = Instance.new("Frame")
 bar.Size = UDim2.fromOffset(13, 2)
@@ -5213,8 +5528,8 @@ bc.Parent = bar
 end
 local search = Instance.new("TextBox")
 search.Name = "Search"
-search.Size = UDim2.new(1, -24, 0, 26)
-search.Position = UDim2.fromOffset(12, 54)
+search.Size = UDim2.new(1, -28, 0, 32)
+search.Position = UDim2.fromOffset(14, 72)
 search.BackgroundColor3 = theme.Element
 search.BorderSizePixel = 0
 search.ClearTextOnFocus = false
@@ -5222,7 +5537,7 @@ search.PlaceholderText = "Search..."
 search.PlaceholderColor3 = theme.TextMuted
 search.Text = ""
 search.Font = theme.FontRegular
-search.TextSize = 11
+search.TextSize = 13
 search.TextColor3 = theme.TextPrimary
 search.TextXAlignment = Enum.TextXAlignment.Left
 search.ZIndex = 62
@@ -5230,8 +5545,9 @@ search.Parent = panel
 local sc = Instance.new("UICorner")
 sc.CornerRadius = UDim.new(0, 6)
 sc.Parent = search
+_liyFieldStroke(search, theme)
 local sp = Instance.new("UIPadding")
-sp.PaddingLeft = UDim.new(0, 10)
+sp.PaddingLeft = UDim.new(0, 12)
 sp.Parent = search
 local scroll = Instance.new("ScrollingFrame")
 scroll.Name = "Body"
@@ -5249,11 +5565,26 @@ list.SortOrder = Enum.SortOrder.LayoutOrder
 list.Padding = UDim.new(0, 8)
 list.Parent = scroll
 local pad = Instance.new("UIPadding")
-pad.PaddingLeft = UDim.new(0, 12)
+pad.PaddingTop = UDim.new(0, 2)
+pad.PaddingLeft = UDim.new(0, 14)
 pad.PaddingRight = UDim.new(0, 14)
 pad.PaddingBottom = UDim.new(0, 12)
 pad.Parent = scroll
 _liyFitCanvas(scroll, list)
+-- the window is only as tall as what is inside it
+local function fitPanel()
+if self._query ~= "" then
+return
+end
+local hostWidth = host.AbsoluteSize.X / _liyScale(host)
+local hostHeight = host.AbsoluteSize.Y / _liyScale(host)
+local content = list.AbsoluteContentSize.Y / _liyScale(scroll)
+local wanted = scroll.Position.Y.Offset + content + 22
+panel.Size = UDim2.fromOffset(math.min(hostWidth * 0.9, 520), math.clamp(wanted, 130, math.max(130, hostHeight * 0.9)))
+end
+self._fitPanel = fitPanel
+list:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(fitPanel)
+overlay:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitPanel)
 self._overlay = overlay
 self._panel = panel
 self._panelScale = scale
@@ -5287,11 +5618,23 @@ end
 end
 self._cards = {}
 self._headTitle.Text = rich(p.Title or "Details")
-self._headSub.Text = rich(p.SubTitle or "")
 local items = type(p.Items) == "table" and p.Items or {}
+local finished, known = 0, 0
+for _, item in ipairs(items) do
+local state = statusState(item.Status)
+if state ~= nil then
+known = known + 1
+finished = finished + (state and 1 or 0)
+end
+end
+local counted = #items > 0 and known == #items
+local progress = counted and (finished .. " of " .. #items .. " done") or ""
+local under = rich(p.SubTitle or "")
+self._headSub.Text = under == "" and progress or progress == "" and under or under .. "  |  " .. progress
+self._ruleFill.Size = UDim2.new(counted and finished / #items or 0, 0, 0, 2)
 local showSearch = #items > 5
 self._search.Visible = showSearch
-local top = showSearch and 88 or 56
+local top = showSearch and 112 or 70
 scroll.Position = UDim2.fromOffset(0, top)
 scroll.Size = UDim2.new(1, 0, 1, -(top + 6))
 local order = 0
@@ -5304,13 +5647,13 @@ local note = Instance.new("Frame")
 note.Name = "Note"
 note.Size = UDim2.new(1, 0, 0, 0)
 note.AutomaticSize = Enum.AutomaticSize.Y
-note.BackgroundColor3 = theme.Element
+note.BackgroundColor3 = theme.Card
 note.BorderSizePixel = 0
 note.LayoutOrder = nextOrder()
 note.ZIndex = 62
 note.Parent = scroll
 local nc = Instance.new("UICorner")
-nc.CornerRadius = UDim.new(0, 6)
+nc.CornerRadius = theme.SmallCornerRadius
 nc.Parent = note
 local np = Instance.new("UIPadding")
 np.PaddingTop = UDim.new(0, 8)
@@ -5318,7 +5661,7 @@ np.PaddingBottom = UDim.new(0, 8)
 np.PaddingLeft = UDim.new(0, 10)
 np.PaddingRight = UDim.new(0, 10)
 np.Parent = note
-label(note, { Text = p.Content, Font = theme.FontRegular, Size = 11, Color = theme.TextSecondary })
+label(note, { Text = p.Content, Font = theme.FontRegular, Size = 13, Color = theme.TextSecondary })
 end
 if #items > 0 and (p.LeftHeader or p.RightHeader) then
 local headRow = Instance.new("Frame")
@@ -5328,9 +5671,9 @@ headRow.BackgroundTransparency = 1
 headRow.LayoutOrder = nextOrder()
 headRow.ZIndex = 62
 headRow.Parent = scroll
-local l = label(headRow, { Text = string.upper(plainText(p.LeftHeader or "")), Rich = false, Font = theme.FontBold, Size = 10, Color = theme.TextMuted, FrameSize = UDim2.new(0.6, 0, 1, 0), Auto = Enum.AutomaticSize.None })
+local l = label(headRow, { Text = string.upper(plainText(p.LeftHeader or "")), Rich = false, Font = theme.FontBold, Size = 11, Color = theme.TextMuted, FrameSize = UDim2.new(0.6, 0, 1, 0), Auto = Enum.AutomaticSize.None })
 l.Position = UDim2.fromOffset(10, 0)
-local r = label(headRow, { Text = string.upper(plainText(p.RightHeader or "")), Rich = false, Font = theme.FontBold, Size = 10, Color = theme.TextMuted, FrameSize = UDim2.new(0.4, -10, 1, 0), Auto = Enum.AutomaticSize.None, AlignX = Enum.TextXAlignment.Right })
+local r = label(headRow, { Text = string.upper(plainText(p.RightHeader or "")), Rich = false, Font = theme.FontBold, Size = 11, Color = theme.TextMuted, FrameSize = UDim2.new(0.4, -10, 1, 0), Auto = Enum.AutomaticSize.None, AlignX = Enum.TextXAlignment.Right })
 r.Position = UDim2.new(0.6, 0, 0, 0)
 end
 for _, item in ipairs(items) do
@@ -5338,53 +5681,58 @@ local card = Instance.new("Frame")
 card.Name = "Item"
 card.Size = UDim2.new(1, 0, 0, 0)
 card.AutomaticSize = Enum.AutomaticSize.Y
-card.BackgroundColor3 = theme.Element
+card.BackgroundColor3 = theme.Card:Lerp(theme.Element, 0.45)
 card.BorderSizePixel = 0
 card.LayoutOrder = nextOrder()
 card.ZIndex = 62
 card.Parent = scroll
 local cc = Instance.new("UICorner")
-cc.CornerRadius = UDim.new(0, 6)
+cc.CornerRadius = theme.SmallCornerRadius
 cc.Parent = card
+local state = statusState(item.Status)
+local statusColor = typeof(item.StatusColor) == "Color3" and item.StatusColor or state == true and theme.Success or state == false and theme.Warning or theme.Accent or Color3.fromRGB(0, 170, 255)
+if theme.IsLight == true or theme.Name == "Pure White" then
+statusColor = statusColor:Lerp(Color3.new(0, 0, 0), _liyLum(statusColor) > 0.45 and 0.5 or 0)
+end
+local hasStatus = item.Status and item.Status ~= ""
 local cs = Instance.new("UIStroke")
-cs.Color = theme.BorderSubtle or theme.Border
+cs.Color = hasStatus and theme.Border:Lerp(statusColor, 0.3) or theme.Border
 cs.Thickness = 1
 cs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 cs.Parent = card
 local cp = Instance.new("UIPadding")
-cp.PaddingTop = UDim.new(0, 8)
-cp.PaddingBottom = UDim.new(0, 9)
-cp.PaddingLeft = UDim.new(0, 10)
-cp.PaddingRight = UDim.new(0, 10)
+cp.PaddingTop = UDim.new(0, 10)
+cp.PaddingBottom = UDim.new(0, 11)
+cp.PaddingLeft = UDim.new(0, 12)
+cp.PaddingRight = UDim.new(0, 11)
 cp.Parent = card
 local cl = Instance.new("UIListLayout")
 cl.SortOrder = Enum.SortOrder.LayoutOrder
-cl.Padding = UDim.new(0, 4)
+cl.Padding = UDim.new(0, 7)
 cl.Parent = card
 local top = Instance.new("Frame")
 top.Name = "Top"
-top.Size = UDim2.new(1, 0, 0, 18)
+top.Size = UDim2.new(1, 0, 0, 20)
 top.BackgroundTransparency = 1
 top.LayoutOrder = 1
 top.ZIndex = 62
 top.Parent = card
-local t = label(top, { Text = item.Title or item.Name or "", Font = theme.FontBold, Size = 12, Color = theme.TextPrimary, FrameSize = UDim2.new(1, -130, 1, 0), Auto = Enum.AutomaticSize.None })
+local t = label(top, { Text = item.Title or item.Name or "", Font = theme.FontBold, Size = 14, Color = theme.TextPrimary, FrameSize = UDim2.new(1, -130, 1, 0), Auto = Enum.AutomaticSize.None })
 t.TextTruncate = Enum.TextTruncate.AtEnd
 t.TextWrapped = false
 t.TextYAlignment = Enum.TextYAlignment.Center
 if item.Status and item.Status ~= "" then
-local statusColor = typeof(item.StatusColor) == "Color3" and item.StatusColor or (theme.Accent or Color3.fromRGB(0, 170, 255))
 local pill = Instance.new("TextLabel")
 pill.Name = "Status"
 pill.AutomaticSize = Enum.AutomaticSize.X
-pill.Size = UDim2.new(0, 0, 0, 18)
+pill.Size = UDim2.new(0, 0, 0, 20)
 pill.AnchorPoint = Vector2.new(1, 0)
 pill.Position = UDim2.new(1, 0, 0, 0)
 pill.BackgroundColor3 = statusColor
-pill.BackgroundTransparency = 0.82
+pill.BackgroundTransparency = 0.86
 pill.BorderSizePixel = 0
 pill.Font = theme.FontBold
-pill.TextSize = 10
+pill.TextSize = 11
 pill.TextColor3 = statusColor
 pill.Text = plainText(item.Status)
 pill.ZIndex = 63
@@ -5392,21 +5740,48 @@ pill.Parent = top
 local pcorner = Instance.new("UICorner")
 pcorner.CornerRadius = UDim.new(1, 0)
 pcorner.Parent = pill
+local pillEdge = Instance.new("UIStroke")
+pillEdge.Color = statusColor
+pillEdge.Transparency = 0.65
+pillEdge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+pillEdge.Parent = pill
 local ppad = Instance.new("UIPadding")
 ppad.PaddingLeft = UDim.new(0, 8)
 ppad.PaddingRight = UDim.new(0, 8)
 ppad.Parent = pill
 end
 if item.Description and item.Description ~= "" then
-label(card, { Text = item.Description, Font = theme.FontRegular, Size = 11, Color = theme.TextSecondary, Order = 2 })
+label(card, { Text = item.Description, Font = theme.FontRegular, Size = 13, Color = theme.TextSecondary, Order = 2 })
 end
 local missing = item.Missing
 if type(missing) == "string" and missing ~= "" then
 missing = { missing }
 end
 if type(missing) == "table" and #missing > 0 then
+local needs = Instance.new("Frame")
+needs.Name = "Needs"
+needs.Size = UDim2.new(1, 0, 0, 0)
+needs.AutomaticSize = Enum.AutomaticSize.Y
+needs.BackgroundColor3 = theme.Background
+needs.BorderSizePixel = 0
+needs.LayoutOrder = 3
+needs.ZIndex = 62
+needs.Parent = card
+local needsCorner = Instance.new("UICorner")
+needsCorner.CornerRadius = UDim.new(0, 6)
+needsCorner.Parent = needs
+local needsPad = Instance.new("UIPadding")
+needsPad.PaddingTop = UDim.new(0, 7)
+needsPad.PaddingBottom = UDim.new(0, 8)
+needsPad.PaddingLeft = UDim.new(0, 10)
+needsPad.PaddingRight = UDim.new(0, 10)
+needsPad.Parent = needs
+local needsList = Instance.new("UIListLayout")
+needsList.SortOrder = Enum.SortOrder.LayoutOrder
+needsList.Padding = UDim.new(0, 4)
+needsList.Parent = needs
 if p.MissingLabel then
-label(card, { Text = plainText(p.MissingLabel), Rich = false, Font = theme.FontBold, Size = 10, Color = theme.TextMuted, Order = 3 })
+label(needs, { Text = plainText(p.MissingLabel), Rich = false, Font = theme.FontBold, Size = 11, Color = theme.TextMuted, Order = 3 })
 end
 for index, entry in ipairs(missing) do
 local text, done = entry, nil
@@ -5420,17 +5795,18 @@ mark = '<font color="' .. colorToRich(theme.Success or Color3.fromRGB(46, 204, 1
 elseif done == false then
 mark = '<font color="' .. colorToRich(theme.Warning or Color3.fromRGB(241, 196, 15)) .. '">•</font>  '
 else
-mark = "•  "
+mark = '<font color="' .. colorToRich(statusColor) .. '">•</font>  '
 end
-label(card, { Text = mark .. tostring(text), Rich = true, Font = theme.FontRegular, Size = 11, Color = done == true and theme.TextMuted or theme.TextPrimary, Order = 3 + index })
+label(needs, { Text = mark .. tostring(text), Rich = true, Font = theme.FontRegular, Size = 13, Color = done == true and theme.TextMuted or theme.TextPrimary, Order = 3 + index })
 end
 end
 table.insert(self._cards, { frame = card, key = string.lower(plainText((item.Title or "") .. " " .. (item.Status or "") .. " " .. (item.Description or ""))) })
 end
 if p.Footer and p.Footer ~= "" then
-label(scroll, { Text = p.Footer, Font = theme.FontRegular, Size = 10, Color = theme.TextMuted, Order = nextOrder() })
+label(scroll, { Text = p.Footer, Font = theme.FontRegular, Size = 11, Color = theme.TextMuted, Order = nextOrder() })
 end
 self:_applyFilter()
+self._fitPanel()
 end
 function Popup:_applyFilter()
 local q = self._query or ""
@@ -5502,10 +5878,10 @@ end
 function Popup:SetTheme(newTheme)
 self._theme = newTheme
 if self._container then
-self._container.BackgroundColor3 = newTheme.Element
-if self._stroke then
-self._stroke.Color = newTheme.Border
-end
+_liyTilePaint(self._container, newTheme)
+self._badge.BackgroundColor3 = newTheme.Element
+self._badge.BorderStroke.Color = newTheme.Border
+self._badge.BadgeIcon.ImageColor3 = newTheme.TextPrimary
 self._titleLbl.TextColor3 = newTheme.TextPrimary
 self._subLbl.TextColor3 = newTheme.TextMuted
 for _, bar in ipairs(self._chevronBars or {}) do
@@ -5540,7 +5916,7 @@ function Divider.new(parent, options, theme, cleanup)
 local container = Instance.new("Frame")
 container.Name = "Divider"
 container.Size = UDim2.new(1, 0, 0, 1)
-container.BackgroundColor3 = theme.SidebarItem
+container.BackgroundColor3 = theme.Border
 container.BorderSizePixel = 0
 container.Parent = parent
 local self = setmetatable({
@@ -5555,7 +5931,7 @@ end
 function Divider:SetTheme(newTheme)
 self._theme = newTheme
 if self._container then
-self._container.BackgroundColor3 = newTheme.SidebarItem or newTheme.Border
+self._container.BackgroundColor3 = newTheme.Border
 end
 end
 function Divider:Destroy()
@@ -5626,24 +6002,45 @@ local arrow = nil
 if showHeader then
 header = Instance.new("TextButton")
 header.Name = "Header"
-header.Size = UDim2.new(1, 0, 0, 28)
-header.BackgroundTransparency = 1
+header.Size = UDim2.new(1, 0, 0, 36)
+header.BackgroundColor3 = theme.SectionHeader or theme.Card
+header.BackgroundTransparency = 0
+header.BorderSizePixel = 0
 header.AutoButtonColor = false
 header.Text = ""
 header.Active = isCollapsible
 header.Parent = container
 local hPad = Instance.new("UIPadding")
-hPad.PaddingLeft = UDim.new(0, 10)
-hPad.PaddingRight = UDim.new(0, 10)
-hPad.PaddingTop = UDim.new(0, 6)
+hPad.PaddingLeft = UDim.new(0, 12)
+hPad.PaddingRight = UDim.new(0, 12)
+hPad.PaddingTop = UDim.new(0, 0)
 hPad.Parent = header
+local headerCorner = Instance.new("UICorner")
+headerCorner.CornerRadius = theme.CornerRadius
+headerCorner.Parent = header
+local flat = Instance.new("Frame")
+flat.Name = "FlatBottom"
+flat.Size = UDim2.new(1, 24, 0, 10)
+flat.Position = UDim2.new(0, -12, 1, -10)
+flat.BackgroundColor3 = header.BackgroundColor3
+flat.BorderSizePixel = 0
+flat.Visible = not defaultCollapsed
+flat.Parent = header
+local line = Instance.new("Frame")
+line.Name = "Line"
+line.Size = UDim2.new(1, 24, 0, 1)
+line.Position = UDim2.new(0, -12, 1, -1)
+line.BackgroundColor3 = theme.Border
+line.BorderSizePixel = 0
+line.Visible = not defaultCollapsed
+line.Parent = header
 titleLabel = Instance.new("TextLabel")
 titleLabel.Name = "Title"
 titleLabel.Size = UDim2.new(1, -24, 1, 0)
 titleLabel.BackgroundTransparency = 1
 titleLabel.Text = titleText
-titleLabel.TextColor3 = theme.Accent or theme.TextPrimary
-titleLabel.Font = theme.FontBold
+titleLabel.TextColor3 = theme.TextPrimary
+titleLabel.Font = theme.FontRegular
 titleLabel.TextSize = theme.FontSizeSection or 11
 titleLabel.TextXAlignment = Enum.TextXAlignment.Left
 titleLabel.TextTruncate = Enum.TextTruncate.AtEnd
@@ -5653,7 +6050,7 @@ if isCollapsible then
 arrow = Instance.new("ImageLabel")
 arrow.Name = "Arrow"
 arrow.Size = UDim2.fromOffset(12, 12)
-arrow.Position = UDim2.new(1, -20, 0.5, -6)
+arrow.Position = UDim2.new(1, -12, 0.5, -6)
 arrow.BackgroundTransparency = 1
 arrow.Image = "rbxassetid://10709790948"
 arrow.ImageColor3 = theme.TextMuted
@@ -5709,10 +6106,10 @@ textContainer.AutomaticSize = Enum.AutomaticSize.Y
 textContainer.BackgroundTransparency = 1
 textContainer.Parent = contentBox
 local tPad = Instance.new("UIPadding")
-tPad.PaddingLeft = UDim.new(0, 10)
-tPad.PaddingRight = UDim.new(0, 10)
-tPad.PaddingTop = UDim.new(0, 2)
-tPad.PaddingBottom = UDim.new(0, (buttons and #buttons > 0) and 2 or 8)
+tPad.PaddingLeft = UDim.new(0, 12)
+tPad.PaddingRight = UDim.new(0, 12)
+tPad.PaddingTop = UDim.new(0, 8)
+tPad.PaddingBottom = UDim.new(0, (buttons and #buttons > 0) and 6 or 12)
 tPad.Parent = textContainer
 local descLabel = Instance.new("TextLabel")
 descLabel.Name = "Description"
@@ -5722,7 +6119,7 @@ descLabel.BackgroundTransparency = 1
 descLabel.Text = text
 descLabel.TextColor3 = theme.TextSecondary
 descLabel.Font = theme.FontRegular
-descLabel.TextSize = theme.FontSizeSmall
+descLabel.TextSize = theme.FontSizeSmall + 1
 descLabel.TextXAlignment = Enum.TextXAlignment.Left
 descLabel.TextWrapped = true
 descLabel.Active = false
@@ -5731,8 +6128,8 @@ local btnConns = {}
 if buttons and type(buttons) == "table" and #buttons > 0 then
 local btnRow = Instance.new("Frame")
 btnRow.Name = "ButtonRow"
-btnRow.Size = UDim2.new(1, -20, 0, 28)
-btnRow.Position = UDim2.new(0, 10, 0, 0)
+btnRow.Size = UDim2.new(1, -24, 0, 40)
+btnRow.Position = UDim2.new(0, 12, 0, 0)
 btnRow.BackgroundTransparency = 1
 btnRow.Parent = contentBox
 local bPad = Instance.new("UIPadding")
@@ -5754,20 +6151,22 @@ local isAccent = bData.Accent == true
 local bAction = Instance.new("TextButton")
 bAction.Name = "Btn_" .. bTitle
 bAction.Size = UDim2.new(widthScale, -math.floor(gapTotal / count), 1, 0)
-bAction.BackgroundColor3 = isAccent and (isDark and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24)) or (isDark and Color3.fromRGB(22, 22, 27) or Color3.fromRGB(236, 238, 243))
-bAction.TextColor3 = isAccent and (isDark and Color3.fromRGB(18, 20, 24) or Color3.fromRGB(255, 255, 255)) or (isDark and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24))
+bAction.BackgroundColor3 = (_liyButton(theme, isAccent))
+bAction:SetAttribute("LiyPrimary", isAccent)
+bAction.TextColor3 = select(4, _liyButton(theme, isAccent))
 bAction.Font = theme.FontBold
 bAction.Text = bTitle
-bAction.TextSize = theme.FontSizeSmall
+bAction.TextSize = theme.FontSizeSmall + 1
 bAction.AutoButtonColor = false
 bAction.Parent = btnRow
 local bCorner = Instance.new("UICorner")
-bCorner.CornerRadius = theme.SmallCornerRadius or UDim.new(0, 4)
+bCorner.CornerRadius = UDim.new(0, 6)
 bCorner.Parent = bAction
 local bStroke = Instance.new("UIStroke")
 bStroke.Name = "ButtonStroke"
-bStroke.Color = isDark and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24)
+bStroke.Color = _liyAccentText(theme)
 bStroke.Thickness = 1
+bStroke.Transparency = 1
 bStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 bStroke.Parent = bAction
 local bConn = bAction.Activated:Connect(function()
@@ -5814,6 +6213,10 @@ end
 function Banner:Toggle()
 self._collapsed = not self._collapsed
 self._contentBox.Visible = not self._collapsed
+if self._header then
+self._header.FlatBottom.Visible = not self._collapsed
+self._header.Line.Visible = not self._collapsed
+end
 if self._arrow then
 TweenService:Create(self._arrow, TweenInfo.new(self._theme.AnimationFast or 0.15), {
 Rotation = self._collapsed and 0 or 180
@@ -5827,6 +6230,12 @@ function Banner:SetText(text)
 self._descLabel.Text = text
 end
 function Banner:SetTheme(newTheme, isDark)
+if self._header then
+local strip = newTheme.SectionHeader or newTheme.Card
+self._header.BackgroundColor3 = strip
+self._header.FlatBottom.BackgroundColor3 = strip
+self._header.Line.BackgroundColor3 = newTheme.Border
+end
 self._theme = newTheme
 if isDark == nil then
 isDark = (newTheme.IsLight ~= true and newTheme.Name ~= "Pure White")
@@ -5858,9 +6267,9 @@ local btnRow = self._contentBox:FindFirstChild("ButtonRow")
 if btnRow then
 for _, btn in ipairs(btnRow:GetChildren()) do
 if btn:IsA("TextButton") then
-local btnBg = isDark and Color3.fromRGB(22, 22, 27) or Color3.fromRGB(236, 238, 243)
-local btnTextCol = isDark and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24)
-local btnStrokeCol = isDark and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24)
+local btnBg = (_liyButton(newTheme, false))
+local btnTextCol = _liyAccentText(newTheme)
+local btnStrokeCol = _liyAccentText(newTheme)
 btn.BackgroundColor3 = btnBg
 btn.TextColor3 = btnTextCol
 local bStroke = btn:FindFirstChildOfClass("UIStroke")
@@ -5952,13 +6361,13 @@ list.Padding = UDim.new(0, 10)
 list.Parent = container
 local headerFrame = Instance.new("Frame")
 headerFrame.Name = "Header"
-headerFrame.Size = UDim2.new(1, 0, 0, 32)
+headerFrame.Size = UDim2.new(1, 0, 0, 38)
 headerFrame.BackgroundTransparency = 1
 headerFrame.LayoutOrder = 1
 headerFrame.Parent = container
 local titleLabel = Instance.new("TextLabel")
 titleLabel.Name = "Title"
-titleLabel.Size = UDim2.new(1, 0, 0, 16)
+titleLabel.Size = UDim2.new(1, 0, 0, 18)
 titleLabel.BackgroundTransparency = 1
 titleLabel.Text = titleText
 titleLabel.TextColor3 = isDark and (theme.TextPrimary or Color3.fromRGB(255, 255, 255)) or Color3.fromRGB(18, 20, 24)
@@ -5970,8 +6379,8 @@ titleLabel.Active = false
 titleLabel.Parent = headerFrame
 local subLabel = Instance.new("TextLabel")
 subLabel.Name = "Subtitle"
-subLabel.Size = UDim2.new(1, 0, 0, 14)
-subLabel.Position = UDim2.new(0, 0, 0, 17)
+subLabel.Size = UDim2.new(1, 0, 0, 15)
+subLabel.Position = UDim2.new(0, 0, 0, 21)
 subLabel.BackgroundTransparency = 1
 subLabel.Text = subtitleText
 subLabel.TextColor3 = isDark and (theme.TextMuted or Color3.fromRGB(110, 110, 122)) or Color3.fromRGB(130, 136, 148)
@@ -6013,7 +6422,7 @@ nodeBtn.Name = "Node_" .. tostring(i)
 nodeBtn.AnchorPoint = Vector2.new(0.5, 0.5)
 nodeBtn.Size = UDim2.new(0, 26, 0, 26)
 nodeBtn.Position = UDim2.new((i - 0.5) / numSteps, 0, 0, 13)
-nodeBtn.BackgroundColor3 = (i == initialStep) and accentColor or ((i < initialStep) and (isDark and Color3.fromRGB(35, 75, 125) or Color3.fromRGB(180, 210, 245)) or (isDark and Color3.fromRGB(34, 34, 42) or Color3.fromRGB(220, 224, 232)))
+nodeBtn.BackgroundColor3 = (i == initialStep) and accentColor or ((i < initialStep) and (accentColor:Lerp(theme.Card, 0.55)) or (theme.SliderTrack))
 nodeBtn.AutoButtonColor = false
 nodeBtn.Text = ""
 nodeBtn.BorderSizePixel = 0
@@ -6032,7 +6441,7 @@ icon.Active = false
 icon.ZIndex = 3
 icon.Parent = nodeBtn
 local rawIcon = stepData.Icon or stepData.icon or "check"
-local initColor = (i <= initialStep) and Color3.fromRGB(255, 255, 255) or (isDark and Color3.fromRGB(110, 110, 122) or Color3.fromRGB(130, 136, 148))
+local initColor = (i <= initialStep) and (i == initialStep and _liyOn(accentColor) or theme.TextPrimary) or (theme.TextMuted)
 if IconService and IconService.Apply then
 IconService.Apply(icon, rawIcon, initColor)
 else
@@ -6047,9 +6456,9 @@ stepLbl.Position = UDim2.new((i - 0.5) / numSteps, 0, 0, 29)
 stepLbl.BackgroundTransparency = 1
 stepLbl.AutoButtonColor = false
 stepLbl.Text = stepData.Name or stepData.Label or ("Step " .. tostring(i))
-stepLbl.TextColor3 = (i == initialStep) and accentColor or (isDark and Color3.fromRGB(110, 110, 122) or Color3.fromRGB(130, 136, 148))
+stepLbl.TextColor3 = (i == initialStep) and accentColor or (theme.TextMuted)
 stepLbl.Font = (i == initialStep) and (theme.FontBold or Enum.Font.GothamBold) or (theme.FontRegular or Enum.Font.GothamMedium)
-stepLbl.TextSize = 10
+stepLbl.TextSize = 11
 stepLbl.TextXAlignment = Enum.TextXAlignment.Center
 stepLbl.TextTruncate = Enum.TextTruncate.None
 stepLbl.Active = true
@@ -6067,7 +6476,7 @@ local controlsFrame = nil
 if hasControls then
 controlsFrame = Instance.new("Frame")
 controlsFrame.Name = "Controls"
-controlsFrame.Size = UDim2.new(1, 0, 0, 28)
+controlsFrame.Size = UDim2.new(1, 0, 0, 36)
 controlsFrame.BackgroundTransparency = 1
 controlsFrame.LayoutOrder = 3
 controlsFrame.Parent = container
@@ -6079,38 +6488,40 @@ cLayout.Parent = controlsFrame
 local prevBtn = Instance.new("TextButton")
 prevBtn.Name = "PrevButton"
 prevBtn.Size = UDim2.new(0.5, -4, 1, 0)
-prevBtn.BackgroundColor3 = isDark and Color3.fromRGB(22, 22, 27) or Color3.fromRGB(236, 238, 243)
+prevBtn.BackgroundColor3 = (_liyButton(theme, false))
 prevBtn.Text = prevText
-prevBtn.TextColor3 = isDark and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24)
+prevBtn.TextColor3 = _liyAccentText(theme)
 prevBtn.Font = theme.FontBold or Enum.Font.GothamBold
 prevBtn.TextSize = theme.FontSizeSmall or 10
 prevBtn.AutoButtonColor = false
 prevBtn.Parent = controlsFrame
 local pCorner = Instance.new("UICorner")
-pCorner.CornerRadius = theme.SmallCornerRadius or UDim.new(0, 4)
+pCorner.CornerRadius = UDim.new(0, 6)
 pCorner.Parent = prevBtn
 local pStroke = Instance.new("UIStroke")
 pStroke.Name = "ButtonStroke"
-pStroke.Color = isDark and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24)
+pStroke.Color = theme.Border
+pStroke.Transparency = 1
 pStroke.Thickness = 1
 pStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 pStroke.Parent = prevBtn
 local nextBtn = Instance.new("TextButton")
 nextBtn.Name = "NextButton"
 nextBtn.Size = UDim2.new(0.5, -4, 1, 0)
-nextBtn.BackgroundColor3 = isDark and Color3.fromRGB(22, 22, 27) or Color3.fromRGB(236, 238, 243)
+nextBtn.BackgroundColor3 = (_liyButton(theme, false))
 nextBtn.Text = nextText
-nextBtn.TextColor3 = isDark and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24)
+nextBtn.TextColor3 = _liyAccentText(theme)
 nextBtn.Font = theme.FontBold or Enum.Font.GothamBold
 nextBtn.TextSize = theme.FontSizeSmall or 10
 nextBtn.AutoButtonColor = false
 nextBtn.Parent = controlsFrame
 local nCorner = Instance.new("UICorner")
-nCorner.CornerRadius = theme.SmallCornerRadius or UDim.new(0, 4)
+nCorner.CornerRadius = UDim.new(0, 6)
 nCorner.Parent = nextBtn
 local nStroke = Instance.new("UIStroke")
 nStroke.Name = "ButtonStroke"
-nStroke.Color = isDark and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24)
+nStroke.Color = theme.Border
+nStroke.Transparency = 1
 nStroke.Thickness = 1
 nStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 nStroke.Parent = nextBtn
@@ -6193,9 +6604,9 @@ local isDark = (self._theme.IsLight ~= true and self._theme.Name ~= "Pure White"
 for i, node in ipairs(self._stepNodes) do
 local isActive = (i == self._currentStep)
 local isCompleted = (i < self._currentStep)
-local targetColor = isActive and self._accentColor or (isCompleted and (isDark and Color3.fromRGB(35, 75, 125) or Color3.fromRGB(180, 210, 245)) or (self._theme.SliderTrack or Color3.fromRGB(220, 224, 232)))
-local targetIconColor = (isActive or isCompleted) and Color3.fromRGB(255, 255, 255) or (self._theme.TextMuted or Color3.fromRGB(130, 136, 148))
-local targetLabelColor = isActive and self._accentColor or (isCompleted and (isDark and Color3.fromRGB(180, 205, 235) or Color3.fromRGB(60, 100, 160)) or (self._theme.TextMuted or Color3.fromRGB(130, 136, 148)))
+local targetColor = isActive and self._accentColor or (isCompleted and (self._accentColor:Lerp(self._theme.Card, 0.55)) or (self._theme.SliderTrack or Color3.fromRGB(220, 224, 232)))
+local targetIconColor = (isActive or isCompleted) and (isActive and _liyOn(self._accentColor) or self._theme.TextPrimary) or (self._theme.TextMuted or Color3.fromRGB(130, 136, 148))
+local targetLabelColor = isActive and self._accentColor or (isCompleted and (self._theme.TextSecondary) or (self._theme.TextMuted or Color3.fromRGB(130, 136, 148)))
 TweenService:Create(node.Button, TweenInfo.new((self._theme and self._theme.AnimationFast) or 0.15), {
 BackgroundColor3 = targetColor
 }):Play()
@@ -6287,8 +6698,8 @@ end
 _modules["src/components/Priority"] = function()
 local Priority = {}
 Priority.__index = Priority
-local ROW = 30
-local GAP = 3
+local ROW = 38
+local GAP = 5
 local function toList(value)
 local out = {}
 if type(value) == "string" then
@@ -6325,7 +6736,7 @@ label.BackgroundTransparency = 1
 label.Text = content
 label.TextColor3 = color
 label.Font = font
-label.TextSize = theme.FontSizeSmall or 11
+label.TextSize = height > 16 and theme.FontSizeRegular or theme.FontSizeSmall
 label.TextXAlignment = Enum.TextXAlignment.Left
 label.TextTruncate = Enum.TextTruncate.AtEnd
 label.LayoutOrder = order
@@ -6340,9 +6751,9 @@ _order = {},
 _rows = {},
 _callback = options.Callback or options.OnChange,
 }, Priority)
-self._title = header(text, 16, theme.FontBold, theme.TextPrimary, 1)
+self._title = header(text, 18, theme.FontRegular, theme.TextPrimary, 1)
 if desc then
-self._desc = header(desc, 14, theme.FontRegular, theme.TextMuted, 2)
+self._desc = header(desc, 15, theme.FontRegular, theme.TextMuted, 2)
 end
 self:_assign(options.Default == nil and self._options or options.Default)
 self:_render()
@@ -6400,7 +6811,7 @@ button.AutoButtonColor = true
 button.Text = content
 button.TextColor3 = color
 button.Font = theme.FontBold
-button.TextSize = 11
+button.TextSize = 13
 button.Parent = parent
 corner(button, theme)
 button.MouseButton1Click:Connect(onClick)
@@ -6416,13 +6827,14 @@ row.BorderSizePixel = 0
 row.LayoutOrder = layoutOrder
 row.Parent = self._container
 corner(row, theme)
-local badge = self:_button(row, index and tostring(index) or "+", UDim2.new(0, 22, 0, 22), UDim2.new(0, 4, 0, 4), index and Color3.new(1, 1, 1) or theme.TextMuted, function()
+_liyTile(row, theme, nil, false)
+local badge = self:_button(row, index and tostring(index) or "+", UDim2.new(0, 28, 0, 28), UDim2.new(0, 5, 0, 5), index and _liyOn(theme.Accent or theme.ToggleActive) or theme.TextMuted, function()
 self:_toggle(option)
 end)
 if index then
 badge.BackgroundColor3 = theme.Accent or theme.ToggleActive
 end
-local name = self:_button(row, tostring(option), UDim2.new(1, index and -86 or -36, 1, 0), UDim2.new(0, 32, 0, 0), index and theme.TextPrimary or theme.TextMuted, function()
+local name = self:_button(row, tostring(option), UDim2.new(1, index and -112 or -46, 1, 0), UDim2.new(0, 42, 0, 0), index and theme.TextPrimary or theme.TextMuted, function()
 self:_toggle(option)
 end)
 name.BackgroundTransparency = 1
@@ -6431,10 +6843,10 @@ name.TextTruncate = Enum.TextTruncate.AtEnd
 if index then
 local first = index == 1
 local last = index == #self._order
-self:_button(row, "▲", UDim2.new(0, 24, 0, 22), UDim2.new(1, -52, 0, 4), first and theme.TextMuted or theme.TextPrimary, function()
+self:_button(row, "▲", UDim2.new(0, 30, 0, 28), UDim2.new(1, -69, 0, 5), first and theme.TextMuted or theme.TextPrimary, function()
 self:_move(index, -1)
 end)
-self:_button(row, "▼", UDim2.new(0, 24, 0, 22), UDim2.new(1, -26, 0, 4), last and theme.TextMuted or theme.TextPrimary, function()
+self:_button(row, "▼", UDim2.new(0, 30, 0, 28), UDim2.new(1, -35, 0, 5), last and theme.TextMuted or theme.TextPrimary, function()
 self:_move(index, 1)
 end)
 end
@@ -6459,7 +6871,7 @@ shown = shown + 1
 self:_row(option, nil, 10 + shown)
 end
 end
-local head = 16 + (self._desc and 14 + GAP or 0)
+local head = 18 + (self._desc and 15 + GAP or 0)
 self._container.Size = UDim2.new(1, 0, 0, head + shown * (ROW + GAP))
 local section = self._section
 if section and section._updateBodyHeight then
@@ -6899,7 +7311,7 @@ local deviceName = options.Device or detectedDevice
 local sizePreset = SizeManager and SizeManager.GetPreset(deviceName) or {
 Name = "PC",
 Scale = 1.00,
-DefaultSize = UDim2.fromOffset(740, 490),
+DefaultSize = UDim2.fromOffset(760, 500),
 MinSize = Vector2.new(480, 340),
 MaxSize = Vector2.new(1280, 840),
 SidebarWidth = 190,
@@ -6961,7 +7373,7 @@ mainFrame.Size = defaultSize
 mainFrame.Position = options.Position or UDim2.new(0.5, -defaultSize.X.Offset / 2, 0.5, -defaultSize.Y.Offset / 2)
 mainFrame.BackgroundColor3 = theme.Background
 mainFrame.BorderSizePixel = 0
-mainFrame.ClipsDescendants = true
+mainFrame.ClipsDescendants = false
 mainFrame.Active = true
 mainFrame.Parent = screenGui
 local cursorUnlocker = Instance.new("TextButton")
@@ -6991,29 +7403,45 @@ mainStroke.Parent = mainFrame
 end
 local header = Instance.new("Frame")
 header.Name = "Header"
-header.Size = UDim2.new(1, 0, 0, 48)
+header.Size = UDim2.new(1, 0, 0, 46)
+header.ZIndex = 5
+header.BackgroundTransparency = 1
+header.Active = true
 header.BackgroundColor3 = theme.Header
 header.BorderSizePixel = 0
 header.Parent = mainFrame
 local headerCorner = Instance.new("UICorner")
-headerCorner.CornerRadius = theme.CornerRadius
+headerCorner.CornerRadius = theme.WindowCornerRadius or theme.CornerRadius
 headerCorner.Parent = header
+local headerStroke = Instance.new("UIStroke")
+headerStroke.Name = "HeaderStroke"
+headerStroke.Color = theme.Border
+headerStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+headerStroke.Enabled = false
+headerStroke.Parent = header
 local headerFlatBottom = Instance.new("Frame")
 headerFlatBottom.Name = "FlatBottom"
 headerFlatBottom.Size = UDim2.new(1, 0, 0, 10)
 headerFlatBottom.Position = UDim2.new(0, 0, 1, -10)
 headerFlatBottom.BackgroundColor3 = theme.Header
 headerFlatBottom.BorderSizePixel = 0
+headerFlatBottom.Visible = false
 headerFlatBottom.Parent = header
+local brand = Instance.new("Frame")
+brand.Name = "Brand"
+brand.Size = UDim2.new(1, 0, 0, 52)
+brand.BackgroundTransparency = 1
+brand.Active = true
+brand.ZIndex = 3
 local logoBtn = Instance.new("TextButton")
 logoBtn.Name = "LogoButton"
-logoBtn.Size = UDim2.new(0, 26, 0, 26)
-logoBtn.Position = UDim2.new(0, 14, 0.5, -13)
+logoBtn.Size = UDim2.new(0, 34, 0, 34)
+logoBtn.Position = UDim2.new(0, 10, 0, 9)
 logoBtn.BackgroundTransparency = 1
 logoBtn.AutoButtonColor = false
 logoBtn.Text = ""
 logoBtn.Active = true
-logoBtn.Parent = header
+logoBtn.Parent = brand
 local logoAsset = options.Logo or theme.DefaultLogo or "rbxassetid://126257104774952"
 local logoImg = Instance.new("ImageLabel")
 logoImg.Name = "LogoImage"
@@ -7025,12 +7453,12 @@ logoImg.BorderSizePixel = 0
 logoImg.Active = false
 logoImg.Parent = logoBtn
 local logoCorner = Instance.new("UICorner")
-logoCorner.CornerRadius = UDim.new(0, 6)
+logoCorner.CornerRadius = UDim.new(0, 10)
 logoCorner.Parent = logoImg
 local isDarkInit = (theme.IsLight ~= true and theme.Name ~= "Pure White")
 local logoStroke = Instance.new("UIStroke")
 logoStroke.Name = "LogoStroke"
-logoStroke.Color = isDarkInit and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24)
+logoStroke.Color = theme.BorderWindow
 logoStroke.Thickness = 1
 logoStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 logoStroke.Parent = logoImg
@@ -7055,6 +7483,7 @@ headerDivider.Size = UDim2.new(1, 0, 0, 1)
 headerDivider.Position = UDim2.new(0, 0, 1, -1)
 headerDivider.BackgroundColor3 = theme.Border
 headerDivider.BorderSizePixel = 0
+headerDivider.Visible = false
 headerDivider.Parent = header
 local function formatHeaderTitle(isDark)
 local divColor = isDark and "#707888" or "#9AA2B0"
@@ -7079,17 +7508,41 @@ end
 local titleLabel = Instance.new("TextLabel")
 titleLabel.Name = "Title"
 titleLabel.AnchorPoint = Vector2.new(0, 0.5)
-titleLabel.Position = UDim2.new(0, 48, 0.5, 0)
-titleLabel.Size = UDim2.new(1, -165, 0, 22)
-titleLabel.BackgroundTransparency = 1
 titleLabel.RichText = true
-titleLabel.Text = formatHeaderTitle(isDarkInit)
+titleLabel.Position = UDim2.new(0, 11, 0.5, 0)
+titleLabel.Size = UDim2.new(1, -240, 0, 24)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Text = ""
 titleLabel.TextColor3 = theme.TextPrimary
 titleLabel.Font = theme.FontRegular
-titleLabel.TextSize = 13.5
+titleLabel.TextSize = theme.FontSizeRegular + 1
 titleLabel.TextXAlignment = Enum.TextXAlignment.Left
 titleLabel.TextTruncate = Enum.TextTruncate.AtEnd
 titleLabel.Parent = header
+local brandText, brandDetail = options.Title or "Liyhub", options.Subtitle or ""
+local barAt = string.find(brandText, "|", 1, true)
+if barAt then
+brandDetail = string.match(string.sub(brandText, barAt + 1), "^%s*(.-)%s*$")
+brandText = string.match(string.sub(brandText, 1, barAt - 1), "^%s*(.-)%s*$")
+end
+local brandLabels = {}
+for index, text in ipairs({ brandText, brandDetail }) do
+local item = Instance.new("TextLabel")
+item.Name = index == 1 and "BrandTitle" or "BrandGame"
+item.Position = UDim2.new(0, 53, 0, brandDetail == "" and 17 or index == 1 and 9 or 27)
+item.Size = UDim2.new(1, -68, 0, index == 1 and 18 or 15)
+item.BackgroundTransparency = 1
+item.Text = text
+item.TextColor3 = index == 1 and theme.TextPrimary or theme.TextMuted
+item.Font = index == 1 and theme.FontBold or theme.FontRegular
+item.TextSize = index == 1 and theme.FontSizeSection or theme.FontSizeSmall
+item.TextXAlignment = Enum.TextXAlignment.Left
+item.TextTruncate = Enum.TextTruncate.AtEnd
+item.ZIndex = 3
+item.Parent = brand
+_liyFitLabel(item, index == 1 and theme.FontSizeSection or theme.FontSizeSmall, index == 1 and 12 or 10)
+brandLabels[index] = item
+end
 local subLabel = Instance.new("TextLabel")
 subLabel.Name = "Subtitle"
 subLabel.Size = UDim2.new(0, 0, 0, 0)
@@ -7100,22 +7553,24 @@ subLabel.Visible = false
 subLabel.Parent = header
 local controlsFrame = Instance.new("Frame")
 controlsFrame.Name = "Controls"
-controlsFrame.Size = UDim2.new(0, 138, 0, 30)
-controlsFrame.Position = UDim2.new(1, -148, 0, 9)
+controlsFrame.Size = UDim2.new(0, 0, 0, 28)
+controlsFrame.AutomaticSize = Enum.AutomaticSize.X
+controlsFrame.AnchorPoint = Vector2.new(1, 0)
+controlsFrame.Position = UDim2.new(1, -17, 0, 11)
 controlsFrame.BackgroundTransparency = 1
 controlsFrame.ZIndex = 20
 controlsFrame.Parent = mainFrame
 local controlsLayout = Instance.new("UIListLayout")
 controlsLayout.FillDirection = Enum.FillDirection.Horizontal
 controlsLayout.SortOrder = Enum.SortOrder.LayoutOrder
-controlsLayout.Padding = UDim.new(0, 6)
+controlsLayout.Padding = UDim.new(0, 2)
 controlsLayout.Parent = controlsFrame
-local controlBtnBg = Color3.fromRGB(24, 25, 32)
-local controlBtnHover = Color3.fromRGB(36, 38, 48)
-local controlIconColor = Color3.fromRGB(200, 205, 215)
+local controlBtnBg = _liyHeaderFill(theme)
+local controlBtnHover = theme.ElementActive
+local controlIconColor = theme.TextSecondary
 local themeBtn = Instance.new("TextButton")
 themeBtn.Name = "ThemeToggle"
-themeBtn.Size = UDim2.new(0, 30, 0, 30)
+themeBtn.Size = UDim2.new(0, 28, 0, 28)
 themeBtn.BackgroundColor3 = controlBtnBg
 themeBtn.AutoButtonColor = false
 themeBtn.Text = ""
@@ -7125,7 +7580,7 @@ themeBtn.LayoutOrder = 1
 themeBtn.ZIndex = 21
 themeBtn.Parent = controlsFrame
 local themeCorner = Instance.new("UICorner")
-themeCorner.CornerRadius = UDim.new(0, 8)
+themeCorner.CornerRadius = UDim.new(0, 6)
 themeCorner.Parent = themeBtn
 local themeIconContainer = Instance.new("Frame")
 themeIconContainer.Name = "ThemeIcon"
@@ -7201,7 +7656,7 @@ end
 renderThemeIcon(true)
 local layoutBtn = Instance.new("TextButton")
 layoutBtn.Name = "LayoutToggle"
-layoutBtn.Size = UDim2.new(0, 30, 0, 30)
+layoutBtn.Size = UDim2.new(0, 28, 0, 28)
 layoutBtn.BackgroundColor3 = controlBtnBg
 layoutBtn.AutoButtonColor = false
 layoutBtn.Text = ""
@@ -7211,7 +7666,7 @@ layoutBtn.LayoutOrder = 0
 layoutBtn.ZIndex = 21
 layoutBtn.Parent = controlsFrame
 local layoutCorner = Instance.new("UICorner")
-layoutCorner.CornerRadius = UDim.new(0, 8)
+layoutCorner.CornerRadius = UDim.new(0, 6)
 layoutCorner.Parent = layoutBtn
 local layoutIcon = Instance.new("Frame")
 layoutIcon.Name = "LayoutIcon"
@@ -7259,10 +7714,56 @@ if cleanup then
 cleanup:Add(layoutHovIn)
 cleanup:Add(layoutHovOut)
 end
+local searchBtn = Instance.new("TextButton")
+searchBtn.Name = "SearchToggle"
+searchBtn.Size = UDim2.new(0, 28, 0, 28)
+searchBtn.BackgroundColor3 = controlBtnBg
+searchBtn.AutoButtonColor = false
+searchBtn.Text = ""
+searchBtn.BorderSizePixel = 0
+searchBtn.LayoutOrder = -1
+searchBtn.ZIndex = 21
+searchBtn.Parent = controlsFrame
+local searchCorner = Instance.new("UICorner")
+searchCorner.CornerRadius = UDim.new(0, 6)
+searchCorner.Parent = searchBtn
+local searchIcon = Instance.new("ImageLabel")
+searchIcon.Name = "Icon"
+searchIcon.Size = UDim2.fromOffset(16, 16)
+searchIcon.Position = UDim2.new(0.5, -8, 0.5, -8)
+searchIcon.BackgroundTransparency = 1
+searchIcon.Image = "rbxassetid://136111683851629"
+searchIcon.ImageRectSize = Vector2.new(24, 24)
+searchIcon.ImageRectOffset = Vector2.new(650, 825)
+searchIcon.ImageColor3 = controlIconColor
+searchIcon.ZIndex = 22
+searchIcon.Parent = searchBtn
+local searchConns = {
+searchBtn.MouseEnter:Connect(function()
+TweenService:Create(searchBtn, TweenInfo.new(0.12), { BackgroundColor3 = (self and self._controlBtnHover) or controlBtnHover }):Play()
+end),
+searchBtn.MouseLeave:Connect(function()
+TweenService:Create(searchBtn, TweenInfo.new(0.12), { BackgroundColor3 = (self and self._controlBtnBg) or controlBtnBg }):Play()
+end),
+searchBtn.Activated:Connect(function()
+self:ToggleSearch()
+end),
+-- A script that brings its own header search replaces the built-in one
+header.ChildAdded:Connect(function(child)
+if child.Name == "FeatureSearch" then
+searchBtn.Visible = false
+end
+end),
+}
+if cleanup then
+for _, conn in ipairs(searchConns) do
+cleanup:Add(conn)
+end
+end
 local minBtn = Instance.new("TextButton")
 minBtn.Name = "Minimize"
 minBtn.LayoutOrder = 2
-minBtn.Size = UDim2.new(0, 30, 0, 30)
+minBtn.Size = UDim2.new(0, 28, 0, 28)
 minBtn.BackgroundColor3 = controlBtnBg
 minBtn.AutoButtonColor = false
 minBtn.Text = ""
@@ -7271,7 +7772,7 @@ minBtn.Active = true
 minBtn.ZIndex = 21
 minBtn.Parent = controlsFrame
 local minCorner = Instance.new("UICorner")
-minCorner.CornerRadius = UDim.new(0, 8)
+minCorner.CornerRadius = UDim.new(0, 6)
 minCorner.Parent = minBtn
 local minLine = Instance.new("Frame")
 minLine.Name = "IconLine"
@@ -7288,7 +7789,7 @@ minLineCorner.CornerRadius = UDim.new(1, 0)
 minLineCorner.Parent = minLine
 local closeBtn = Instance.new("TextButton")
 closeBtn.Name = "Close"
-closeBtn.Size = UDim2.new(0, 30, 0, 30)
+closeBtn.Size = UDim2.new(0, 28, 0, 28)
 closeBtn.LayoutOrder = 3
 closeBtn.BackgroundColor3 = controlBtnBg
 closeBtn.AutoButtonColor = false
@@ -7298,7 +7799,7 @@ closeBtn.Active = true
 closeBtn.ZIndex = 21
 closeBtn.Parent = controlsFrame
 local closeCorner = Instance.new("UICorner")
-closeCorner.CornerRadius = UDim.new(0, 8)
+closeCorner.CornerRadius = UDim.new(0, 6)
 closeCorner.Parent = closeBtn
 local closeCrossContainer = Instance.new("Frame")
 closeCrossContainer.Name = "IconCross"
@@ -7362,9 +7863,9 @@ local bg = (self and self._controlBtnBg) or controlBtnBg
 TweenService:Create(minBtn, TweenInfo.new(0.12), { BackgroundColor3 = bg }):Play()
 end)
 local closeHovIn = closeBtn.MouseEnter:Connect(function()
-TweenService:Create(closeBtn, TweenInfo.new(0.12), { BackgroundColor3 = Color3.fromRGB(50, 24, 30) }):Play()
-closeBar1.BackgroundColor3 = Color3.fromRGB(240, 100, 110)
-closeBar2.BackgroundColor3 = Color3.fromRGB(240, 100, 110)
+TweenService:Create(closeBtn, TweenInfo.new(0.12), { BackgroundColor3 = ((self and self._theme) or theme).Error }):Play()
+closeBar1.BackgroundColor3 = _liyOn(((self and self._theme) or theme).Error)
+closeBar2.BackgroundColor3 = _liyOn(((self and self._theme) or theme).Error)
 end)
 local closeHovOut = closeBtn.MouseLeave:Connect(function()
 local bg = (self and self._controlBtnBg) or controlBtnBg
@@ -7383,16 +7884,31 @@ cleanup:Add(closeHovOut)
 end
 local body = Instance.new("Frame")
 body.Name = "Body"
-body.Size = UDim2.new(1, 0, 1, -48)
-body.Position = UDim2.new(0, 0, 0, 48)
+body.Size = UDim2.new(1, 0, 1, 0)
 body.BackgroundTransparency = 1
 body.Parent = mainFrame
 local sidebar = Instance.new("Frame")
 sidebar.Name = "Sidebar"
-sidebar.Size = UDim2.new(0, 190, 1, 0)
+sidebar.Size = UDim2.new(0, 192, 1, 0)
 sidebar.BackgroundColor3 = theme.Sidebar
 sidebar.BorderSizePixel = 0
+sidebar.Active = true
 sidebar.Parent = body
+brand.Parent = sidebar
+local sidebarStroke = Instance.new("UIStroke")
+sidebarStroke.Name = "SidebarStroke"
+sidebarStroke.Color = theme.Border
+sidebarStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+sidebarStroke.Enabled = false
+sidebarStroke.Parent = sidebar
+local sidebarDivider = Instance.new("Frame")
+sidebarDivider.Name = "SidebarDivider"
+sidebarDivider.Size = UDim2.new(0, 1, 1, 0)
+sidebarDivider.Position = UDim2.new(1, -1, 0, 0)
+sidebarDivider.BackgroundColor3 = theme.Border
+sidebarDivider.BorderSizePixel = 0
+sidebarDivider.ZIndex = 2
+sidebarDivider.Parent = sidebar
 local sidebarCorner = Instance.new("UICorner")
 sidebarCorner.CornerRadius = theme.WindowCornerRadius or theme.CornerRadius or UDim.new(0, 10)
 sidebarCorner.Parent = sidebar
@@ -7403,18 +7919,20 @@ sidebarFlatTop.Position = UDim2.new(0, 0, 0, 0)
 sidebarFlatTop.BackgroundColor3 = theme.Sidebar
 sidebarFlatTop.BorderSizePixel = 0
 sidebarFlatTop.ZIndex = 1
+sidebarFlatTop.Visible = false
 sidebarFlatTop.Parent = sidebar
 local sidebarFlatRight = Instance.new("Frame")
 sidebarFlatRight.Name = "FlatRight"
-sidebarFlatRight.Size = UDim2.new(0, 12, 1, 0)
-sidebarFlatRight.Position = UDim2.new(1, -12, 0, 0)
+sidebarFlatRight.Size = UDim2.new(0, 18, 1, 0)
+sidebarFlatRight.Position = UDim2.new(1, -18, 0, 0)
 sidebarFlatRight.BackgroundColor3 = theme.Sidebar
 sidebarFlatRight.BorderSizePixel = 0
 sidebarFlatRight.ZIndex = 1
 sidebarFlatRight.Parent = sidebar
 local tabGroupsScroll = Instance.new("ScrollingFrame")
 tabGroupsScroll.Name = "TabGroupsScroll"
-tabGroupsScroll.Size = UDim2.new(1, 0, 1, -8)
+tabGroupsScroll.Position = UDim2.fromOffset(0, 52)
+tabGroupsScroll.Size = UDim2.new(1, -1, 1, -60)
 tabGroupsScroll.BackgroundTransparency = 1
 tabGroupsScroll.BorderSizePixel = 0
 tabGroupsScroll.ScrollBarThickness = 2
@@ -7424,13 +7942,13 @@ tabGroupsScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
 tabGroupsScroll.Parent = sidebar
 local tabGroupsList = Instance.new("UIListLayout")
 tabGroupsList.SortOrder = Enum.SortOrder.LayoutOrder
-tabGroupsList.Padding = UDim.new(0, 8)
+tabGroupsList.Padding = UDim.new(0, 10)
 tabGroupsList.Parent = tabGroupsScroll
 local tabGroupsPadding = Instance.new("UIPadding")
-tabGroupsPadding.PaddingTop = UDim.new(0, 8)
+tabGroupsPadding.PaddingTop = UDim.new(0, 2)
 tabGroupsPadding.PaddingBottom = UDim.new(0, 8)
-tabGroupsPadding.PaddingLeft = UDim.new(0, 8)
-tabGroupsPadding.PaddingRight = UDim.new(0, 8)
+tabGroupsPadding.PaddingLeft = UDim.new(0, 9)
+tabGroupsPadding.PaddingRight = UDim.new(0, 9)
 tabGroupsPadding.Parent = tabGroupsScroll
 _liyFitCanvas(tabGroupsScroll, tabGroupsList)
 local profileCard = Instance.new("TextButton")
@@ -7521,17 +8039,17 @@ end
 end
 local contentArea = Instance.new("Frame")
 contentArea.Name = "ContentArea"
-contentArea.Size = UDim2.new(1, -190, 1, 0)
-contentArea.Position = UDim2.new(0, 190, 0, 0)
+contentArea.Size = UDim2.new(1, -192, 1, 0)
+contentArea.Position = UDim2.new(0, 192, 0, 0)
 contentArea.BackgroundTransparency = 1
 contentArea.BorderSizePixel = 0
 contentArea.ClipsDescendants = true
 contentArea.Parent = body
 local contentPadding = Instance.new("UIPadding")
-contentPadding.PaddingTop = UDim.new(0, 10)
-contentPadding.PaddingBottom = UDim.new(0, 10)
-contentPadding.PaddingLeft = UDim.new(0, 10)
-contentPadding.PaddingRight = UDim.new(0, 10)
+contentPadding.PaddingTop = UDim.new(0, 0)
+contentPadding.PaddingBottom = UDim.new(0, 0)
+contentPadding.PaddingLeft = UDim.new(0, 0)
+contentPadding.PaddingRight = UDim.new(0, 0)
 contentPadding.Parent = contentArea
 local resizeGrip = Instance.new("TextButton")
 resizeGrip.Name = "ResizeGrip"
@@ -7551,7 +8069,7 @@ gripIcon.Position = UDim2.new(1, -4, 1, -4)
 gripIcon.BackgroundTransparency = 1
 gripIcon.Image = "rbxassetid://10709791523"
 gripIcon.Rotation = 45
-gripIcon.ImageColor3 = Color3.fromRGB(140, 155, 180)
+gripIcon.ImageColor3 = Color3.fromRGB(125, 141, 160)
 gripIcon.ImageTransparency = 0.45
 gripIcon.ZIndex = 51
 gripIcon.Active = false
@@ -7569,6 +8087,17 @@ _screenGui = screenGui,
 _mainFrame = mainFrame,
 _mainStroke = mainStroke,
 _header = header,
+_headerStroke = headerStroke,
+_headerHeight = sizePreset.HeaderHeight or 46,
+_brand = brand,
+_brandText = brandText,
+_brandLabels = brandLabels,
+_logoBtn = logoBtn,
+_controlsFrame = controlsFrame,
+_searchBtn = searchBtn,
+_searchIcon = searchIcon,
+_sidebarStroke = sidebarStroke,
+_sidebarDivider = sidebarDivider,
 _headerFlatBottom = headerFlatBottom,
 _headerDivider = headerDivider,
 _titleLabel = titleLabel,
@@ -7614,7 +8143,7 @@ MobilePin = MobilePin,
 ColorPicker = ColorPicker,
 },
 _tabGroups = {},
-_sidebarCollapsed = false,
+_sidebarCollapsed = options.SidebarCollapsed ~= false,
 _forceTwoColumns = (function()
     if tonumber(options.Mode) == 1 then return false end
     if tonumber(options.Mode) == 2 then return true end
@@ -7663,6 +8192,8 @@ _autoLoadConfig = (options.AutoConfig == true or options.AutoLoadConfig == true)
 _autoLoadProfile = options.DefaultConfig or options.ConfigProfile or "Default",
 _inMemoryConfigs = {},
 }, Window)
+self:_layoutPanels(self._sidebarCollapsed and 54 or sizePreset.SidebarWidth or 192)
+self:_layoutBrand()
 local lastProfClick = 0
 local function onProfileClicked()
 local now = os.clock()
@@ -7680,7 +8211,7 @@ cleanup:Add(profConn)
 end
 local dragging = false
 local dragInput, dragStart, startPos
-local dragBegan = header.InputBegan:Connect(function(input)
+local function onDragBegan(input)
 if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 local mousePos = input.Position
 local cPos = controlsFrame.AbsolutePosition
@@ -7692,12 +8223,18 @@ dragging = true
 dragStart = input.Position
 startPos = mainFrame.Position
 end
-end)
-local dragChanged = header.InputChanged:Connect(function(input)
+end
+local function onDragChanged(input)
 if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
 dragInput = input
 end
-end)
+end
+local dragBegan = header.InputBegan:Connect(onDragBegan)
+local dragChanged = header.InputChanged:Connect(onDragChanged)
+if cleanup then
+cleanup:Add(brand.InputBegan:Connect(onDragBegan))
+cleanup:Add(brand.InputChanged:Connect(onDragChanged))
+end
 local dragUpdate = UserInputService.InputChanged:Connect(function(input)
 if input == dragInput and dragging then
 local activeScale = windowScale.Scale > 0 and windowScale.Scale or 1.0
@@ -7792,7 +8329,7 @@ end)
 local gripLeave = resizeGrip.MouseLeave:Connect(function()
 if not isResizing then
 TweenService:Create(gripIcon, TweenInfo.new(0.15), {
-ImageColor3 = Color3.fromRGB(140, 155, 180),
+ImageColor3 = Color3.fromRGB(125, 141, 160),
 ImageTransparency = 0.45
 }):Play()
 end
@@ -7864,7 +8401,7 @@ isResizing = false
 if resizeMoveConn then resizeMoveConn:Disconnect(); resizeMoveConn = nil end
 if resizeEndConn then resizeEndConn:Disconnect(); resizeEndConn = nil end
 TweenService:Create(gripIcon, TweenInfo.new(0.2), {
-ImageColor3 = Color3.fromRGB(140, 155, 180),
+ImageColor3 = Color3.fromRGB(125, 141, 160),
 ImageTransparency = 0.45
 }):Play()
 end
@@ -8321,6 +8858,309 @@ end
 self:LoadConfig(prof, true, true)
 end)
 end
+-- Places the sidebar, the header and the content inside the window
+function Window:_layoutPanels(sidebarWidth)
+local gap, headerHeight = 10, self._headerHeight or 46
+self._sidebarWidth = sidebarWidth
+if self._sidebar then
+self._sidebar.Size = UDim2.new(0, sidebarWidth, 1, 0)
+end
+if self._header then
+self._header.Position = UDim2.fromOffset(sidebarWidth, 0)
+self._header.Size = UDim2.new(1, -sidebarWidth, 0, headerHeight)
+end
+if self._contentArea then
+self._contentArea.Position = UDim2.fromOffset(sidebarWidth + gap - 1, headerHeight)
+self._contentArea.Size = UDim2.new(1, -(sidebarWidth + gap + 3), 1, -(headerHeight + gap - 2))
+end
+if self._controlsFrame then
+self._controlsFrame.Position = UDim2.new(1, -9, 0, math.floor((headerHeight - 28) / 2))
+end
+end
+function Window:_refreshHeaderTitle()
+if self._titleLabel then
+local tab = self._activeTab
+local function clean(text)
+return (string.gsub(string.gsub(string.gsub(text, "&", "&amp;"), "<", "&lt;"), ">", "&gt;"))
+end
+local name = tab and tab._titleLabel and tab._titleLabel.Text
+local brandName = clean(self._brandText or "Liyhub")
+self._titleLabel.Text = name and string.format('<font color="#%s">%s  /  </font>%s', self._theme.TextMuted:ToHex(), brandName, clean(name)) or brandName
+end
+end
+-- Search: finds any control by name and jumps to it
+local function componentTitle(comp)
+for _, key in ipairs({ "_label", "_titleLabel", "_titleLbl", "_title", "_mainLbl" }) do
+local item = comp[key]
+if typeof(item) == "Instance" and item:IsA("TextLabel") and item.Text ~= "" then
+return item.Text
+end
+end
+return nil
+end
+function Window:_searchIndex(query)
+local results = {}
+query = string.lower(query)
+local function add(title, tab, section, comp)
+table.insert(results, { Title = title, Tab = tab, Section = section, Comp = comp })
+end
+for _, tab in ipairs(self._allTabs or {}) do
+local tabName = tab._titleLabel and tab._titleLabel.Text or "Tab"
+if tab._button and tab._button.Visible then
+if string.find(string.lower(tabName), query, 1, true) then
+add(tabName, tab)
+end
+for _, section in ipairs(tab._sections or {}) do
+if section._container and section._container.Visible then
+if string.find(string.lower(section._name or ""), query, 1, true) then
+add(section._name, tab, section)
+end
+local function visit(comp)
+local box = comp._container
+if typeof(box) ~= "Instance" or not box.Visible then
+return
+end
+local title = componentTitle(comp)
+if title and string.find(string.lower(title), query, 1, true) then
+add(title, tab, section, comp)
+end
+for _, key in ipairs({ "_toggles", "_buttons", "_sliders", "_inputs", "_dropdowns", "_items" }) do
+if type(comp[key]) == "table" then
+for _, child in ipairs(comp[key]) do
+if type(child) == "table" then
+visit(child)
+end
+end
+end
+end
+end
+for _, comp in ipairs(section._components or {}) do
+if type(comp) == "table" then
+visit(comp)
+end
+end
+end
+end
+end
+if #results >= 60 then
+break
+end
+end
+return results
+end
+function Window:_jumpTo(result)
+self:CloseSearch()
+self:_setActiveTab(result.Tab)
+local section = result.Section
+if not section then
+return
+end
+if section._setCollapsed then
+section._setCollapsed(false)
+end
+local target = (result.Comp and result.Comp._container) or section._container
+task.delay(0.08, function()
+if self._destroyed or not target or not target.Parent then
+return
+end
+local column = target:FindFirstAncestorOfClass("ScrollingFrame")
+if column then
+local y = column.CanvasPosition.Y + (target.AbsolutePosition.Y - column.AbsolutePosition.Y) - 60
+column.CanvasPosition = Vector2.new(0, math.max(0, y))
+end
+local flash = Instance.new("UIStroke")
+flash.Name = "SearchFlash"
+flash.Color = _liyAccentText(self._theme)
+flash.Thickness = 2
+flash.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+flash.Parent = target
+local fade = TweenService:Create(flash, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.9), { Transparency = 1 })
+fade.Completed:Connect(function()
+flash:Destroy()
+end)
+fade:Play()
+end)
+end
+function Window:OpenSearch()
+if self._searchOpen then
+return
+end
+self._searchOpen = true
+local theme = self._theme
+local field = Instance.new("Frame")
+field.Name = "SearchField"
+field.Position = UDim2.new(0, 9, 0.5, -15)
+field.Size = UDim2.new(1, -(self._controlsFrame.AbsoluteSize.X / _liyScale(self._controlsFrame) + 26), 0, 30)
+field.BackgroundColor3 = theme.Element
+field.BorderSizePixel = 0
+field.ZIndex = 8
+field.Parent = self._header
+local fieldCorner = Instance.new("UICorner")
+fieldCorner.CornerRadius = UDim.new(0, 6)
+fieldCorner.Parent = field
+local box = Instance.new("TextBox")
+box.Name = "SearchInput"
+box.Size = UDim2.new(1, -28, 1, 0)
+box.Position = UDim2.fromOffset(14, 0)
+box.BackgroundTransparency = 1
+box.Text = ""
+box.PlaceholderText = "Search tabs and features"
+box.PlaceholderColor3 = theme.TextMuted
+box.TextColor3 = theme.TextPrimary
+box.Font = theme.FontRegular
+box.TextSize = theme.FontSizeRegular
+box.TextXAlignment = Enum.TextXAlignment.Left
+box.TextTruncate = Enum.TextTruncate.AtEnd
+box.ClearTextOnFocus = false
+box.ZIndex = 9
+box.Parent = field
+local panel = Instance.new("TextButton")
+panel.Name = "SearchPanel"
+panel.Text = ""
+panel.AutoButtonColor = false
+panel.Position = UDim2.fromOffset(1, 1)
+panel.Size = UDim2.new(1, -7, 1, -2)
+panel.BackgroundColor3 = theme.Card
+panel.BorderSizePixel = 0
+panel.ZIndex = 40
+panel.Visible = false
+panel.Parent = self._contentArea
+local panelCorner = Instance.new("UICorner")
+panelCorner.CornerRadius = theme.WindowCornerRadius or UDim.new(0, 18)
+panelCorner.Parent = panel
+local panelStroke = Instance.new("UIStroke")
+panelStroke.Color = theme.Border
+panelStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+panelStroke.Parent = panel
+local list = Instance.new("ScrollingFrame")
+list.Name = "Results"
+list.Position = UDim2.fromOffset(12, 12)
+list.Size = UDim2.new(1, -18, 1, -24)
+list.BackgroundTransparency = 1
+list.BorderSizePixel = 0
+list.ScrollBarThickness = 3
+list.ScrollBarImageColor3 = theme.Scrollbar
+list.CanvasSize = UDim2.new()
+list.ZIndex = 41
+list.Parent = panel
+local layout = Instance.new("UIListLayout")
+layout.SortOrder = Enum.SortOrder.LayoutOrder
+layout.Padding = UDim.new(0, 4)
+layout.Parent = list
+_liyFitCanvas(list, layout)
+self._searchField, self._searchBox, self._searchPanel, self._searchList = field, box, panel, list
+if self._titleLabel then
+self._titleLabel.Visible = false
+end
+local function refresh()
+for _, child in ipairs(list:GetChildren()) do
+if child:IsA("GuiObject") then
+child:Destroy()
+end
+end
+local query = string.match(box.Text, "^%s*(.-)%s*$")
+panel.Visible = #query >= 2
+if not panel.Visible then
+return
+end
+list.CanvasPosition = Vector2.new()
+local results = self:_searchIndex(query)
+if #results == 0 then
+local none = Instance.new("TextLabel")
+none.Name = "Empty"
+none.Size = UDim2.new(1, -8, 0, 40)
+none.BackgroundTransparency = 1
+none.Text = "Nothing found for \"" .. query .. "\""
+none.TextColor3 = theme.TextMuted
+none.Font = theme.FontRegular
+none.TextSize = theme.FontSizeRegular
+none.TextTruncate = Enum.TextTruncate.AtEnd
+none.ZIndex = 42
+none.Parent = list
+end
+for index, result in ipairs(results) do
+if index > 40 then
+break
+end
+local row = Instance.new("TextButton")
+row.Name = "Result"
+row.Size = UDim2.new(1, -8, 0, 42)
+row.BackgroundColor3 = theme.Element
+row.AutoButtonColor = true
+row.BorderSizePixel = 0
+row.Text = ""
+row.LayoutOrder = index
+row.ZIndex = 42
+row.Parent = list
+local rowCorner = Instance.new("UICorner")
+rowCorner.CornerRadius = theme.SmallCornerRadius
+rowCorner.Parent = row
+local path = result.Tab._titleLabel and result.Tab._titleLabel.Text or "Tab"
+if result.Section and result.Comp then
+path = path .. "  /  " .. tostring(result.Section._name or "")
+elseif not result.Section then
+path = "Tab"
+end
+for line, item in ipairs({ { result.Title, theme.TextPrimary, theme.FontSizeRegular, 4, 18 }, { path, theme.TextMuted, theme.FontSizeSmall, 22, 15 } }) do
+local text = Instance.new("TextLabel")
+text.Name = line == 1 and "Title" or "Path"
+text.Position = UDim2.fromOffset(12, item[4])
+text.Size = UDim2.new(1, -24, 0, item[5])
+text.BackgroundTransparency = 1
+text.Text = item[1]
+text.TextColor3 = item[2]
+text.TextSize = item[3]
+text.Font = theme.FontRegular
+text.TextXAlignment = Enum.TextXAlignment.Left
+text.TextTruncate = Enum.TextTruncate.AtEnd
+text.ZIndex = 43
+text.Parent = row
+end
+row.Activated:Connect(function()
+self:_jumpTo(result)
+end)
+end
+end
+self._searchRefresh = refresh
+box:GetPropertyChangedSignal("Text"):Connect(refresh)
+box.FocusLost:Connect(function(enterPressed)
+if not self._searchOpen or self._searchBox ~= box then
+return
+end
+if enterPressed and #box.Text >= 2 then
+local first = self:_searchIndex(string.match(box.Text, "^%s*(.-)%s*$"))[1]
+if first then
+self:_jumpTo(first)
+end
+elseif box.Text == "" then
+task.delay(0.15, function()
+if self._searchBox == box and box.Text == "" and not box:IsFocused() then
+self:CloseSearch()
+end
+end)
+end
+end)
+box:CaptureFocus()
+end
+function Window:CloseSearch()
+if not self._searchOpen then
+return
+end
+self._searchOpen = false
+if self._searchField then self._searchField:Destroy() end
+if self._searchPanel then self._searchPanel:Destroy() end
+self._searchField, self._searchBox, self._searchPanel, self._searchList, self._searchRefresh = nil, nil, nil, nil, nil
+if self._titleLabel then
+self._titleLabel.Visible = true
+end
+end
+function Window:ToggleSearch()
+if self._searchOpen then
+self:CloseSearch()
+else
+self:OpenSearch()
+end
+end
 function Window:Minimize()
 self._minimized = true
 self._mainFrame.Visible = false
@@ -8363,54 +9203,93 @@ self:ToggleMinimize()
 end
 function Window:SetSidebarCollapsed(collapsed)
 self._sidebarCollapsed = (collapsed == true)
-local sbW = self._sidebarCollapsed and 50 or (self._sizePreset and self._sizePreset.SidebarWidth or 190)
-if self._sidebar then
-self._sidebar.Size = UDim2.new(0, sbW, 1, 0)
-end
-if self._contentArea then
-self._contentArea.Size = UDim2.new(1, -sbW, 1, 0)
-self._contentArea.Position = UDim2.new(0, sbW, 0, 0)
-end
+local sbW = self._sidebarCollapsed and 54 or (self._sizePreset and self._sizePreset.SidebarWidth or 192)
+self:_layoutPanels(sbW)
 if self._tabGroupsScroll then
 local p = self._tabGroupsScroll:FindFirstChildOfClass("UIPadding")
 if p then
-p.PaddingLeft = UDim.new(0, self._sidebarCollapsed and 4 or 8)
-p.PaddingRight = UDim.new(0, self._sidebarCollapsed and 4 or 8)
+p.PaddingLeft = UDim.new(0, self._sidebarCollapsed and 9 or 10)
+p.PaddingRight = UDim.new(0, self._sidebarCollapsed and 9 or 10)
 end
 end
 if self._profileCard then
 self._profileCard.Visible = false
 self._profileCard.Active = false
 end
+self:_layoutBrand()
 for _, tabGroup in ipairs(self._tabGroups or {}) do
 if tabGroup._header then
 tabGroup._header.Visible = not self._sidebarCollapsed
 end
+if tabGroup.UpdateHeight then
+tabGroup:UpdateHeight()
+end
 end
 for _, tab in ipairs(self._allTabs or {}) do
 if tab._button then
-tab._button.Size = self._sidebarCollapsed and UDim2.new(0, 38, 0, 38) or UDim2.new(1, 0, 0, 32)
-tab._button.Position = self._sidebarCollapsed and UDim2.new(0.5, -19, 0, 0) or UDim2.new(0, 0, 0, 0)
-local corner = tab._button:FindFirstChildOfClass("UICorner")
-if corner then
-corner.CornerRadius = UDim.new(0, self._sidebarCollapsed and 8 or 6)
+if tab._initial then
+tab._initial.Visible = self._sidebarCollapsed
 end
 end
 if tab._titleLabel then
 tab._titleLabel.Visible = not self._sidebarCollapsed
 end
-if tab._activeBar then
-tab._activeBar.Visible = (not self._sidebarCollapsed) and (self._activeTab == tab)
-end
 if tab._iconLabel then
-tab._iconLabel.Position = self._sidebarCollapsed and UDim2.new(0.5, -9, 0.5, -9) or UDim2.new(0, 10, 0.5, -9)
-tab._iconLabel.Size = self._sidebarCollapsed and UDim2.new(0, 18, 0, 18) or UDim2.new(0, 16, 0, 16)
-if self._activeTab == tab then
-tab._iconLabel.ImageColor3 = Color3.fromRGB(160, 180, 255)
-else
-tab._iconLabel.ImageColor3 = Color3.fromRGB(130, 140, 160)
+tab._iconLabel.Position = self._sidebarCollapsed and UDim2.new(0.5, -9, 0.5, -9) or UDim2.new(0, 9, 0.5, -9)
 end
 end
+end
+function Window:_showTabName(tab)
+if not self._sidebarCollapsed or not tab._button then
+return
+end
+local theme = self._theme
+local tip = self._tabTip
+if not tip then
+tip = Instance.new("TextLabel")
+tip.Name = "TabName"
+tip.BorderSizePixel = 0
+tip.ZIndex = 60
+tip.Active = false
+local tipCorner = Instance.new("UICorner")
+tipCorner.CornerRadius = UDim.new(0, 6)
+tipCorner.Parent = tip
+local tipStroke = Instance.new("UIStroke")
+tipStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+tipStroke.Parent = tip
+tip.Parent = self._mainFrame
+self._tabTip = tip
+end
+local text = tab._titleLabel and tab._titleLabel.Text or ""
+local width = _liyTextService:GetTextSize(text, theme.FontSizeSmall, theme.FontRegular, Vector2.new(1000, 100)).X
+local scale = _liyScale(self._mainFrame)
+local y = (tab._button.AbsolutePosition.Y - self._mainFrame.AbsolutePosition.Y + tab._button.AbsoluteSize.Y / 2) / scale
+tip.Text = text
+tip.Font = theme.FontRegular
+tip.TextSize = theme.FontSizeSmall
+tip.TextColor3 = theme.TextPrimary
+tip.BackgroundColor3 = theme.ElementHover
+tip.UIStroke.Color = theme.BorderWindow
+tip.Size = UDim2.fromOffset(width + 20, 26)
+tip.Position = UDim2.fromOffset((self._sidebarWidth or 54) + 4, y - 13)
+tip.Visible = true
+self._tabTipOwner = tab
+if game:GetService("UserInputService").TouchEnabled then
+task.delay(1, function()
+self:_hideTabName(tab)
+end)
+end
+end
+function Window:_hideTabName(tab)
+if self._tabTip and (tab == nil or self._tabTipOwner == tab) then
+self._tabTip.Visible = false
+end
+end
+function Window:_layoutBrand()
+self:_hideTabName()
+local collapsed = self._sidebarCollapsed
+for _, label in ipairs(self._brandLabels or {}) do
+label.Visible = not collapsed
 end
 end
 function Window:ToggleSidebar()
@@ -8445,14 +9324,9 @@ self._baseScale = preset.Scale
 self._uiScale.Scale = preset.Scale
 self._mainFrame.Size = preset.DefaultSize
 self._originalSize = preset.DefaultSize
-local sbW = preset.SidebarWidth or 190
-if self._sidebar then
-self._sidebar.Size = UDim2.new(0, sbW, 1, 0)
-end
-if self._contentArea then
-self._contentArea.Size = UDim2.new(1, -sbW, 1, 0)
-self._contentArea.Position = UDim2.new(0, sbW, 0, 0)
-end
+local sbW = preset.SidebarWidth or 192
+self._headerHeight = preset.HeaderHeight or 46
+self:_layoutPanels(self._sidebarCollapsed and 54 or sbW)
 local dev = string.lower(preset.Name)
 local isTwoCols = (dev == "pc" or dev == "tablet")
 self:SetTwoColumnsMode(isTwoCols)
@@ -8539,26 +9413,6 @@ end
 end
 })
 end
-function Window:SetTransparency(alpha)
-local val = math.clamp(tonumber(alpha) or 0, 0, 1)
-if self._mainFrame then
-self._mainFrame.BackgroundTransparency = val
-end
-if self._sidebar then
-self._sidebar.BackgroundTransparency = math.clamp(val * 0.75, 0, 1)
-end
-if self._header then
-self._header.BackgroundTransparency = math.clamp(val * 0.5, 0, 1)
-end
-end
-function Window:SetGroupTransparency(alpha)
-local val = math.clamp(tonumber(alpha) or 0, 0, 1)
-if self._mainFrame and self._mainFrame:IsA("CanvasGroup") then
-self._mainFrame.GroupTransparency = val
-else
-self:SetTransparency(val)
-end
-end
 function Window:GetUniversalGroup()
 return self._universalGroup
 end
@@ -8627,11 +9481,11 @@ return nil
 end
 local drmKey = resolveKeyCandidate()
 local loaderTier = genv.LiyHubTier or _G.LiyHubTier
-local hasLoaderSession = loaderTier and loaderTier ~= "" and loaderTier ~= "Unlicensed" and loaderTier ~= "Checking..."
+local hasLoaderSession = (not drmKey or drmKey == "") and loaderTier and loaderTier ~= "" and loaderTier ~= "Unlicensed" and loaderTier ~= "Checking..."
 local drmTier = loaderTier or (drmKey and "Checking..." or "Unlicensed")
-local drmRemaining = genv.LiyHubRemainingTime or _G.LiyHubRemainingTime or (hasLoaderSession and "Active" or (drmKey and "Checking..." or "N/A"))
-local drmStatusStr = hasLoaderSession and ((genv.LiyHubIsPremium == true or _G.LiyHubIsPremium == true or drmTier == "VIP" or drmTier == "Premium") and "VIP Active" or (tostring(drmTier) .. " Active")) or (drmKey and "Validating Server..." or "Server Verification Required")
-local drmDisplayKey = hasLoaderSession and (genv.LiyHubMaskedKey or _G.LiyHubMaskedKey or "Verified via Loader") or (drmKey or "No Key Detected")
+local drmRemaining = genv.LiyHubRemainingTime or _G.LiyHubRemainingTime or (drmKey and "Checking..." or (hasLoaderSession and "Active" or "N/A"))
+local drmStatusStr = drmKey and "Validating Server..." or (hasLoaderSession and ((genv.LiyHubIsPremium == true or _G.LiyHubIsPremium == true or drmTier == "VIP") and "VIP Active" or (tostring(drmTier) .. " Active")) or "Server Verification Required")
+local drmDisplayKey = drmKey or (hasLoaderSession and (genv.LiyHubMaskedKey or _G.LiyHubMaskedKey or "Verified via Loader") or "No Key Detected")
 local executionsCount = genv.LiyHubExecutionCount or _G.LiyHubExecutionCount
 if not executionsCount then
 local trackedCount = 1
@@ -8800,11 +9654,11 @@ if onDone then onDone(false, parsed) end
 end
 end)
 end
-if hasLoaderSession then
+if drmKey and drmKey ~= "" then
+verifyKeyWithServer(drmKey)
+elseif hasLoaderSession then
 local execs = genv.LiyHubExecutionCount or _G.LiyHubExecutionCount or executionsCount or 1
 updateDrmDisplay(drmDisplayKey, drmTier, drmStatusStr, drmRemaining, execs)
-elseif drmKey and drmKey ~= "" then
-verifyKeyWithServer(drmKey)
 else
 updateDrmDisplay("No Key Detected", "Unlicensed", "Server Verification Required", "N/A", 0)
 end
@@ -9070,13 +9924,25 @@ self:_setActiveTab(infoTab)
 end
 function Window:SetTransparency(value)
 value = math.clamp(value or 0, 0, 1)
+self._panelTransparency = value
 self._mainFrame.BackgroundTransparency = value
-self._header.BackgroundTransparency = value
 self._sidebar.BackgroundTransparency = value
+self._sidebarFlatRight.BackgroundTransparency = value
+for _, tab in ipairs(self._allTabs or {}) do
+for _, section in ipairs(tab._sections or {}) do
+if section._container then
+section._container.BackgroundTransparency = value
+if section._header then
+section._header.BackgroundTransparency = value
+section._header.FlatBottom.BackgroundTransparency = value
+end
+end
+end
+end
 end
 function Window:SetGroupTransparency(value)
 value = math.clamp(value or 0, 0, 1)
-self._mainFrame.GroupTransparency = value
+self:SetTransparency(value)
 end
 function Window:SetToggleKey(keyCode)
 if typeof(keyCode) == "EnumItem" and keyCode.EnumType == Enum.KeyCode then
@@ -9106,7 +9972,7 @@ assert(type(name) == "string", "TabGroup name must be a string")
 local groupOrder = #self._tabGroups + 1
 local groupContainer = Instance.new("Frame")
 groupContainer.Name = "TabGroup_" .. name
-groupContainer.Size = UDim2.new(1, 0, 0, 22)
+groupContainer.Size = UDim2.new(1, 0, 0, 24)
 groupContainer.BackgroundTransparency = 1
 groupContainer.LayoutOrder = groupOrder
 groupContainer.Parent = self._tabGroupsScroll
@@ -9114,29 +9980,45 @@ local gList = Instance.new("UIListLayout")
 gList.SortOrder = Enum.SortOrder.LayoutOrder
 gList.Padding = UDim.new(0, 3)
 gList.Parent = groupContainer
+local gLine = Instance.new("Frame")
+gLine.Name = "GroupLine"
+gLine.Size = UDim2.new(1, 0, 0, 7)
+gLine.BackgroundTransparency = 1
+gLine.LayoutOrder = 0
+gLine.Visible = false
+gLine.Parent = groupContainer
+local gLineFill = Instance.new("Frame")
+gLineFill.Name = "Divider"
+gLineFill.Size = UDim2.new(1, -16, 0, 1)
+gLineFill.Position = UDim2.new(0, 8, 0, 0)
+gLineFill.BackgroundColor3 = self._theme.Border
+gLineFill.BorderSizePixel = 0
+gLineFill.Parent = gLine
 local gHeader = Instance.new("TextButton")
 gHeader.Name = "Header"
-gHeader.Size = UDim2.new(1, 0, 0, 22)
+gHeader.Size = UDim2.new(1, 0, 0, 24)
 gHeader.BackgroundTransparency = 1
 gHeader.AutoButtonColor = false
 gHeader.Text = ""
 gHeader.LayoutOrder = 1
+gHeader.Visible = not self._sidebarCollapsed
 gHeader.Parent = groupContainer
 local gTitle = Instance.new("TextLabel")
 gTitle.Name = "Title"
-gTitle.Size = UDim2.new(1, -20, 1, 0)
-gTitle.Position = UDim2.new(0, 6, 0, 0)
+gTitle.Size = UDim2.new(1, -34, 1, 0)
+gTitle.TextTruncate = Enum.TextTruncate.AtEnd
+gTitle.Position = UDim2.new(0, 9, 0, 0)
 gTitle.BackgroundTransparency = 1
-gTitle.Text = string.upper(name)
+gTitle.Text = name
 gTitle.TextColor3 = self._theme.TextMuted
-gTitle.Font = self._theme.FontBold
-gTitle.TextSize = 10
+gTitle.Font = self._theme.FontRegular
+gTitle.TextSize = 12
 gTitle.TextXAlignment = Enum.TextXAlignment.Left
 gTitle.Parent = gHeader
 local gArrow = Instance.new("ImageLabel")
 gArrow.Name = "Arrow"
 gArrow.Size = UDim2.fromOffset(12, 12)
-gArrow.Position = UDim2.new(1, -16, 0.5, -6)
+gArrow.Position = UDim2.new(1, -22, 0.5, -6)
 gArrow.BackgroundTransparency = 1
 gArrow.Image = "rbxassetid://10709790948"
 gArrow.ImageColor3 = self._theme.TextMuted
@@ -9164,13 +10046,22 @@ _tabsList = tList,
 }, TabGroup)
 local function updateTabsHeight()
 local count = #tabGroupObj._tabs
-local calculatedH = count > 0 and (count * 32 + (count - 1) * 3) or 0
-local h = math.max(tList.AbsoluteContentSize.Y / _liyScale(tList), calculatedH)
+local h = count > 0 and (count * 35 + (count - 1) * 3) or 0
+local above = false
+for _, other in ipairs(self._tabGroups) do
+if other ~= tabGroupObj and other._container.LayoutOrder < groupContainer.LayoutOrder then
+above = true
+end
+end
+gLine.Visible = self._sidebarCollapsed and above and h > 0
+gLineFill.BackgroundColor3 = self._theme.Border
+tabsFrame.Visible = self._sidebarCollapsed or not tabGroupObj._collapsed
+local headerH = self._sidebarCollapsed and (gLine.Visible and 7 or 0) or 24
 tabsFrame.Size = UDim2.new(1, 0, 0, h)
-if not tabGroupObj._collapsed then
-groupContainer.Size = UDim2.new(1, 0, 0, 22 + (h > 0 and (3 + h) or 0))
+if tabsFrame.Visible then
+groupContainer.Size = UDim2.new(1, 0, 0, headerH + (h > 0 and ((headerH > 0 and 3 or 0) + h) or 0))
 else
-groupContainer.Size = UDim2.new(1, 0, 0, 22)
+groupContainer.Size = UDim2.new(1, 0, 0, headerH)
 end
 end
 tabGroupObj._updateTabsHeight = updateTabsHeight
@@ -9197,6 +10088,11 @@ self._cleanup:Add(tListConn)
 self._cleanup:Add(groupContainer)
 end
 table.insert(self._tabGroups, tabGroupObj)
+task.defer(function()
+for _, other in ipairs(self._tabGroups) do
+other:UpdateHeight()
+end
+end)
 return tabGroupObj
 end
 function Window:_setActiveTab(tab)
@@ -9207,6 +10103,9 @@ end
 self._activeTab = tab
 if self._activeTab then
 self._activeTab:_activate()
+end
+if self._searchOpen and self._searchBox and self._searchBox.Text == "" then
+self:CloseSearch()
 end
 end
 function Window:ToggleTheme()
@@ -9245,9 +10144,9 @@ if not targetTheme then return end
 self._theme = targetTheme
 self._currentThemeMode = targetMode
 local isDark = (targetMode == "Dark")
-local btnBg = isDark and Color3.fromRGB(24, 25, 32) or Color3.fromRGB(235, 238, 244)
-local btnHov = isDark and Color3.fromRGB(36, 38, 48) or Color3.fromRGB(222, 226, 234)
-local iconCol = isDark and Color3.fromRGB(200, 205, 215) or Color3.fromRGB(45, 50, 60)
+local btnBg = _liyHeaderFill(targetTheme)
+local btnHov = targetTheme.ElementActive
+local iconCol = targetTheme.TextSecondary
 self._controlBtnBg = btnBg
 self._controlBtnHover = btnHov
 self._controlIconColor = iconCol
@@ -9258,6 +10157,22 @@ end
 if self._header then
 TweenService:Create(self._header, TweenInfo.new(0.2), { BackgroundColor3 = targetTheme.Header }):Play()
 end
+if self._headerStroke then
+self._headerStroke.Color = targetTheme.Border
+end
+if self._sidebarDivider then
+self._sidebarDivider.BackgroundColor3 = targetTheme.Border
+end
+for index, label in ipairs(self._brandLabels or {}) do
+label.TextColor3 = index == 1 and targetTheme.TextPrimary or targetTheme.TextMuted
+end
+if self._searchBtn then
+self._searchBtn.BackgroundColor3 = btnBg
+self._searchIcon.ImageColor3 = iconCol
+end
+if self._searchOpen then
+self:CloseSearch()
+end
 if self._headerFlatBottom then
 self._headerFlatBottom.BackgroundColor3 = targetTheme.Header
 end
@@ -9266,8 +10181,12 @@ self._headerDivider.BackgroundColor3 = targetTheme.Border
 end
 if self._titleLabel then
 self._titleLabel.TextColor3 = targetTheme.TextPrimary
-if self._formatHeaderTitle then
-self._titleLabel.Text = self._formatHeaderTitle(isDark)
+self:_refreshHeaderTitle()
+for _, group in ipairs(self._tabGroups or {}) do
+local line = group._container:FindFirstChild("GroupLine")
+if line then
+line.Divider.BackgroundColor3 = targetTheme.Border
+end
 end
 end
 if self._subLabel then
@@ -9327,10 +10246,10 @@ if self._renderThemeIcon then
 self._renderThemeIcon(isDark)
 end
 if self._gripIcon then
-self._gripIcon.ImageColor3 = isDark and Color3.fromRGB(140, 155, 180) or Color3.fromRGB(80, 90, 110)
+self._gripIcon.ImageColor3 = isDark and Color3.fromRGB(125, 141, 160) or Color3.fromRGB(80, 90, 110)
 end
 if self._logoStroke then
-self._logoStroke.Color = isDark and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24)
+self._logoStroke.Color = targetTheme.BorderWindow
 end
 if self._mobilePin and self._mobilePin.SetTheme then
 self._mobilePin:SetTheme(targetTheme, isDark)
@@ -9395,9 +10314,9 @@ local controls = prg._container:FindFirstChild("Controls")
 if controls then
 local prevBtn = controls:FindFirstChild("PrevButton")
 local nextBtn = controls:FindFirstChild("NextButton")
-local btnBg = isDark and Color3.fromRGB(22, 22, 27) or Color3.fromRGB(236, 238, 243)
-local btnTextCol = isDark and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24)
-local strokeCol = isDark and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24)
+local btnBg = (_liyButton(targetTheme, false))
+local btnTextCol = _liyAccentText(targetTheme)
+local strokeCol = _liyAccentText(targetTheme)
 if prevBtn then
 prevBtn.BackgroundColor3 = btnBg
 prevBtn.TextColor3 = btnTextCol
@@ -9415,9 +10334,9 @@ if prg._stepNodes then
 for i, node in ipairs(prg._stepNodes) do
 local isActive = (i == prg._currentStep)
 local isCompleted = (i < prg._currentStep)
-local targetColor = isActive and prg._accentColor or (isCompleted and (isDark and Color3.fromRGB(35, 75, 125) or Color3.fromRGB(180, 210, 245)) or targetTheme.SliderTrack)
-local targetIconColor = (isActive or isCompleted) and Color3.fromRGB(255, 255, 255) or targetTheme.TextMuted
-local targetLabelColor = isActive and prg._accentColor or (isCompleted and (isDark and Color3.fromRGB(180, 205, 235) or Color3.fromRGB(60, 100, 160)) or targetTheme.TextMuted)
+local targetColor = isActive and prg._accentColor or (isCompleted and (prg._accentColor:Lerp(targetTheme.Card, 0.55)) or targetTheme.SliderTrack)
+local targetIconColor = (isActive or isCompleted) and (isActive and _liyOn(prg._accentColor) or targetTheme.TextPrimary) or targetTheme.TextMuted
+local targetLabelColor = isActive and prg._accentColor or (isCompleted and (targetTheme.TextSecondary) or targetTheme.TextMuted)
 node.Button.BackgroundColor3 = targetColor
 local iconService = self._iconService
 if iconService and iconService.Apply then
@@ -9471,9 +10390,8 @@ local btnRow = contentBox:FindFirstChild("ButtonRow")
 if btnRow then
 for _, btn in ipairs(btnRow:GetChildren()) do
 if btn:IsA("TextButton") then
-local btnBg = isDark and Color3.fromRGB(22, 22, 27) or Color3.fromRGB(236, 238, 243)
-local btnTextCol = isDark and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24)
-local btnStrokeCol = isDark and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24)
+local btnBg, _, _, btnTextCol = _liyButton(targetTheme, btn:GetAttribute("LiyPrimary"))
+local btnStrokeCol = btnTextCol
 btn.BackgroundColor3 = btnBg
 btn.TextColor3 = btnTextCol
 local bStroke = btn:FindFirstChildOfClass("UIStroke")
@@ -9490,6 +10408,17 @@ section._container.BackgroundColor3 = targetTheme.Card
 local secStroke = section._container:FindFirstChildOfClass("UIStroke")
 if secStroke then
 secStroke.Color = targetTheme.Border
+end
+end
+if section._header then
+local strip = targetTheme.SectionHeader or targetTheme.Card
+section._header.BackgroundColor3 = strip
+section._header.FlatBottom.BackgroundColor3 = strip
+section._header.Line.BackgroundColor3 = targetTheme.Border
+local badge = section._header:FindFirstChild("IconBadge")
+if badge then
+badge.BackgroundColor3 = targetTheme.Element
+badge.BorderStroke.Color = targetTheme.Border
 end
 end
 if section._title then
@@ -9558,7 +10487,7 @@ end
 if comp._label then
 comp._label.TextColor3 = targetTheme.TextPrimary
 end
-comp._track.BackgroundColor3 = isDark and Color3.fromRGB(20, 22, 30) or Color3.fromRGB(222, 226, 234)
+comp._track.BackgroundColor3 = targetTheme.SliderTrack
 if comp._trackStroke then
 comp._trackStroke.Color = isDark and Color3.fromRGB(36, 40, 56) or Color3.fromRGB(205, 210, 220)
 end
@@ -9653,7 +10582,7 @@ if sbStroke then
 sbStroke.Color = targetTheme.Border
 end
 if comp._selectionLabel then
-comp._selectionLabel.TextColor3 = targetTheme.TextSecondary
+comp._selectionLabel.TextColor3 = comp._selectionLabel.Text == "Select..." and targetTheme.TextMuted or targetTheme.TextPrimary
 end
 if comp._chevron then
 comp._chevron.ImageColor3 = targetTheme.TextMuted
@@ -9682,10 +10611,10 @@ end
 if comp._descLabel then
 comp._descLabel.TextColor3 = targetTheme.TextMuted
 end
-comp._actionBtn.BackgroundColor3 = isDark and Color3.fromRGB(22, 22, 27) or Color3.fromRGB(236, 238, 243)
-comp._actionBtn.TextColor3 = isDark and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24)
+comp._actionBtn.BackgroundColor3 = (_liyButton(targetTheme, false))
+comp._actionBtn.TextColor3 = _liyAccentText(targetTheme)
 if comp._actionStroke then
-comp._actionStroke.Color = isDark and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24)
+comp._actionStroke.Color = _liyAccentText(targetTheme)
 end
 return
 end
@@ -9774,23 +10703,30 @@ if desc.Name:find("Toggle_") then
 desc.BackgroundColor3 = targetTheme.Element
 local st = desc:FindFirstChildOfClass("UIStroke")
 if st then st.Color = targetTheme.Border end
-elseif desc.Name:find("Button_") or desc.Name == "ActionButton" then
-desc.BackgroundColor3 = isDark and Color3.fromRGB(22, 22, 27) or Color3.fromRGB(236, 238, 243)
+elseif desc:GetAttribute("LiyPrimary") ~= nil then
+if desc:FindFirstChild("Shade") then desc.Shade.Color = _liyShade(targetTheme) end
+local bg, _, _, text = _liyButton(targetTheme, desc:GetAttribute("LiyPrimary"))
+desc.BackgroundColor3 = bg
 if desc.Name == "ActionButton" then
-desc.TextColor3 = isDark and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24)
+desc.TextColor3 = text
+end
+elseif desc.Name:find("Button_") or desc.Name == "ActionButton" then
+desc.BackgroundColor3 = (_liyButton(targetTheme, false))
+if desc.Name == "ActionButton" then
+desc.TextColor3 = _liyAccentText(targetTheme)
 end
 local st = desc:FindFirstChildOfClass("UIStroke")
 if st then
-st.Color = isDark and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(18, 20, 24)
+st.Color = _liyAccentText(targetTheme)
 st.Enabled = true
 end
 elseif desc.Name == "KeyButton" then
-desc.BackgroundColor3 = targetTheme.Card
+desc.BackgroundColor3 = targetTheme.Element
 desc.TextColor3 = targetTheme.TextPrimary
 local kbStroke = desc:FindFirstChildOfClass("UIStroke")
 if kbStroke then kbStroke.Color = targetTheme.Border end
 elseif desc.Name == "Track" then
-desc.BackgroundColor3 = isDark and Color3.fromRGB(20, 22, 30) or Color3.fromRGB(222, 226, 234)
+desc.BackgroundColor3 = targetTheme.SliderTrack
 local ts = desc:FindFirstChildOfClass("UIStroke")
 if ts then ts.Color = isDark and Color3.fromRGB(36, 40, 56) or Color3.fromRGB(205, 210, 220) end
 elseif desc.Name == "SelectBox" then
@@ -9810,7 +10746,7 @@ desc.BackgroundColor3 = targetTheme.Element
 local s = desc:FindFirstChildOfClass("UIStroke")
 if s then s.Color = targetTheme.Border end
 elseif desc.Name == "BoxBackground" then
-desc.BackgroundColor3 = targetTheme.Card
+desc.BackgroundColor3 = targetTheme.Element
 local s = desc:FindFirstChildOfClass("UIStroke")
 if s then s.Color = targetTheme.Border end
 elseif desc.Name == "Fill" then
@@ -9823,6 +10759,8 @@ local togActive = k and (k.Position.X.Scale > 0.5)
 desc.BackgroundColor3 = togActive and targetTheme.ToggleActive or targetTheme.ToggleInactive
 local ss = desc:FindFirstChildOfClass("UIStroke")
 if ss then ss.Color = togActive and targetTheme.ToggleActive or targetTheme.ToggleBorderInactive end
+elseif desc.Name == "Knob" and desc.Parent and desc.Parent.Name == "Fill" then
+desc.BackgroundColor3 = targetTheme.SliderFill
 elseif desc.Name == "Knob" then
 local togActive = desc.Position.X.Scale > 0.5
 desc.BackgroundColor3 = togActive and targetTheme.ToggleKnob or targetTheme.ToggleKnobInactive
@@ -9835,7 +10773,11 @@ elseif desc:IsA("TextBox") then
 desc.TextColor3 = targetTheme.TextPrimary
 desc.PlaceholderColor3 = targetTheme.TextMuted
 elseif desc:IsA("TextLabel") then
-if desc.Name == "ValueLabel" or desc.Name == "Value" then
+if desc.Parent and desc.Parent:GetAttribute("LiyPrimary") ~= nil then
+desc.TextColor3 = select(4, _liyButton(targetTheme, desc.Parent:GetAttribute("LiyPrimary")))
+elseif desc.Name == "ValueLabel" and desc.Parent and desc.Parent.Name:find("^Slider_") then
+desc.TextColor3 = _liyAccentText(targetTheme)
+elseif desc.Name == "ValueLabel" or desc.Name == "Value" then
 local p = desc.Parent
 if p and p.Name == "Track" then
 local f = p:FindFirstChild("Fill")
@@ -9850,11 +10792,17 @@ desc.TextColor3 = targetTheme.TextPrimary
 end
 elseif desc.Name == "Label" or desc.Name == "Title" or desc.Name == "Name" or desc.Name == "DisplayName" then
 desc.TextColor3 = targetTheme.TextPrimary
-elseif desc.Name == "Description" or desc.Name == "Desc" or desc.Name == "Content" or desc.Name == "Username" or desc.Name == "Subtitle" or desc.Name == "SelectionLabel" then
+elseif desc.Name == "SelectionLabel" then
+desc.TextColor3 = desc.Text == "Select..." and targetTheme.TextMuted or targetTheme.TextPrimary
+elseif desc.Name == "Description" or desc.Name == "Desc" then
+desc.TextColor3 = targetTheme.TextMuted
+elseif desc.Name == "Content" or desc.Name == "Username" or desc.Name == "Subtitle" then
 desc.TextColor3 = targetTheme.TextSecondary
 end
 elseif desc:IsA("ImageLabel") then
-if desc.Name == "Arrow" or desc.Name == "Chevron" then
+if desc.Name == "Tick" then
+desc.ImageColor3 = _liyOn(targetTheme.ToggleActive)
+elseif desc.Name == "Arrow" or desc.Name == "Chevron" then
 desc.ImageColor3 = targetTheme.TextMuted
 end
 end
@@ -9894,7 +10842,7 @@ twoColumns = options.TwoColumns
 end
 local tabBtn = Instance.new("TextButton")
 tabBtn.Name = "Tab_" .. name
-tabBtn.Size = UDim2.new(1, 0, 0, 32)
+tabBtn.Size = UDim2.new(1, 0, 0, 35)
 tabBtn.BackgroundColor3 = self._window._theme.SidebarItemActive
 tabBtn.BackgroundTransparency = 1
 tabBtn.AutoButtonColor = false
@@ -9903,13 +10851,13 @@ tabBtn.BorderSizePixel = 0
 tabBtn.LayoutOrder = #self._tabs + 1
 tabBtn.Parent = self._tabsFrame
 local corner = Instance.new("UICorner")
-corner.CornerRadius = self._window._theme.SmallCornerRadius
+corner.CornerRadius = self._window._theme.PillCornerRadius or UDim.new(1, 0)
 corner.Parent = tabBtn
 local isDarkTab = (self._window._currentThemeMode ~= "Light")
 local activeBar = Instance.new("Frame")
 activeBar.Name = "ActiveBar"
-activeBar.Size = UDim2.new(0, 3, 0, 18)
-activeBar.Position = UDim2.new(0, 0, 0.5, -9)
+activeBar.Size = UDim2.new(0, 3, 0, 20)
+activeBar.Position = UDim2.new(0, -9, 0.5, -10)
 activeBar.BackgroundColor3 = isDarkTab and Color3.fromRGB(0, 170, 255) or Color3.fromRGB(0, 130, 220)
 activeBar.BorderSizePixel = 0
 activeBar.Visible = false
@@ -9930,7 +10878,7 @@ if iconId then
 iconLabel = Instance.new("ImageLabel")
 iconLabel.Name = "Icon"
 iconLabel.Size = UDim2.new(0, 18, 0, 18)
-iconLabel.Position = UDim2.new(0, 10, 0.5, -9)
+iconLabel.Position = self._window._sidebarCollapsed and UDim2.new(0.5, -9, 0.5, -9) or UDim2.new(0, 9, 0.5, -9)
 iconLabel.BackgroundTransparency = 1
 iconLabel.ScaleType = Enum.ScaleType.Fit
 iconLabel.Parent = tabBtn
@@ -9941,19 +10889,35 @@ else
 iconLabel.Image = tostring(iconId)
 iconLabel.ImageColor3 = self._window._theme.TextMuted
 end
-labelOffset = 34
+labelOffset = 36
 end
 local titleLabel = Instance.new("TextLabel")
 titleLabel.Name = "Title"
-titleLabel.Size = UDim2.new(1, -labelOffset - 6, 1, 0)
+titleLabel.Size = UDim2.new(1, -labelOffset - 12, 1, 0)
 titleLabel.Position = UDim2.new(0, labelOffset, 0, 0)
 titleLabel.BackgroundTransparency = 1
 titleLabel.Text = name
 titleLabel.TextColor3 = self._window._theme.TextSecondary
-titleLabel.Font = self._window._theme.FontBold
-titleLabel.TextSize = self._window._theme.FontSizeSmall
+titleLabel.Font = self._window._theme.FontRegular
+titleLabel.TextSize = self._window._theme.FontSizeRegular
 titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.TextTruncate = Enum.TextTruncate.AtEnd
+titleLabel.Visible = not self._window._sidebarCollapsed
 titleLabel.Parent = tabBtn
+_liyFitLabel(titleLabel, self._window._theme.FontSizeRegular, 11)
+local initialLabel = nil
+if not iconId then
+initialLabel = Instance.new("TextLabel")
+initialLabel.Name = "Initial"
+initialLabel.Size = UDim2.new(1, 0, 1, 0)
+initialLabel.BackgroundTransparency = 1
+initialLabel.Text = string.upper(string.sub(name, 1, 1))
+initialLabel.TextColor3 = self._window._theme.TextMuted
+initialLabel.Font = self._window._theme.FontBold
+initialLabel.TextSize = self._window._theme.FontSizeRegular
+initialLabel.Visible = self._window._sidebarCollapsed == true
+initialLabel.Parent = tabBtn
+end
 local contentContainer = Instance.new("Frame")
 contentContainer.Name = "TabContent_" .. name
 contentContainer.Size = UDim2.new(1, 0, 1, 0)
@@ -9970,6 +10934,8 @@ _button = tabBtn,
 _activeBar = activeBar,
 _titleLabel = titleLabel,
 _iconLabel = iconLabel,
+_initial = initialLabel,
+_iconId = iconId,
 _contentContainer = contentContainer,
 _layoutEngine = layoutEngine,
 _sections = {},
@@ -9983,7 +10949,22 @@ lastTabSelect = now
 self._window:_setActiveTab(tabObj)
 end
 local btnClick = tabBtn.Activated:Connect(selectTab)
+local tabEnter = tabBtn.MouseEnter:Connect(function()
+self._window:_showTabName(tabObj)
+if self._window._activeTab ~= tabObj then
+tabBtn.BackgroundColor3 = self._window._theme.SidebarItem
+TweenService:Create(tabBtn, TweenInfo.new(0.12), { BackgroundTransparency = 0 }):Play()
+end
+end)
+local tabLeave = tabBtn.MouseLeave:Connect(function()
+self._window:_hideTabName(tabObj)
+if self._window._activeTab ~= tabObj then
+TweenService:Create(tabBtn, TweenInfo.new(0.12), { BackgroundTransparency = 1 }):Play()
+end
+end)
 if self._window._cleanup then
+self._window._cleanup:Add(tabEnter)
+self._window._cleanup:Add(tabLeave)
 self._window._cleanup:Add(btnClick)
 self._window._cleanup:Add(tabBtn)
 self._window._cleanup:Add(contentContainer)
@@ -10006,38 +10987,50 @@ end
 return tabObj
 end
 function Tab:_activate()
-local curTheme = self._window._theme
-local isDark = (self._window._currentThemeMode ~= "Light")
+local theme = self._window._theme
+local fill = theme.SidebarItemActive
+local on = _liyOn(fill)
+TweenService:Create(self._button, TweenInfo.new(0.12), { BackgroundTransparency = 0 }):Play()
 self._button.BackgroundTransparency = 0
-self._button.BackgroundColor3 = isDark and Color3.fromRGB(28, 28, 34) or Color3.fromRGB(255, 255, 255)
-local aStroke = self._button:FindFirstChild("ActiveStroke")
-if aStroke then
-aStroke.Enabled = not isDark
-aStroke.Color = curTheme.Border
-end
-self._titleLabel.TextColor3 = curTheme.TextPrimary
-self._titleLabel.Font = curTheme.FontBold
-self._activeBar.Visible = not self._window._sidebarCollapsed
-self._activeBar.BackgroundColor3 = isDark and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(20, 22, 26)
+self._button.BackgroundColor3 = fill
+self._titleLabel.TextColor3 = on
+self._titleLabel.Font = theme.FontBold
 if self._iconLabel then
-self._iconLabel.ImageColor3 = isDark and Color3.fromRGB(180, 200, 255) or Color3.fromRGB(20, 22, 26)
+self._iconLabel.ImageColor3 = on
+end
+if self._initial then
+self._initial.TextColor3 = on
+end
+if self._activeBar then
+self._activeBar.BackgroundColor3 = theme.Accent
+self._activeBar.Visible = true
+end
+local ring = self._button:FindFirstChild("ActiveStroke")
+if ring then
+ring.Color = theme.BorderWindow
+ring.Enabled = true
 end
 self._contentContainer.Visible = true
+self._window:_refreshHeaderTitle()
 end
 function Tab:_deactivate()
-local curTheme = self._window._theme
-local isDark = (self._window._currentThemeMode ~= "Light")
+local theme = self._window._theme
+TweenService:Create(self._button, TweenInfo.new(0.12), { BackgroundTransparency = 1 }):Play()
 self._button.BackgroundTransparency = 1
-local aStroke = self._button:FindFirstChild("ActiveStroke")
-if aStroke then
-aStroke.Enabled = false
-end
-self._titleLabel.TextColor3 = curTheme.TextMuted
-self._titleLabel.Font = curTheme.FontRegular
-self._activeBar.Visible = false
-self._activeBar.BackgroundColor3 = isDark and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(20, 22, 26)
+self._titleLabel.TextColor3 = theme.TextSecondary
+self._titleLabel.Font = theme.FontRegular
 if self._iconLabel then
-self._iconLabel.ImageColor3 = isDark and Color3.fromRGB(130, 140, 160) or Color3.fromRGB(130, 136, 148)
+self._iconLabel.ImageColor3 = theme.TextSecondary
+end
+if self._initial then
+self._initial.TextColor3 = theme.TextSecondary
+end
+if self._activeBar then
+self._activeBar.Visible = false
+end
+local ring = self._button:FindFirstChild("ActiveStroke")
+if ring then
+ring.Enabled = false
 end
 self._contentContainer.Visible = false
 end
@@ -10065,8 +11058,9 @@ local sectionOptions = type(nameOrOptions) == "table" and nameOrOptions or {}
 local sectionParent = self._layoutEngine:GetSectionParent(sectionOptions)
 local sectionCard = Instance.new("Frame")
 sectionCard.Name = "Section_" .. sectionName
-sectionCard.Size = UDim2.new(1, 0, 0, 40)
+sectionCard.Size = UDim2.new(1, 0, 0, 36)
 sectionCard.BackgroundColor3 = self._window._theme.Card
+sectionCard.BackgroundTransparency = self._window._panelTransparency or 0
 sectionCard.BorderSizePixel = 0
 sectionCard.Parent = sectionParent
 if self._layoutEngine and self._layoutEngine.RegisterSectionInstance then
@@ -10084,49 +11078,81 @@ secStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 secStroke.Parent = sectionCard
 end
 local sPadding = Instance.new("UIPadding")
-sPadding.PaddingTop = UDim.new(0, 8)
-sPadding.PaddingBottom = UDim.new(0, 10)
-sPadding.PaddingLeft = UDim.new(0, 10)
-sPadding.PaddingRight = UDim.new(0, 10)
+local sidePad = self._window._currentDevice == "Android" and 12 or 16
+sidePad = 10
 sPadding.Parent = sectionCard
 local sList = Instance.new("UIListLayout")
 sList.SortOrder = Enum.SortOrder.LayoutOrder
-sList.Padding = UDim.new(0, 8)
+sList.Padding = UDim.new(0, 0)
 sList.Parent = sectionCard
 local sHeader = Instance.new("TextButton")
 sHeader.Name = "Header"
-sHeader.Size = UDim2.new(1, 0, 0, 22)
-sHeader.BackgroundTransparency = 1
+sHeader.Size = UDim2.new(1, 0, 0, 36)
+sHeader.BackgroundColor3 = self._window._theme.SectionHeader or self._window._theme.Card
+sHeader.BackgroundTransparency = self._window._panelTransparency or 0
+sHeader.BorderSizePixel = 0
 sHeader.AutoButtonColor = false
 sHeader.Text = ""
 sHeader.LayoutOrder = 1
 sHeader.Parent = sectionCard
-local secOffset = 0
-local secIcon = sectionOptions.Icon or sectionOptions.Image
+local sHeaderCorner = Instance.new("UICorner")
+sHeaderCorner.CornerRadius = self._window._theme.CornerRadius
+sHeaderCorner.Parent = sHeader
+local sFlat = Instance.new("Frame")
+sFlat.Name = "FlatBottom"
+sFlat.Size = UDim2.new(1, 0, 0, 10)
+sFlat.Position = UDim2.new(0, 0, 1, -10)
+sFlat.BackgroundColor3 = sHeader.BackgroundColor3
+sFlat.BackgroundTransparency = sHeader.BackgroundTransparency
+sFlat.BorderSizePixel = 0
+sFlat.Visible = false
+sFlat.Parent = sHeader
+local sLine = Instance.new("Frame")
+sLine.Name = "Line"
+sLine.Size = UDim2.new(1, 0, 0, 1)
+sLine.Position = UDim2.new(0, 0, 1, -1)
+sLine.BackgroundColor3 = self._window._theme.Border
+sLine.BorderSizePixel = 0
+sLine.Visible = false
+sLine.Parent = sHeader
+local secOffset = 12
+local secIcon = sectionOptions.Icon or sectionOptions.Image or self._iconId
 local sImg = nil
 if secIcon then
 local iconService = self._window._iconService
 sImg = Instance.new("ImageLabel")
 sImg.Name = "SectionIcon"
 sImg.Size = UDim2.fromOffset(14, 14)
-sImg.Position = UDim2.new(0, 0, 0.5, -7)
+sImg.Position = UDim2.new(0.5, -7, 0.5, -7)
 sImg.BackgroundTransparency = 1
 sImg.ScaleType = Enum.ScaleType.Fit
-sImg.Parent = sHeader
+local sBadge = Instance.new("Frame")
+sBadge.Name = "IconBadge"
+sBadge.Size = UDim2.fromOffset(24, 24)
+sBadge.Position = UDim2.new(0, 8, 0.5, -12)
+sBadge.BackgroundColor3 = self._window._theme.Element
+sBadge.BorderSizePixel = 0
+sBadge.Parent = sHeader
+local sBadgeCorner = Instance.new("UICorner")
+sBadgeCorner.CornerRadius = UDim.new(0, 6)
+sBadgeCorner.Parent = sBadge
+_liyFieldStroke(sBadge, self._window._theme)
+sImg.Parent = sBadge
 if iconService and iconService.Apply then
 iconService.Apply(sImg, secIcon, self._window._theme.TextPrimary)
 else
 sImg.Image = tostring(secIcon)
 sImg.ImageColor3 = self._window._theme.TextPrimary
 end
-secOffset = 20
+secOffset = 41
 end
 local sTitle = Instance.new("TextLabel")
 sTitle.Name = "Title"
-sTitle.Size = UDim2.new(1, -24 - secOffset, 1, 0)
-sTitle.Position = UDim2.new(0, secOffset, 0, 0)
+sTitle.Size = UDim2.new(1, -30 - secOffset, 1, 0)
+sTitle.Position = UDim2.new(0, math.max(secOffset, 2), 0, 0)
+sTitle.TextTruncate = Enum.TextTruncate.AtEnd
 sTitle.BackgroundTransparency = 1
-sTitle.Text = string.upper(sectionName)
+sTitle.Text = sectionName
 sTitle.TextColor3 = self._window._theme.TextPrimary
 sTitle.Font = self._window._theme.FontBold
 sTitle.TextSize = self._window._theme.FontSizeSection
@@ -10135,7 +11161,7 @@ sTitle.Parent = sHeader
 local sArrow = Instance.new("ImageLabel")
 sArrow.Name = "Arrow"
 sArrow.Size = UDim2.fromOffset(12, 12)
-sArrow.Position = UDim2.new(1, -16, 0.5, -6)
+sArrow.Position = UDim2.new(1, -24, 0.5, -6)
 sArrow.BackgroundTransparency = 1
 sArrow.Image = "rbxassetid://10709790948"
 sArrow.ImageColor3 = self._window._theme.TextSecondary
@@ -10147,6 +11173,12 @@ sBody.Size = UDim2.new(1, 0, 0, 0)
 sBody.BackgroundTransparency = 1
 sBody.LayoutOrder = 2
 sBody.Parent = sectionCard
+local bodyPad = Instance.new("UIPadding")
+bodyPad.PaddingTop = UDim.new(0, 10)
+bodyPad.PaddingBottom = UDim.new(0, 10)
+bodyPad.PaddingLeft = UDim.new(0, sidePad)
+bodyPad.PaddingRight = UDim.new(0, sidePad)
+bodyPad.Parent = sBody
 local bList = Instance.new("UIListLayout")
 bList.SortOrder = Enum.SortOrder.LayoutOrder
 bList.Padding = UDim.new(0, 6)
@@ -10178,11 +11210,14 @@ end
 if calcH > 0 then calcH = calcH - bList.Padding.Offset end
 h = calcH
 end
-sBody.Size = UDim2.new(1, 0, 0, h)
+sBody.Size = UDim2.new(1, 0, 0, h > 0 and h + 20 or 0)
+local open = h > 0 and sBody.Visible
+sFlat.Visible = open
+sLine.Visible = open
 if not sectionObj._collapsed then
-sectionCard.Size = UDim2.new(1, 0, 0, 22 + (h > 0 and (8 + h) or 0) + 18)
+sectionCard.Size = UDim2.new(1, 0, 0, 36 + (h > 0 and (h + 20) or 0))
 else
-sectionCard.Size = UDim2.new(1, 0, 0, 40)
+sectionCard.Size = UDim2.new(1, 0, 0, 36)
 end
 end
 sectionObj._updateBodyHeight = updateBodyHeight
@@ -10195,7 +11230,11 @@ local function toggleSec()
 local now = os.clock()
 if now - lastSecToggle < 0.15 then return end
 lastSecToggle = now
-sectionObj._collapsed = not sectionObj._collapsed
+sectionObj._setCollapsed(not sectionObj._collapsed)
+end
+function sectionObj._setCollapsed(state)
+if sectionObj._collapsed == state then return end
+sectionObj._collapsed = state
 sBody.Visible = not sectionObj._collapsed
 TweenService:Create(sArrow, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 Rotation = sectionObj._collapsed and 0 or 180
@@ -10216,14 +11255,14 @@ Row.__index = Row
 function Row.new(parent, theme, cleanup, components, window, sectionName)
 local rowFrame = Instance.new("Frame")
 rowFrame.Name = "Row"
-rowFrame.Size = UDim2.new(1, 0, 0, theme.SmallElementHeight or 34)
+rowFrame.Size = UDim2.new(1, 0, 0, theme.SmallElementHeight or 38)
 rowFrame.BackgroundTransparency = 1
 rowFrame.BorderSizePixel = 0
 rowFrame.Parent = parent
 local rList = Instance.new("UIListLayout")
 rList.FillDirection = Enum.FillDirection.Horizontal
 rList.SortOrder = Enum.SortOrder.LayoutOrder
-rList.Padding = UDim.new(0, 6)
+rList.Padding = UDim.new(0, 8)
 rList.Parent = rowFrame
 local self = setmetatable({
 _container = rowFrame,
@@ -10242,7 +11281,7 @@ end
 function Row:_rebalance()
 local count = #self._items
 if count == 0 then return end
-local gapTotal = (count - 1) * 6
+local gapTotal = (count - 1) * 8
 local widthScale = 1 / count
 for idx, item in ipairs(self._items) do
 local target = item._container or item
@@ -10336,44 +11375,38 @@ local text = type(options) == "table" and (options.Text or options.Name or optio
 local desc = type(options) == "table" and (options.Desc or options.Description) or nil
 local container = Instance.new("Frame")
 container.Name = "LabelCard"
-container.Size = UDim2.new(1, 0, 0, desc and 38 or 26)
+container.Size = UDim2.new(1, 0, 0, desc and 40 or 26)
 container.BackgroundColor3 = theme.Element
+container.BackgroundTransparency = 1
 container.BorderSizePixel = 0
 container.Parent = parent
 local corner = Instance.new("UICorner")
 corner.CornerRadius = theme.SmallCornerRadius or UDim.new(0, 5)
 corner.Parent = container
-if theme.UseStrokes then
-local stroke = Instance.new("UIStroke")
-stroke.Name = "BorderStroke"
-stroke.Color = theme.BorderSubtle or theme.Border
-stroke.Thickness = 1
-stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-stroke.Parent = container
-end
 local mainLbl = Instance.new("TextLabel")
 mainLbl.Name = "Text"
-mainLbl.Size = UDim2.new(1, -16, 0, desc and 18 or 26)
-mainLbl.Position = UDim2.new(0, 10, 0, desc and 3 or 0)
+mainLbl.Size = UDim2.new(1, -4, 0, desc and 20 or 26)
+mainLbl.Position = UDim2.new(0, 2, 0, desc and 1 or 0)
 mainLbl.BackgroundTransparency = 1
 mainLbl.Text = text
-mainLbl.TextColor3 = theme.TextPrimary
+mainLbl.TextColor3 = theme.TextSecondary
 mainLbl.Font = theme.FontRegular
-mainLbl.TextSize = 11
+mainLbl.TextSize = theme.FontSizeSmall + 1
 mainLbl.TextXAlignment = Enum.TextXAlignment.Left
 mainLbl.TextTruncate = Enum.TextTruncate.AtEnd
 mainLbl.Parent = container
+_liyFitLabel(mainLbl, theme.FontSizeSmall + 1, 11)
 local descLbl = nil
 if desc then
 descLbl = Instance.new("TextLabel")
 descLbl.Name = "Desc"
-descLbl.Size = UDim2.new(1, -16, 0, 14)
-descLbl.Position = UDim2.new(0, 10, 0, 20)
+descLbl.Size = UDim2.new(1, -4, 0, 16)
+descLbl.Position = UDim2.new(0, 2, 0, 21)
 descLbl.BackgroundTransparency = 1
 descLbl.Text = desc
 descLbl.TextColor3 = theme.TextMuted
 descLbl.Font = theme.FontRegular
-descLbl.TextSize = 10
+descLbl.TextSize = theme.FontSizeSmall
 descLbl.TextXAlignment = Enum.TextXAlignment.Left
 descLbl.TextTruncate = Enum.TextTruncate.AtEnd
 descLbl.Parent = container
@@ -10433,7 +11466,7 @@ local st = self._container:FindFirstChild("BorderStroke")
 if st then st.Color = newTheme.BorderSubtle or newTheme.Border end
 end
 if self._mainLbl then
-self._mainLbl.TextColor3 = newTheme.TextPrimary
+self._mainLbl.TextColor3 = newTheme.TextSecondary
 end
 if self._descLbl then
 self._descLbl.TextColor3 = newTheme.TextMuted
@@ -10488,6 +11521,12 @@ options,
 self._window._theme,
 self._window._cleanup
 )
+if not self._hasMainButton and not btn._actionBtn and btn.SetPrimary then
+self._hasMainButton = true
+if type(options) == "table" and options.Primary == true then
+btn:SetPrimary(true)
+end
+end
 return self:_registerItem(btn)
 end
 function Section:CreateButtonGroup(options)
@@ -10820,6 +11859,22 @@ end,
 end
 Window.Notification = Window.CreateNotification
 Window.CreateNotifier = Window.CreateNotification
+local walkDescendants = Window._walkAndThemeDescendants
+function Window:_walkAndThemeDescendants(rootInstance, targetTheme, isDark)
+walkDescendants(self, rootInstance, targetTheme, isDark)
+if not rootInstance then return end
+for _, desc in ipairs(rootInstance:GetDescendants()) do
+if desc:GetAttribute("LiyTile") then
+_liyTilePaint(desc, targetTheme)
+elseif desc.Name == "ListContainer" then
+desc.BackgroundColor3 = targetTheme.Background
+elseif desc.Name == "Label" and desc.Parent:GetAttribute("LiyOpt") == false then
+desc.TextColor3 = targetTheme.TextSecondary
+elseif desc:GetAttribute("LiyChip") then
+desc.BackgroundColor3 = targetTheme.Element
+end
+end
+end
 return Window
 end
 local PureBlackWhite = _require("src/themes/PureBlackWhite")
