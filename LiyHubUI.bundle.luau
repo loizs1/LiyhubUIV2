@@ -12,7 +12,20 @@ local result = loader()
 _cache[name] = result
 return result
 end
+local _liyScaleMemo = nil
 local function _liyScale(gui)
+local memo = _liyScaleMemo
+local above = memo and gui.Parent and gui.Parent.Parent
+if above then
+local known = memo[above]
+if not known then
+_liyScaleMemo = nil
+known = _liyScale(above)
+_liyScaleMemo = memo
+memo[above] = known
+end
+return known
+end
 local scale = 1
 local node = gui
 while node do
@@ -53,9 +66,63 @@ scroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(schedule)
 scroll.AncestryChanged:Connect(schedule)
 schedule()
 end
+local _liyGood = { on = true, active = true, ready = true, running = true, enabled = true, done = true }
+local _liyQuiet = { off = true, idle = true, none = true, ["-"] = true, disabled = true }
+-- on/ready reads green, off/idle/empty fades back, everything else stays bright
+local function _liyStatPaint(label, theme)
+local word = string.lower(label.Text)
+local good = (theme.IsLight == true or theme.Name == "Pure White") and theme.Success:Lerp(Color3.new(0, 0, 0), 0.4) or theme.Success
+label.TextColor3 = _liyGood[word] and good or _liyQuiet[word] and theme.TextMuted or theme.TextPrimary
+end
 local function _liyShade(theme)
 local light = theme.IsLight == true or theme.Name == "Pure White"
 return ColorSequence.new(Color3.new(1, 1, 1), light and Color3.fromRGB(228, 230, 236) or Color3.fromRGB(212, 214, 220))
+end
+local _liySetIdentity = setthreadidentity or setidentity or set_thread_identity
+-- UI work always runs on thread identity 8 (executors without the function just skip it)
+local function _liyIdentity()
+if type(_liySetIdentity) == "function" then
+pcall(_liySetIdentity, 8)
+end
+end
+_liyIdentity()
+-- Hands the frame back to the game once a long job has used up its share of it
+local function _liyBreath(mark, budget)
+if os.clock() - mark >= budget and coroutine.isyieldable() then
+task.wait()
+return os.clock()
+end
+return mark
+end
+-- Small layout jobs (text fitting) share one queue, so opening a huge tab never runs them all at once
+local _liyJobs, _liyBusy = {}, false
+local function _liyLater(job)
+table.insert(_liyJobs, job)
+if _liyBusy then
+return
+end
+_liyBusy = true
+task.defer(function()
+_liyIdentity()
+local mark, index = os.clock(), 1
+local memo = {}
+while _liyJobs[index] do
+_liyScaleMemo = memo
+local ok, problem = pcall(_liyJobs[index])
+_liyScaleMemo = nil
+if not ok then
+warn("[Liyhub UI] " .. tostring(problem))
+end
+index = index + 1
+local before = mark
+mark = _liyBreath(mark, 0.004)
+if mark ~= before then
+memo = {}
+end
+end
+table.clear(_liyJobs)
+_liyBusy = false
+end)
 end
 local function _liyLum(c)
 return c.R * 0.299 + c.G * 0.587 + c.B * 0.114
@@ -89,6 +156,9 @@ local _liyTextService = game:GetService("TextService")
 local function _liyFitLabel(label, maxSize, minSize)
 local lastWidth, lastText = nil, nil
 local function fit()
+if label.AbsoluteSize.X <= 3 then
+return
+end
 local width = math.floor(label.AbsoluteSize.X / _liyScale(label))
 local text = label.Text
 if width <= 6 or text == "" or (width == lastWidth and text == lastText) then
@@ -96,6 +166,10 @@ return
 end
 lastWidth, lastText = width, text
 local size = maxSize
+if #text * maxSize < width then
+label.TextSize = size
+return
+end
 while size > minSize and _liyTextService:GetTextSize(text, size, label.Font, Vector2.new(4000, 100)).X > width - 1 do
 size = size - 1
 end
@@ -107,7 +181,7 @@ if waiting then
 return
 end
 waiting = true
-task.defer(function()
+_liyLater(function()
 waiting = false
 fit()
 end)
@@ -126,13 +200,19 @@ label.TextWrapped = true
 label.TextYAlignment = Enum.TextYAlignment.Top
 local lastWidth, lastText = nil, nil
 local function fit()
+if label.AbsoluteSize.X <= 10 then
+return
+end
 local width = math.floor(label.AbsoluteSize.X / _liyScale(label))
 if width <= 20 or (width == lastWidth and label.Text == lastText) then
 return
 end
 lastWidth, lastText = width, label.Text
 local plain = string.gsub(label.Text, "<[^>]+>", "")
-local height = _liyTextService:GetTextSize(plain, label.TextSize, label.Font, Vector2.new(width - 1, 1000)).Y
+local height = 14
+if label.TextSize > 12 or #plain * label.TextSize >= width or string.find(plain, "\n", 1, true) then
+height = _liyTextService:GetTextSize(plain, label.TextSize, label.Font, Vector2.new(width - 1, 1000)).Y
+end
 height = math.clamp(math.ceil(height), 14, math.ceil(label.TextSize * 1.2) * 3)
 if row.Size.Y.Scale ~= 0 then
 height = math.min(height, 15)
@@ -149,7 +229,7 @@ if waiting then
 return
 end
 waiting = true
-task.defer(function()
+_liyLater(function()
 waiting = false
 fit()
 end)
@@ -3197,7 +3277,7 @@ optData.check.ImageColor3 = self._isMulti and _liyOn(self._theme.ToggleActive) o
 optData.check.Visible = isChecked
 if self._isMulti then
 optData.mark.BackgroundColor3 = isChecked and self._theme.ToggleActive or self._theme.ToggleInactive
-optData.mark.BoxStroke.Color = isChecked and self._theme.ToggleActive or self._theme.ToggleBorderInactive
+optData.mark:FindFirstChild("BoxStroke").Color = isChecked and self._theme.ToggleActive or self._theme.ToggleBorderInactive
 else
 optData.mark.BackgroundColor3 = self._theme.Accent
 optData.mark.Visible = isChecked
@@ -3327,7 +3407,8 @@ mark.Name = "Box"
 mark.Size = UDim2.fromOffset(16, 16)
 mark.Position = UDim2.new(0, 9, 0.5, -8)
 markCorner.CornerRadius = UDim.new(0, 4)
-_liyFieldStroke(mark, self._theme).Name = "BoxStroke"
+local boxStroke = _liyFieldStroke(mark, self._theme)
+boxStroke.Name = "BoxStroke"
 checkIcon.Size = UDim2.fromOffset(12, 12)
 checkIcon.Position = UDim2.new(0.5, -6, 0.5, -6)
 checkIcon.ZIndex = 29
@@ -3451,7 +3532,7 @@ if self._optionsDirty or #self._optionButtons == 0 and #self._options > 0 then
 self:_rebuildOptions()
 end
 TweenService:Create(self._chevron, TweenInfo.new(0.15), { Rotation = 180, ImageColor3 = self._theme.TextPrimary }):Play()
-self._selectBox.BorderStroke.Color = self._theme.Border:Lerp(self._theme.Accent, 0.55)
+self._selectBox:FindFirstChild("BorderStroke").Color = self._theme.Border:Lerp(self._theme.Accent, 0.55)
 self._listContainer.Visible = true
 if self._searchBox then
 self._searchBox.Text = ""
@@ -3473,7 +3554,7 @@ end
 function Dropdown:Close()
 self._open = false
 TweenService:Create(self._chevron, TweenInfo.new(0.15), { Rotation = 0, ImageColor3 = self._theme.TextMuted }):Play()
-self._selectBox.BorderStroke.Color = self._theme.Border
+self._selectBox:FindFirstChild("BorderStroke").Color = self._theme.Border
 if self._searchBox then
 self._searchBox.Text = ""
 end
@@ -3628,13 +3709,13 @@ if self._actionsBar then
 local sa = self._actionsBar:FindFirstChild("SelectAll")
 if sa then
 sa.BackgroundColor3 = newTheme.Element
-sa.BorderStroke.Color = newTheme.Border
+sa:FindFirstChild("BorderStroke").Color = newTheme.Border
 sa.TextColor3 = newTheme.TextPrimary
 end
 local cl = self._actionsBar:FindFirstChild("Clear")
 if cl then
 cl.BackgroundColor3 = newTheme.Element
-cl.BorderStroke.Color = newTheme.Border
+cl:FindFirstChild("BorderStroke").Color = newTheme.Border
 cl.TextColor3 = newTheme.TextMuted
 end
 end
@@ -4301,47 +4382,68 @@ end
 _modules["src/components/Panel"] = function()
 local Panel = {}
 Panel.__index = Panel
+local function paintRow(entry, theme)
+entry.frame.BackgroundColor3 = theme.Element
+entry.frame.BackgroundTransparency = entry.frame.LayoutOrder % 2 == 1 and 0.1 or 1
+entry.keyLabel.TextColor3 = theme.TextSecondary
+_liyStatPaint(entry.valueLabel, theme)
+end
+local function rowText(label)
+label.AutomaticSize = Enum.AutomaticSize.Y
+label.TextWrapped = true
+local inset = Instance.new("UIPadding")
+inset.PaddingTop = UDim.new(0, 5)
+inset.PaddingBottom = UDim.new(0, 5)
+inset.Parent = label
+end
 local function createRow(self, keyText, valText, order)
 local theme = self._theme
 local row = Instance.new("Frame")
 row.Name = "Row_" .. tostring(keyText)
-row.Size = UDim2.new(1, 0, 0, 32)
+row.Size = UDim2.new(1, 0, 0, 27)
+row.AutomaticSize = Enum.AutomaticSize.Y
 row.BackgroundTransparency = 1
 row.BorderSizePixel = 0
 row.LayoutOrder = order
 row.Parent = self._rowsHolder
+row:SetAttribute("LiyRow", true)
+local rowCorner = Instance.new("UICorner")
+rowCorner.CornerRadius = UDim.new(0, 5)
+rowCorner.Parent = row
 local div = Instance.new("Frame")
 div.Name = "Divider"
 div.Size = UDim2.new(1, 0, 0, 1)
 div.Position = UDim2.new(0, 0, 0, 0)
 div.BackgroundColor3 = theme.ElementActive
 div.BorderSizePixel = 0
+div.Visible = false
 div.Parent = row
 local keyLbl = Instance.new("TextLabel")
 keyLbl.Name = "Key"
-keyLbl.Size = UDim2.new(0.46, -6, 1, -2)
-keyLbl.Position = UDim2.new(0, 0, 0, 2)
+keyLbl.Size = UDim2.new(0.5, -12, 0, 27)
+keyLbl.Position = UDim2.new(0, 8, 0, 0)
 keyLbl.BackgroundTransparency = 1
 keyLbl.Text = tostring(keyText)
 keyLbl.TextColor3 = theme.TextSecondary
 keyLbl.Font = theme.FontRegular
 keyLbl.TextSize = theme.FontSizeSmall + 1
 keyLbl.TextXAlignment = Enum.TextXAlignment.Left
-keyLbl.TextTruncate = Enum.TextTruncate.AtEnd
+rowText(keyLbl)
 keyLbl.Parent = row
 local valLbl = Instance.new("TextLabel")
 valLbl.Name = "Value"
-valLbl.Size = UDim2.new(0.54, -6, 1, -2)
-valLbl.Position = UDim2.new(0.46, 6, 0, 2)
+valLbl.Size = UDim2.new(0.5, -12, 0, 27)
+valLbl.Position = UDim2.new(0.5, 4, 0, 0)
 valLbl.BackgroundTransparency = 1
 valLbl.Text = tostring(valText ~= nil and valText or "-")
 valLbl.TextColor3 = theme.TextPrimary
 valLbl.Font = theme.FontBold
 valLbl.TextSize = theme.FontSizeSmall + 1
 valLbl.TextXAlignment = Enum.TextXAlignment.Right
-valLbl.TextTruncate = Enum.TextTruncate.AtEnd
+rowText(valLbl)
 valLbl.Parent = row
 local entry = { frame = row, divider = div, keyLabel = keyLbl, valueLabel = valLbl, value = valText }
+paintRow(entry, theme)
 self._rows[tostring(keyText)] = entry
 return entry
 end
@@ -4361,9 +4463,9 @@ corner.CornerRadius = theme.CornerRadius or UDim.new(0, 7)
 corner.Parent = container
 local padding = Instance.new("UIPadding")
 padding.PaddingTop = UDim.new(0, 10)
-padding.PaddingBottom = UDim.new(0, 8)
-padding.PaddingLeft = UDim.new(0, 14)
-padding.PaddingRight = UDim.new(0, 14)
+padding.PaddingBottom = UDim.new(0, 7)
+padding.PaddingLeft = UDim.new(0, 7)
+padding.PaddingRight = UDim.new(0, 7)
 padding.Parent = container
 local list = Instance.new("UIListLayout")
 list.SortOrder = Enum.SortOrder.LayoutOrder
@@ -4381,6 +4483,10 @@ titleLabel.TextXAlignment = Enum.TextXAlignment.Left
 titleLabel.TextTruncate = Enum.TextTruncate.AtEnd
 titleLabel.LayoutOrder = 1
 titleLabel.Parent = container
+local titleInset = Instance.new("UIPadding")
+titleInset.PaddingLeft = UDim.new(0, 8)
+titleInset.PaddingRight = UDim.new(0, 8)
+titleInset.Parent = titleLabel
 local rowsHolder = Instance.new("Frame")
 rowsHolder.Name = "Rows"
 rowsHolder.Size = UDim2.new(1, 0, 0, 0)
@@ -4390,7 +4496,7 @@ rowsHolder.LayoutOrder = 2
 rowsHolder.Parent = container
 local rowsLayout = Instance.new("UIListLayout")
 rowsLayout.SortOrder = Enum.SortOrder.LayoutOrder
-rowsLayout.Padding = UDim.new(0, 0)
+rowsLayout.Padding = UDim.new(0, 1)
 rowsLayout.Parent = rowsHolder
 local self = setmetatable({
 _container = container,
@@ -4450,6 +4556,7 @@ else
 entry.value = value
 if entry.valueLabel then
 entry.valueLabel.Text = tostring(value ~= nil and value or "-")
+_liyStatPaint(entry.valueLabel, self._theme)
 end
 end
 end
@@ -4470,9 +4577,7 @@ if self._titleLabel then
 self._titleLabel.TextColor3 = newTheme.TextPrimary
 end
 for _, entry in pairs(self._rows) do
-if entry.divider then entry.divider.BackgroundColor3 = newTheme.ElementActive end
-if entry.keyLabel then entry.keyLabel.TextColor3 = newTheme.TextSecondary end
-if entry.valueLabel then entry.valueLabel.TextColor3 = newTheme.TextPrimary end
+paintRow(entry, newTheme)
 end
 end
 function Panel:Destroy()
@@ -5880,8 +5985,8 @@ self._theme = newTheme
 if self._container then
 _liyTilePaint(self._container, newTheme)
 self._badge.BackgroundColor3 = newTheme.Element
-self._badge.BorderStroke.Color = newTheme.Border
-self._badge.BadgeIcon.ImageColor3 = newTheme.TextPrimary
+self._badge:FindFirstChild("BorderStroke").Color = newTheme.Border
+self._badge:FindFirstChild("BadgeIcon").ImageColor3 = newTheme.TextPrimary
 self._titleLbl.TextColor3 = newTheme.TextPrimary
 self._subLbl.TextColor3 = newTheme.TextMuted
 for _, bar in ipairs(self._chevronBars or {}) do
@@ -6214,8 +6319,8 @@ function Banner:Toggle()
 self._collapsed = not self._collapsed
 self._contentBox.Visible = not self._collapsed
 if self._header then
-self._header.FlatBottom.Visible = not self._collapsed
-self._header.Line.Visible = not self._collapsed
+self._header:FindFirstChild("FlatBottom").Visible = not self._collapsed
+self._header:FindFirstChild("Line").Visible = not self._collapsed
 end
 if self._arrow then
 TweenService:Create(self._arrow, TweenInfo.new(self._theme.AnimationFast or 0.15), {
@@ -6233,8 +6338,8 @@ function Banner:SetTheme(newTheme, isDark)
 if self._header then
 local strip = newTheme.SectionHeader or newTheme.Card
 self._header.BackgroundColor3 = strip
-self._header.FlatBottom.BackgroundColor3 = strip
-self._header.Line.BackgroundColor3 = newTheme.Border
+self._header:FindFirstChild("FlatBottom").BackgroundColor3 = strip
+self._header:FindFirstChild("Line").BackgroundColor3 = newTheme.Border
 end
 self._theme = newTheme
 if isDark == nil then
@@ -7372,6 +7477,7 @@ mainFrame.Name = "MainFrame"
 mainFrame.Size = defaultSize
 mainFrame.Position = options.Position or UDim2.new(0.5, -defaultSize.X.Offset / 2, 0.5, -defaultSize.Y.Offset / 2)
 mainFrame.BackgroundColor3 = theme.Background
+mainFrame.BackgroundTransparency = 0.12
 mainFrame.BorderSizePixel = 0
 mainFrame.ClipsDescendants = false
 mainFrame.Active = true
@@ -7862,6 +7968,15 @@ local minHovOut = minBtn.MouseLeave:Connect(function()
 local bg = (self and self._controlBtnBg) or controlBtnBg
 TweenService:Create(minBtn, TweenInfo.new(0.12), { BackgroundColor3 = bg }):Play()
 end)
+for _, icon in ipairs({ themeBtn, layoutBtn, searchBtn, minBtn, closeBtn }) do
+icon.BackgroundTransparency = 1
+icon.MouseEnter:Connect(function()
+TweenService:Create(icon, TweenInfo.new(0.12), { BackgroundTransparency = 0 }):Play()
+end)
+icon.MouseLeave:Connect(function()
+TweenService:Create(icon, TweenInfo.new(0.12), { BackgroundTransparency = 1 }):Play()
+end)
+end
 local closeHovIn = closeBtn.MouseEnter:Connect(function()
 TweenService:Create(closeBtn, TweenInfo.new(0.12), { BackgroundColor3 = ((self and self._theme) or theme).Error }):Play()
 closeBar1.BackgroundColor3 = _liyOn(((self and self._theme) or theme).Error)
@@ -8466,6 +8581,42 @@ self:_initUniversalTabs(options)
 self:_initAutoLoad(options)
 return self
 end
+local function flagBase(flag)
+local slash = flag:find("/", 1, true)
+return slash and flag:sub(slash + 1) or flag
+end
+-- key -> value list by lower-case name and by the part after "Section/"; first match wins
+local function flagIndex(source)
+local index = { exact = {}, base = {} }
+for key, value in pairs(source) do
+local name = tostring(key):lower()
+if index.exact[name] == nil then
+index.exact[name] = value
+end
+local short = flagBase(name)
+if index.base[short] == nil then
+index.base[short] = value
+end
+end
+return index
+end
+local function flagFind(source, index, flag)
+if source[flag] ~= nil then
+return source[flag]
+end
+local name = tostring(flag):lower()
+if index.exact[name] ~= nil then
+return index.exact[name]
+end
+local short = flagBase(name)
+if index.base[short] ~= nil then
+return index.base[short]
+end
+if index.exact[short] ~= nil then
+return index.exact[short]
+end
+return index.base[name]
+end
 function Window:RegisterComponent(comp, options, sectionName, compType)
 if not comp or type(options) ~= "table" then return comp end
 if options.IgnoreConfig == true or options.NoSave == true then
@@ -8481,10 +8632,12 @@ flag = tostring(rawName)
 end
 end
 if self._componentsByFlag[flag] and self._componentsByFlag[flag] ~= comp then
-local idx = 2
+self._flagCounts = self._flagCounts or {}
+local idx = self._flagCounts[flag] or 2
 while self._componentsByFlag[flag .. "_" .. tostring(idx)] do
 idx = idx + 1
 end
+self._flagCounts[flag] = idx + 1
 flag = flag .. "_" .. tostring(idx)
 end
 comp._flag = flag
@@ -8493,28 +8646,11 @@ self._componentsByFlag[flag] = comp
 table.insert(self._registeredComponents, comp)
 local targetVal = nil
 if self._loadedConfigData then
-if self._loadedConfigData[flag] ~= nil then
-targetVal = self._loadedConfigData[flag]
-else
-for k, v in pairs(self._loadedConfigData) do
-if k:lower() == flag:lower() then
-targetVal = v
-break
+if self._configIndexOf ~= self._loadedConfigData then
+self._configIndexOf = self._loadedConfigData
+self._configIndex = flagIndex(self._loadedConfigData)
 end
-end
-end
-if targetVal == nil then
-local slashIdx1 = flag:find("/", 1, true)
-local base1 = slashIdx1 and flag:sub(slashIdx1 + 1) or flag
-for k, v in pairs(self._loadedConfigData) do
-local slashIdx2 = k:find("/", 1, true)
-local base2 = slashIdx2 and k:sub(slashIdx2 + 1) or k
-if base1 == k or base2 == flag or base1:lower() == base2:lower() then
-targetVal = v
-break
-end
-end
-end
+targetVal = flagFind(self._loadedConfigData, self._configIndex, flag)
 end
 if targetVal ~= nil and comp.SetValue then
 local finalVal = targetVal
@@ -8652,28 +8788,16 @@ return false, 0
 end
 self._loadedConfigData = data
 local loadedCount = 0
+local known = flagIndex(self._componentsByFlag)
+local mark = os.clock()
 for flag, savedVal in pairs(data) do
-local comp = self._componentsByFlag[flag]
-if not comp then
-for regFlag, regComp in pairs(self._componentsByFlag) do
-if regFlag:lower() == flag:lower() then
-comp = regComp
+if self._destroyed then
 break
 end
+if self._buildBudget ~= 0 then
+mark = _liyBreath(mark, 0.008)
 end
-end
-if not comp then
-for regFlag, regComp in pairs(self._componentsByFlag) do
-local slashIdx1 = regFlag:find("/", 1, true)
-local base1 = slashIdx1 and regFlag:sub(slashIdx1 + 1) or regFlag
-local slashIdx2 = flag:find("/", 1, true)
-local base2 = slashIdx2 and flag:sub(slashIdx2 + 1) or flag
-if base1 == flag or base2 == regFlag or base1 == base2 or base1:lower() == base2:lower() then
-comp = regComp
-break
-end
-end
-end
+local comp = flagFind(self._componentsByFlag, known, flag)
 if comp and comp.SetValue then
 if onlyUnrestored and comp._restoredFromAutoLoad then
 loadedCount = loadedCount + 1
@@ -9269,7 +9393,7 @@ tip.Font = theme.FontRegular
 tip.TextSize = theme.FontSizeSmall
 tip.TextColor3 = theme.TextPrimary
 tip.BackgroundColor3 = theme.ElementHover
-tip.UIStroke.Color = theme.BorderWindow
+tip:FindFirstChildOfClass("UIStroke").Color = theme.BorderWindow
 tip.Size = UDim2.fromOffset(width + 20, 26)
 tip.Position = UDim2.fromOffset((self._sidebarWidth or 54) + 4, y - 13)
 tip.Visible = true
@@ -9546,12 +9670,6 @@ return detectedName or "Roblox Client"
 end
 local executorName = getActiveExecutorName()
 local activeGameName = "Experience"
-pcall(function()
-local productInfo = MarketplaceService:GetProductInfo(game.PlaceId)
-if productInfo and productInfo.Name then
-activeGameName = productInfo.Name
-end
-end)
 if activeGameName == "Experience" and game.Name and game.Name ~= "" then
 activeGameName = game.Name
 end
@@ -9698,10 +9816,16 @@ end
 end,
 })
 local envSec = userTab:CreateSection("Game & Environment")
-envSec:CreateParagraph({
+local gameInfo = envSec:CreateParagraph({
 Title = activeGameName,
 Content = string.format("Executor: %s\nPlace ID: %s\nUniverse ID: %s\nJob ID: %s", tostring(executorName), placeIdNum, gameIdNum, serverJobId),
 })
+task.spawn(function()
+local ok, info = pcall(MarketplaceService.GetProductInfo, MarketplaceService, game.PlaceId)
+if ok and info and info.Name and not self._destroyed then
+gameInfo:SetTitle(info.Name)
+end
+end)
 envSec:CreateButton({
 Name = "Copy Server Job ID",
 Desc = serverJobId,
@@ -9934,7 +10058,7 @@ if section._container then
 section._container.BackgroundTransparency = value
 if section._header then
 section._header.BackgroundTransparency = value
-section._header.FlatBottom.BackgroundTransparency = value
+section._header:FindFirstChild("FlatBottom").BackgroundTransparency = value
 end
 end
 end
@@ -10185,7 +10309,7 @@ self:_refreshHeaderTitle()
 for _, group in ipairs(self._tabGroups or {}) do
 local line = group._container:FindFirstChild("GroupLine")
 if line then
-line.Divider.BackgroundColor3 = targetTheme.Border
+line:FindFirstChild("Divider").BackgroundColor3 = targetTheme.Border
 end
 end
 end
@@ -10262,7 +10386,16 @@ local gArrow = tabGroup._header:FindFirstChild("Arrow")
 if gArrow then gArrow.ImageColor3 = targetTheme.TextMuted end
 end
 end
+local themeRun = {}
+self._themeRun = themeRun
+local mark = os.clock()
+local tabOrder = { self._activeTab }
 for _, tab in ipairs(self._allTabs or {}) do
+if tab ~= self._activeTab then
+table.insert(tabOrder, tab)
+end
+end
+for _, tab in ipairs(tabOrder) do
 if tab == self._activeTab then
 tab:_activate()
 else
@@ -10276,6 +10409,12 @@ tab._contentContainer.BackgroundColor3 = targetTheme.Background
 end
 for _, section in ipairs(tab._sections or {}) do
 self:_applyThemeToSection(section, targetTheme, isDark)
+if self._buildBudget ~= 0 and tab ~= self._activeTab then
+mark = _liyBreath(mark, 0.008)
+if self._destroyed or self._themeRun ~= themeRun then
+return
+end
+end
 end
 for _, banner in ipairs(tab._banners or {}) do
 self:_applyThemeToBanner(banner, targetTheme, isDark)
@@ -10413,12 +10552,12 @@ end
 if section._header then
 local strip = targetTheme.SectionHeader or targetTheme.Card
 section._header.BackgroundColor3 = strip
-section._header.FlatBottom.BackgroundColor3 = strip
-section._header.Line.BackgroundColor3 = targetTheme.Border
+section._header:FindFirstChild("FlatBottom").BackgroundColor3 = strip
+section._header:FindFirstChild("Line").BackgroundColor3 = targetTheme.Border
 local badge = section._header:FindFirstChild("IconBadge")
 if badge then
 badge.BackgroundColor3 = targetTheme.Element
-badge.BorderStroke.Color = targetTheme.Border
+badge:FindFirstChild("BorderStroke").Color = targetTheme.Border
 end
 end
 if section._title then
@@ -10704,7 +10843,7 @@ desc.BackgroundColor3 = targetTheme.Element
 local st = desc:FindFirstChildOfClass("UIStroke")
 if st then st.Color = targetTheme.Border end
 elseif desc:GetAttribute("LiyPrimary") ~= nil then
-if desc:FindFirstChild("Shade") then desc.Shade.Color = _liyShade(targetTheme) end
+if desc:FindFirstChild("Shade") then desc:FindFirstChild("Shade").Color = _liyShade(targetTheme) end
 local bg, _, _, text = _liyButton(targetTheme, desc:GetAttribute("LiyPrimary"))
 desc.BackgroundColor3 = bg
 if desc.Name == "ActionButton" then
@@ -10811,6 +10950,12 @@ end
 function Window:Destroy()
 if self._destroyed then return end
 self._destroyed = true
+if self._screenGui then
+self._screenGui.Enabled = false
+end
+if self._buildStage then
+self._buildStage:Destroy()
+end
 if self._cleanup then
 self._cleanup:Destroy()
 end
@@ -11053,6 +11198,7 @@ end
 return banner
 end
 function Tab:CreateSection(nameOrOptions)
+_liyIdentity()
 local sectionName = type(nameOrOptions) == "table" and (nameOrOptions.Title or nameOrOptions.Name or nameOrOptions.Text or "Section") or tostring(nameOrOptions)
 local sectionOptions = type(nameOrOptions) == "table" and nameOrOptions or {}
 local sectionParent = self._layoutEngine:GetSectionParent(sectionOptions)
@@ -11060,7 +11206,7 @@ local sectionCard = Instance.new("Frame")
 sectionCard.Name = "Section_" .. sectionName
 sectionCard.Size = UDim2.new(1, 0, 0, 36)
 sectionCard.BackgroundColor3 = self._window._theme.Card
-sectionCard.BackgroundTransparency = self._window._panelTransparency or 0
+sectionCard.BackgroundTransparency = self._window._panelTransparency or 0.4
 sectionCard.BorderSizePixel = 0
 sectionCard.Parent = sectionParent
 if self._layoutEngine and self._layoutEngine.RegisterSectionInstance then
@@ -11495,10 +11641,20 @@ task.wait()
 end
 BuildPacer.mark = os.clock()
 end
+function Section:_stage()
+local stage = self._window._buildStage
+if not stage then
+stage = Instance.new("Frame")
+stage.Name = "Stage"
+self._window._buildStage = stage
+end
+return stage
+end
 function Section:_registerItem(comp)
 self._itemCount = (self._itemCount or 0) + 1
 if comp and comp._container then
 comp._container.LayoutOrder = self._itemCount
+comp._container.Parent = self._body
 comp._section = self
 end
 table.insert(self._components, comp)
@@ -11516,7 +11672,7 @@ return comp
 end
 function Section:CreateButton(options)
 local btn = self._window._components.Button.new(
-self._body,
+self:_stage(),
 options,
 self._window._theme,
 self._window._cleanup
@@ -11531,7 +11687,7 @@ return self:_registerItem(btn)
 end
 function Section:CreateButtonGroup(options)
 local grp = self._window._components.ButtonGroup.new(
-self._body,
+self:_stage(),
 options,
 self._window._theme,
 self._window._cleanup,
@@ -11541,7 +11697,7 @@ return self:_registerItem(grp)
 end
 function Section:CreateToggle(options)
 local tog = self._window._components.Toggle.new(
-self._body,
+self:_stage(),
 options,
 self._window._theme,
 self._window._cleanup
@@ -11554,7 +11710,7 @@ return tog
 end
 function Section:CreateToggleGroup(options)
 local grp = self._window._components.ToggleGroup.new(
-self._body,
+self:_stage(),
 options,
 self._window._theme,
 self._window._cleanup,
@@ -11572,7 +11728,7 @@ return grp
 end
 function Section:CreateSlider(options)
 local sld = self._window._components.Slider.new(
-self._body,
+self:_stage(),
 options,
 self._window._theme,
 self._window._cleanup
@@ -11585,7 +11741,7 @@ return sld
 end
 function Section:CreateSliderGroup(options)
 local grp = self._window._components.SliderGroup.new(
-self._body,
+self:_stage(),
 options,
 self._window._theme,
 self._window._cleanup,
@@ -11603,7 +11759,7 @@ return grp
 end
 function Section:CreateInput(options)
 local inp = self._window._components.Input.new(
-self._body,
+self:_stage(),
 options,
 self._window._theme,
 self._window._cleanup
@@ -11616,7 +11772,7 @@ return inp
 end
 function Section:CreateInputGroup(options)
 local grp = self._window._components.InputGroup.new(
-self._body,
+self:_stage(),
 options,
 self._window._theme,
 self._window._cleanup,
@@ -11634,7 +11790,7 @@ return grp
 end
 function Section:CreateDropdown(options)
 local drp = self._window._components.Dropdown.new(
-self._body,
+self:_stage(),
 options,
 self._window._theme,
 self._window._cleanup
@@ -11652,7 +11808,7 @@ return self:CreateDropdown(options)
 end
 function Section:CreateDropdownGroup(options)
 local grp = self._window._components.DropdownGroup.new(
-self._body,
+self:_stage(),
 options,
 self._window._theme,
 self._window._cleanup,
@@ -11670,7 +11826,7 @@ return grp
 end
 function Section:CreatePriority(options)
 local pri = _require("src/components/Priority").new(
-self._body,
+self:_stage(),
 options,
 self._window._theme,
 self._window._cleanup
@@ -11683,7 +11839,7 @@ return pri
 end
 function Section:CreateKeybind(options)
 local key = self._window._components.Keybind.new(
-self._body,
+self:_stage(),
 options,
 self._window._theme,
 self._window._cleanup
@@ -11696,7 +11852,7 @@ return key
 end
 function Section:CreateParagraph(options)
 local par = self._window._components.Paragraph.new(
-self._body,
+self:_stage(),
 options,
 self._window._theme,
 self._window._cleanup
@@ -11705,7 +11861,7 @@ return self:_registerItem(par)
 end
 function Section:CreatePanel(options)
 local pnl = self._window._components.Panel.new(
-self._body,
+self:_stage(),
 options,
 self._window._theme,
 self._window._cleanup
@@ -11715,7 +11871,7 @@ end
 Section.AddPanel = Section.CreatePanel
 function Section:CreateProgress(options)
 local prg = self._window._components.Progress.new(
-self._body,
+self:_stage(),
 options,
 self._window._theme,
 self._window._cleanup
@@ -11727,7 +11883,7 @@ Section.CreateProgressBar = Section.CreateProgress
 Section.AddProgressBar = Section.CreateProgress
 function Section:CreatePopup(options)
 local pop = self._window._components.Popup.new(
-self._body,
+self:_stage(),
 options,
 self._window._theme,
 self._window._cleanup,
@@ -11739,7 +11895,7 @@ Section.AddPopup = Section.CreatePopup
 Section.CreatePopupPanel = Section.CreatePopup
 function Section:CreateDivider(options)
 local div = self._window._components.Divider.new(
-self._body,
+self:_stage(),
 options,
 self._window._theme,
 self._window._cleanup
@@ -11748,7 +11904,7 @@ return self:_registerItem(div)
 end
 function Section:CreateBanner(options)
 local ban = self._window._components.Banner.new(
-self._body,
+self:_stage(),
 options,
 self._window._theme,
 self._window._cleanup
@@ -11757,7 +11913,7 @@ return self:_registerItem(ban)
 end
 function Section:CreateProgression(options)
 local prg = self._window._components.Progression.new(
-self._body,
+self:_stage(),
 options,
 self._window._theme,
 self._window._cleanup,
@@ -11767,7 +11923,7 @@ return self:_registerItem(prg)
 end
 function Section:CreateColorPicker(options)
 local cp = self._window._components.ColorPicker.new(
-self._body,
+self:_stage(),
 options,
 self._window._theme,
 self._window._cleanup
@@ -11779,11 +11935,11 @@ end
 return cp
 end
 function Section:CreateRow()
-local row = Row.new(self._body, self._window._theme, self._window._cleanup, self._window._components, self._window, self._name)
+local row = Row.new(self:_stage(), self._window._theme, self._window._cleanup, self._window._components, self._window, self._name)
 return self:_registerItem(row)
 end
 function Section:CreateLabel(optionsOrText)
-local lbl = Label.new(self._body, optionsOrText, self._window._theme, self._window._cleanup, self)
+local lbl = Label.new(self:_stage(), optionsOrText, self._window._theme, self._window._cleanup, self)
 return self:_registerItem(lbl)
 end
 TabGroup.AddTab = TabGroup.CreateTab
@@ -11870,6 +12026,9 @@ elseif desc.Name == "ListContainer" then
 desc.BackgroundColor3 = targetTheme.Background
 elseif desc.Name == "Label" and desc.Parent:GetAttribute("LiyOpt") == false then
 desc.TextColor3 = targetTheme.TextSecondary
+elseif desc:GetAttribute("LiyRow") then
+desc.BackgroundColor3 = targetTheme.Element
+if desc:FindFirstChild("Value") then _liyStatPaint(desc:FindFirstChild("Value"), targetTheme) end
 elseif desc:GetAttribute("LiyChip") then
 desc.BackgroundColor3 = targetTheme.Element
 end
@@ -11931,6 +12090,7 @@ Tablet = Tablet,
 _require = _require,
 }
 function LiyHubUI:CreateWindow(options)
+_liyIdentity()
 local hub = (type(self) == "table" and self._activeWindows and self) or LiyHubUI
 if type(self) == "table" and not self._activeWindows and options == nil then
 options = self
