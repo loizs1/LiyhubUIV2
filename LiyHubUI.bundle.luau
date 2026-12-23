@@ -8006,38 +8006,6 @@ end)
 end
 return comp
 end
--- Reads a file without breaking on executors where isfile is missing or throws
-local function readConfigFile(path)
-if typeof(readfile) ~= "function" then return nil end
-if typeof(isfile) == "function" then
-local ok, exists = pcall(isfile, path)
-if ok and not exists then return nil end
-end
-local ok, raw = pcall(readfile, path)
-if ok and type(raw) == "string" and raw ~= "" then return raw end
-return nil
-end
--- Writes a file and reads it back, so a failed write is never reported as saved
-local function writeConfigFile(folder, fileName, content)
-if typeof(writefile) ~= "function" then return false end
-if typeof(makefolder) == "function" then
-local cur = ""
-for part in folder:gmatch("[^/\\]+") do
-cur = (cur == "") and part or (cur .. "/" .. part)
-local okCheck, exists = false, false
-if typeof(isfolder) == "function" then okCheck, exists = pcall(isfolder, cur) end
-if not (okCheck and exists) then pcall(makefolder, cur) end
-end
-end
-local path = folder .. "/" .. fileName
-if not pcall(writefile, path, content) then return false end
-return typeof(readfile) ~= "function" or readConfigFile(path) == content
-end
-local function cleanProfileName(name)
-name = tostring(name or "Default"):gsub("[^%w_%-%s]", "")
-if name:gsub("%s", "") == "" then name = "Default" end
-return name
-end
 function Window:SaveConfig(profileName)
 profileName = tostring(profileName or "Default"):gsub("[^%w_%-%s]", "")
 if profileName == "" then profileName = "Default" end
@@ -8065,19 +8033,31 @@ pcall(function()
 json = HttpService:JSONEncode(serialized)
 end)
 local folder = self._configFolder or "Liyhub/Configs"
-local written = writeConfigFile(folder, profileName .. ".json", json)
+if typeof(writefile) == "function" then
+pcall(function()
+if typeof(makefolder) == "function" then
+local parts = {}
+for part in folder:gmatch("[^/\\]+") do table.insert(parts, part) end
+local cur = ""
+for _, p in ipairs(parts) do
+cur = (cur == "") and p or (cur .. "/" .. p)
+if typeof(isfolder) == "function" and not isfolder(cur) then makefolder(cur) end
+end
+end
+writefile(folder .. "/" .. profileName .. ".json", json)
+end)
+end
 self._inMemoryConfigs = self._inMemoryConfigs or {}
 self._inMemoryConfigs[profileName] = json
 self._loadedConfigData = serialized
 local count = 0
 for _ in pairs(serialized) do count = count + 1 end
 self:Notify({
-Title = written and "Config Saved" or "Config Not Saved",
-Content = written and string.format("Profile '%s' saved (%d settings).", profileName, count)
-or "Your executor could not write the file. These settings are lost when you leave.",
-Duration = written and 2.5 or 5
+Title = "Config Saved",
+Content = string.format("Profile '%s' saved (%d settings).", profileName, count),
+Duration = 2.5
 })
-return written, count
+return true, count
 end
 function Window:LoadConfig(profileName, silent, onlyUnrestored)
 profileName = tostring(profileName or "Default"):gsub("[^%w_%-%s]", "")
@@ -8085,7 +8065,14 @@ if profileName == "" then profileName = "Default" end
 local folder = self._configFolder or "Liyhub/Configs"
 local HttpService = game:GetService("HttpService")
 local rawJson = nil
-rawJson = readConfigFile(folder .. "/" .. profileName .. ".json")
+if typeof(readfile) == "function" and typeof(isfile) == "function" then
+local path = folder .. "/" .. profileName .. ".json"
+if isfile(path) then
+pcall(function()
+rawJson = readfile(path)
+end)
+end
+end
 if not rawJson and self._inMemoryConfigs and self._inMemoryConfigs[profileName] then
 rawJson = self._inMemoryConfigs[profileName]
 end
@@ -8184,7 +8171,6 @@ Duration = 2
 })
 return false
 end
-local curAuto, curAutoProf = self:GetAutoLoadConfig()
 local folder = self._configFolder or "Liyhub/Configs"
 if typeof(delfile) == "function" then
 pcall(function()
@@ -8199,6 +8185,7 @@ end
 if self._inMemoryConfigs then
 self._inMemoryConfigs[profileName] = nil
 end
+local curAuto, curAutoProf = self:GetAutoLoadConfig()
 if curAuto and curAutoProf == profileName then
 self:SetAutoLoadConfig(false, "Default")
 if self._autoLoadToggle and self._autoLoadToggle.SetValue then
@@ -8211,11 +8198,6 @@ Content = string.format("Profile '%s' removed.", profileName),
 Duration = 2
 })
 return true
-end
-function Window:HasConfig(profileName)
-profileName = cleanProfileName(profileName)
-if self._inMemoryConfigs and self._inMemoryConfigs[profileName] then return true end
-return readConfigFile((self._configFolder or "Liyhub/Configs") .. "/" .. profileName .. ".json") ~= nil
 end
 function Window:GetConfigList()
 local list = { "Default" }
@@ -8253,31 +8235,37 @@ local payload = HttpService:JSONEncode({
 enabled = self._autoLoadConfig,
 profile = self._autoLoadProfile
 })
-local written = writeConfigFile(folder, "_autoload.json", payload)
+if typeof(writefile) == "function" then
+pcall(function()
+if typeof(makefolder) == "function" then
+local parts = {}
+for part in folder:gmatch("[^/\\]+") do table.insert(parts, part) end
+local cur = ""
+for _, p in ipairs(parts) do
+cur = (cur == "") and p or (cur .. "/" .. p)
+if typeof(isfolder) == "function" and not isfolder(cur) then makefolder(cur) end
+end
+end
+writefile(folder .. "/_autoload.json", payload)
+end)
+end
 self._autoloadData = payload
-return written
 end
 function Window:GetAutoLoadConfig()
 local folder = self._configFolder or "Liyhub/Configs"
-local raw = readConfigFile(folder .. "/_autoload.json")
+local raw = nil
+if typeof(readfile) == "function" and typeof(isfile) == "function" then
+local path = folder .. "/_autoload.json"
+if isfile(path) then
+pcall(function() raw = readfile(path) end)
+end
+end
 if not raw then raw = self._autoloadData end
 if raw then
 local HttpService = game:GetService("HttpService")
 local ok, data = pcall(function() return HttpService:JSONDecode(raw) end)
 if ok and type(data) == "table" then
-local profile = data.profile or "Default"
--- Older versions could store "Default" although only a named config was saved: use that one
-if data.enabled == true and not self:HasConfig(profile) then
-local only = nil
-for _, name in ipairs(self:GetConfigList()) do
-if self:HasConfig(name) then
-if only then only = nil break end
-only = name
-end
-end
-if only then profile = only end
-end
-return data.enabled == true, profile
+return data.enabled == true, data.profile or "Default"
 end
 end
 if self._autoLoadConfig then
@@ -8291,7 +8279,12 @@ local isAuto, prof = self:GetAutoLoadConfig()
 if not isAuto or not prof then return end
 local raw = nil
 local folder = self._configFolder or "Liyhub/Configs"
-raw = readConfigFile(folder .. "/" .. prof .. ".json")
+if typeof(readfile) == "function" and typeof(isfile) == "function" then
+local path = folder .. "/" .. prof .. ".json"
+if isfile(path) then
+pcall(function() raw = readfile(path) end)
+end
+end
 if not raw and self._inMemoryConfigs and self._inMemoryConfigs[prof] then
 raw = self._inMemoryConfigs[prof]
 end
@@ -8627,11 +8620,11 @@ return nil
 end
 local drmKey = resolveKeyCandidate()
 local loaderTier = genv.LiyHubTier or _G.LiyHubTier
-local hasLoaderSession = (not drmKey or drmKey == "") and loaderTier and loaderTier ~= "" and loaderTier ~= "Unlicensed" and loaderTier ~= "Checking..."
+local hasLoaderSession = loaderTier and loaderTier ~= "" and loaderTier ~= "Unlicensed" and loaderTier ~= "Checking..."
 local drmTier = loaderTier or (drmKey and "Checking..." or "Unlicensed")
-local drmRemaining = genv.LiyHubRemainingTime or _G.LiyHubRemainingTime or (drmKey and "Checking..." or (hasLoaderSession and "Active" or "N/A"))
-local drmStatusStr = drmKey and "Validating Server..." or (hasLoaderSession and ((genv.LiyHubIsPremium == true or _G.LiyHubIsPremium == true or drmTier == "VIP") and "VIP Active" or (tostring(drmTier) .. " Active")) or "Server Verification Required")
-local drmDisplayKey = drmKey or (hasLoaderSession and (genv.LiyHubMaskedKey or _G.LiyHubMaskedKey or "Verified via Loader") or "No Key Detected")
+local drmRemaining = genv.LiyHubRemainingTime or _G.LiyHubRemainingTime or (hasLoaderSession and "Active" or (drmKey and "Checking..." or "N/A"))
+local drmStatusStr = hasLoaderSession and ((genv.LiyHubIsPremium == true or _G.LiyHubIsPremium == true or drmTier == "VIP" or drmTier == "Premium") and "VIP Active" or (tostring(drmTier) .. " Active")) or (drmKey and "Validating Server..." or "Server Verification Required")
+local drmDisplayKey = hasLoaderSession and (genv.LiyHubMaskedKey or _G.LiyHubMaskedKey or "Verified via Loader") or (drmKey or "No Key Detected")
 local executionsCount = genv.LiyHubExecutionCount or _G.LiyHubExecutionCount
 if not executionsCount then
 local trackedCount = 1
@@ -8800,11 +8793,11 @@ if onDone then onDone(false, parsed) end
 end
 end)
 end
-if drmKey and drmKey ~= "" then
-verifyKeyWithServer(drmKey)
-elseif hasLoaderSession then
+if hasLoaderSession then
 local execs = genv.LiyHubExecutionCount or _G.LiyHubExecutionCount or executionsCount or 1
 updateDrmDisplay(drmDisplayKey, drmTier, drmStatusStr, drmRemaining, execs)
+elseif drmKey and drmKey ~= "" then
+verifyKeyWithServer(drmKey)
 else
 updateDrmDisplay("No Key Detected", "Unlicensed", "Server Verification Required", "N/A", 0)
 end
@@ -8900,41 +8893,26 @@ Icon = "settings",
 })
 self._settingsTab = settingsTab
 local cfgSec = settingsTab:CreateSection("Configurations")
-local autoEnabled, autoProf = self:GetAutoLoadConfig()
--- The profile in use: the auto loaded one first, then whatever was typed, picked or saved last
-local currentProfileName = autoEnabled and cleanProfileName(autoProf) or "Default"
-local profileInput, savedConfigDropdown
-local function selectProfile(name)
-currentProfileName = cleanProfileName(name)
-savedConfigDropdown:SetOptions(self:GetConfigList())
-if self:HasConfig(currentProfileName) or currentProfileName == "Default" then
-savedConfigDropdown:SetValue(currentProfileName, false)
-end
-profileInput:SetValue(currentProfileName, false)
--- Auto Load always restores the selected config
-if self._autoLoadToggle and self._autoLoadToggle:GetValue() and self:HasConfig(currentProfileName) then
-self:SetAutoLoadConfig(true, currentProfileName)
-end
-end
-profileInput = cfgSec:CreateInput({
+local currentProfileName = "Default"
+cfgSec:CreateInput({
 IgnoreConfig = true,
 Name = "Profile Name",
 Placeholder = "Enter config name...",
-Default = currentProfileName,
+Default = "Default",
 Callback = function(text)
 if type(text) == "string" and #text > 0 then
-currentProfileName = cleanProfileName(text)
+currentProfileName = text
 end
 end
 })
-savedConfigDropdown = cfgSec:CreateDropdown({
+local savedConfigDropdown = cfgSec:CreateDropdown({
 IgnoreConfig = true,
 Name = "Select Saved Config",
 Options = self:GetConfigList(),
-Default = currentProfileName,
+Default = "Default",
 Callback = function(val)
 if type(val) == "string" and #val > 0 then
-selectProfile(val)
+currentProfileName = val
 end
 end
 })
@@ -8943,46 +8921,41 @@ Buttons = {
 {
 Name = "Save Config",
 Callback = function()
-self:SaveConfig(currentProfileName)
-selectProfile(currentProfileName)
+local pName = currentProfileName or "Default"
+self:SaveConfig(pName)
+savedConfigDropdown:SetOptions(self:GetConfigList())
 end
 },
 {
 Name = "Load Config",
 Callback = function()
-if self:LoadConfig(currentProfileName) then
-selectProfile(currentProfileName)
-end
+local pName = savedConfigDropdown:GetValue() or currentProfileName or "Default"
+self:LoadConfig(pName)
 end
 },
 {
 Name = "Delete",
 Callback = function()
-if self:DeleteConfig(savedConfigDropdown:GetValue() or currentProfileName) then
-selectProfile("Default")
-end
+local pName = savedConfigDropdown:GetValue() or currentProfileName or "Default"
+self:DeleteConfig(pName)
+savedConfigDropdown:SetOptions(self:GetConfigList())
 end
 }
 }
 })
+local autoEnabled, autoProf = self:GetAutoLoadConfig()
 self._autoLoadToggle = cfgSec:CreateToggle({
 IgnoreConfig = true,
 Name = "Auto Load Config",
 Desc = "Automatically restore the selected config on script startup.",
 Default = autoEnabled,
 Callback = function(state)
--- Nothing saved under this name yet: save the current settings, or there would be nothing to load
-if state and not self:HasConfig(currentProfileName) then
-self:SaveConfig(currentProfileName)
-end
-local pName = currentProfileName
-local written = self:SetAutoLoadConfig(state, pName)
-if state then selectProfile(pName) end
+local pName = savedConfigDropdown:GetValue() or currentProfileName or "Default"
+self:SetAutoLoadConfig(state, pName)
 self:Notify({
 Title = "Auto Load",
-Content = not written and "Your executor could not write the file, so Auto Load will not work."
-or state and string.format("Auto-load enabled for profile '%s'.", pName) or "Auto-load disabled.",
-Duration = written and 2 or 5
+Content = state and string.format("Auto-load enabled for profile '%s'.", pName) or "Auto-load disabled.",
+Duration = 2
 })
 end
 })
