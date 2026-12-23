@@ -79,13 +79,52 @@ local light = theme.IsLight == true or theme.Name == "Pure White"
 return ColorSequence.new(Color3.new(1, 1, 1), light and Color3.fromRGB(228, 230, 236) or Color3.fromRGB(212, 214, 220))
 end
 local _liySetIdentity = setthreadidentity or setidentity or set_thread_identity
--- UI work always runs on thread identity 8 (executors without the function just skip it)
+local function _liyExecutorName()
+local okEnv, env = pcall(function() return getgenv() end)
+env = okEnv and type(env) == "table" and env or _G
+if type(env.Liyhub_ForceExecutor) == "string" and env.Liyhub_ForceExecutor ~= "" then
+return env.Liyhub_ForceExecutor
+end
+for _, reader in ipairs({ identifyexecutor or false, getexecutorname or false, identify_executor or false, get_executor_name or false }) do
+if type(reader) == "function" then
+local ok, name = pcall(reader)
+if ok and type(name) == "string" and name ~= "" then
+return name
+end
+end
+end
+for _, name in ipairs({ "Xeno", "Solara" }) do
+if rawget(env, name) ~= nil or rawget(_G, name) ~= nil then
+return name
+end
+end
+return ""
+end
+local _liyExecutor = string.lower(_liyExecutorName())
+local _liyLowIdentity = string.find(_liyExecutor, "solara", 1, true) ~= nil or string.find(_liyExecutor, "xeno", 1, true) ~= nil
+-- UI work runs on thread identity 8, on Solara and Xeno on 2 (executors without the function just skip it)
 local function _liyIdentity()
 if type(_liySetIdentity) == "function" then
-pcall(_liySetIdentity, 8)
+pcall(_liySetIdentity, _liyLowIdentity and 2 or 8)
 end
 end
 _liyIdentity()
+-- True when this thread may really build UI inside that place
+local function _liyCanHold(place)
+if typeof(place) ~= "Instance" then
+return false
+end
+local test = Instance.new("Folder")
+local ok = pcall(function()
+test.Parent = place
+local inner = Instance.new("Frame")
+inner.Parent = test
+inner.Name = "Check"
+assert(test.Parent == place and test:FindFirstChild("Check") == inner)
+end)
+pcall(test.Destroy, test)
+return ok
+end
 -- Hands the frame back to the game once a long job has used up its share of it
 local function _liyBreath(mark, budget)
 if os.clock() - mark >= budget and coroutine.isyieldable() then
@@ -1399,25 +1438,30 @@ local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local MobilePin = {}
 MobilePin.__index = MobilePin
-local SIZE = 54
+local TextService = game:GetService("TextService")
+local SIZE = 44
+-- Small screens shrink the whole window; the button stays big enough for a thumb
+local MIN_SCALE = 0.85
 local function palette(isDark, theme)
-local accent = (theme and theme.Accent) or Color3.fromRGB(127, 212, 255)
+theme = theme or {}
 if isDark then
 return {
-bg = (theme and theme.Header) or Color3.fromRGB(12, 17, 24),
-bgHover = (theme and theme.Element) or Color3.fromRGB(22, 32, 44),
-ring = accent,
-ringIdle = Color3.fromRGB(52, 56, 68),
-dotOn = Color3.fromRGB(46, 204, 113),
-dotOff = Color3.fromRGB(110, 116, 130),
-dotBorder = (theme and theme.Header) or Color3.fromRGB(12, 17, 24),
+bg = theme.Background or Color3.fromRGB(21, 22, 27),
+bgHover = theme.Element or Color3.fromRGB(40, 42, 51),
+ring = Color3.fromRGB(255, 255, 255),
+text = theme.TextPrimary or Color3.fromRGB(240, 241, 245),
+sub = theme.TextSecondary or Color3.fromRGB(170, 174, 186),
+dotOn = Color3.fromRGB(61, 214, 130),
+dotOff = Color3.fromRGB(120, 125, 138),
+dotBorder = theme.Background or Color3.fromRGB(21, 22, 27),
 }
 end
 return {
 bg = Color3.fromRGB(255, 255, 255),
-bgHover = Color3.fromRGB(240, 242, 246),
-ring = accent,
-ringIdle = Color3.fromRGB(205, 210, 220),
+bgHover = Color3.fromRGB(236, 238, 243),
+ring = Color3.fromRGB(120, 126, 140),
+text = theme.TextPrimary or Color3.fromRGB(23, 25, 30),
+sub = theme.TextSecondary or Color3.fromRGB(90, 96, 110),
 dotOn = Color3.fromRGB(39, 174, 96),
 dotOff = Color3.fromRGB(150, 156, 168),
 dotBorder = Color3.fromRGB(255, 255, 255),
@@ -1426,14 +1470,38 @@ end
 function MobilePin.new(screenGui, window, options, theme, cleanup)
 options = options or {}
 local logoAsset = options.Logo or options.Icon or theme.DefaultLogo or "rbxassetid://126257104774952"
-local initialPos = options.Position or UDim2.new(0.5, -SIZE / 2, 0, 14)
 local isDark = (theme.IsLight ~= true and theme.Name ~= "Pure White")
 local colors = palette(isDark, theme)
+local boldFont = theme.FontBold or Enum.Font.GothamBold
+local plainFont = theme.FontRegular or Enum.Font.GothamMedium
+-- "Liyhub | Game name" becomes two lines
+local caption = tostring(options.Title or "Liyhub")
+local detail = tostring(options.Subtitle or "")
+local before, after = string.match(caption, "^%s*([^|]-)%s*|%s*(.-)%s*$")
+if before then
+caption = before
+if detail == "" then
+detail = after
+end
+end
+if caption == "" then
+caption = "Liyhub"
+end
+if detail == "" then
+detail = "Menu"
+end
+local function textWidth(text, size, font)
+return math.ceil(TextService:GetTextSize(text, size, font, Vector2.new(1000, 100)).X) + 2
+end
+local captionWidth = math.clamp(math.max(textWidth(caption, 14, boldFont), textWidth(detail, 11, plainFont)), 44, 104)
+local width = 46 + captionWidth + 42
+local initialPos = options.Position or UDim2.new(0.5, -math.floor(width / 2), 0, 12)
 local container = Instance.new("TextButton")
 container.Name = "LiyHub_MobilePin"
-container.Size = UDim2.fromOffset(SIZE, SIZE)
+container.Size = UDim2.fromOffset(width, SIZE)
 container.Position = initialPos
 container.BackgroundColor3 = colors.bg
+container.BackgroundTransparency = 0.25
 container.AutoButtonColor = false
 container.Text = ""
 container.BorderSizePixel = 0
@@ -1442,57 +1510,98 @@ container.Active = true
 container.Modal = false
 container.Parent = screenGui
 local corner = Instance.new("UICorner")
-corner.CornerRadius = UDim.new(0, 12)
+corner.CornerRadius = UDim.new(1, 0)
 corner.Parent = container
 local pinScale = Instance.new("UIScale")
 pinScale.Name = "PinScale"
 pinScale.Scale = 1.0
 pinScale.Parent = container
+local shade = Instance.new("UIGradient")
+shade.Name = "Shade"
+shade.Rotation = 90
+shade.Color = _liyShade(theme)
+shade.Parent = container
+-- Glass edge: brighter at the top, almost gone at the bottom
 local stroke = Instance.new("UIStroke")
 stroke.Name = "BorderStroke"
 stroke.Color = colors.ring
-stroke.Thickness = 1.6
-stroke.Transparency = 0.15
+stroke.Thickness = 1.2
 stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 stroke.Parent = container
-local iconImg = Instance.new("ImageLabel")
-iconImg.Name = "Logo"
-iconImg.Size = UDim2.fromOffset(36, 36)
-iconImg.AnchorPoint = Vector2.new(0.5, 0.5)
-iconImg.Position = UDim2.new(0.5, 0, 0.5, 0)
-iconImg.BackgroundTransparency = 1
-iconImg.Image = logoAsset
-iconImg.ScaleType = Enum.ScaleType.Fit
-iconImg.BorderSizePixel = 0
-iconImg.Active = false
-iconImg.ZIndex = 1000001
-iconImg.Parent = container
-local iconCorner = Instance.new("UICorner")
-iconCorner.CornerRadius = UDim.new(0, 8)
-iconCorner.Parent = iconImg
-local dot = Instance.new("Frame")
-dot.Name = "StatusDot"
-dot.Size = UDim2.fromOffset(11, 11)
-dot.AnchorPoint = Vector2.new(0.5, 0.5)
-dot.Position = UDim2.new(1, -5, 1, -5)
+local edge = Instance.new("UIGradient")
+edge.Rotation = 90
+edge.Transparency = NumberSequence.new(0.55, 0.86)
+edge.Parent = stroke
+local function make(className, name, size, position, parent)
+local item = Instance.new(className)
+item.Name = name
+item.Size = size
+item.Position = position
+item.BorderSizePixel = 0
+item.Active = false
+item.ZIndex = 1000001
+item.Parent = parent
+return item
+end
+local function round(item)
+local itemCorner = Instance.new("UICorner")
+itemCorner.CornerRadius = UDim.new(1, 0)
+itemCorner.Parent = item
+end
+local logo = make("ImageLabel", "Logo", UDim2.fromOffset(34, 34), UDim2.new(0, 5, 0.5, -17), container)
+logo.BackgroundColor3 = Color3.fromRGB(8, 9, 13)
+logo.Image = logoAsset
+logo.ScaleType = Enum.ScaleType.Crop
+round(logo)
+local logoStroke = Instance.new("UIStroke")
+logoStroke.Color = Color3.fromRGB(255, 255, 255)
+logoStroke.Transparency = 0.72
+logoStroke.Thickness = 1
+logoStroke.Parent = logo
+local dot = make("Frame", "StatusDot", UDim2.fromOffset(9, 9), UDim2.new(0, 30, 0.5, 8), container)
 dot.BackgroundColor3 = colors.dotOn
-dot.BorderSizePixel = 0
-dot.Active = false
 dot.ZIndex = 1000002
-dot.Parent = container
-local dotCorner = Instance.new("UICorner")
-dotCorner.CornerRadius = UDim.new(1, 0)
-dotCorner.Parent = dot
+round(dot)
 local dotStroke = Instance.new("UIStroke")
 dotStroke.Color = colors.dotBorder
 dotStroke.Thickness = 2
 dotStroke.Parent = dot
+local function makeText(name, text, size, font, color, y, height)
+local item = make("TextLabel", name, UDim2.fromOffset(captionWidth, height), UDim2.new(0, 47, 0.5, y), container)
+item.BackgroundTransparency = 1
+item.Text = text
+item.TextColor3 = color
+item.Font = font
+item.TextSize = size
+item.TextXAlignment = Enum.TextXAlignment.Left
+item.TextTruncate = Enum.TextTruncate.AtEnd
+return item
+end
+local label = makeText("Caption", caption, 14, boldFont, colors.text, -16, 17)
+local under = makeText("Detail", detail, 11, plainFont, colors.sub, 1, 14)
+local divider = make("Frame", "Divider", UDim2.new(0, 1, 0, 18), UDim2.new(1, -36, 0.5, -9), container)
+divider.BackgroundColor3 = colors.text
+divider.BackgroundTransparency = 0.82
+-- Three menu lines; they turn into an X while the window is open
+local lines = {}
+for index = 1, 3 do
+local line = make("Frame", "Line" .. index, UDim2.fromOffset(13, 2), UDim2.new(1, -19, 0.5, (index - 2) * 5), container)
+line.AnchorPoint = Vector2.new(0.5, 0.5)
+line.BackgroundColor3 = colors.text
+round(line)
+lines[index] = line
+end
 local self = setmetatable({
 _container = container,
 _window = window,
 _stroke = stroke,
 _dot = dot,
 _dotStroke = dotStroke,
+_lines = lines,
+_caption = label,
+_detail = under,
+_divider = divider,
+_shade = shade,
 _pinScale = pinScale,
 _baseScale = 1.0,
 _isDark = isDark,
@@ -1622,8 +1731,27 @@ return
 end
 self._container.BackgroundColor3 = c.bg
 self._stroke.Color = c.ring
-self._dot.BackgroundColor3 = c.dotOn
+self._shade.Color = _liyShade(self._theme)
+self._caption.TextColor3 = c.text
+self._detail.TextColor3 = c.sub
+self._divider.BackgroundColor3 = c.text
 self._dotStroke.Color = c.dotBorder
+local info = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+TweenService:Create(self._dot, info, { BackgroundColor3 = self._open and c.dotOn or c.dotOff }):Play()
+for index, line in ipairs(self._lines) do
+line.BackgroundColor3 = c.text
+TweenService:Create(line, info, {
+Rotation = self._open and (index - 2) * -45 or 0,
+Position = UDim2.new(1, -19, 0.5, self._open and 0 or (index - 2) * 5),
+BackgroundTransparency = self._open and index == 2 and 1 or 0,
+}):Play()
+end
+end
+-- Follows the see-through setting of the window, a little lighter because it sits on the game itself
+function MobilePin:SetGlass(value)
+if self._container then
+self._container.BackgroundTransparency = math.clamp((tonumber(value) or 0) + 0.13, 0, 0.9)
+end
 end
 function MobilePin:SetTheme(targetTheme, isDark)
 self._theme = targetTheme
@@ -1641,7 +1769,7 @@ function MobilePin:SetUserText(userText)
 self._userText = userText or ""
 end
 function MobilePin:SetScale(scaleFactor)
-local s = math.clamp(tonumber(scaleFactor) or 1.0, 0.7, 1.5)
+local s = math.clamp(tonumber(scaleFactor) or 1.0, MIN_SCALE, 1.5)
 self._baseScale = s
 if self._pinScale then
 self._pinScale.Scale = s
@@ -7439,10 +7567,10 @@ local logoAsset = options.Logo or "rbxassetid://6031075936"
 local function resolveParentGui(customParent)
 if customParent then return customParent end
 local okH, h = pcall(function() return gethui and gethui() end)
-if okH and h then return h end
+if okH and h and (not _liyLowIdentity or _liyCanHold(h)) then return h end
 if not RunService:IsStudio() then
 local okCg, cg = pcall(function() return game:GetService("CoreGui") end)
-if okCg and cg then
+if okCg and cg and (not _liyLowIdentity or _liyCanHold(cg)) then
 local test = Instance.new("Folder")
 local pOk = pcall(function()
 test.Parent = cg
@@ -8423,7 +8551,8 @@ end)
 if enableMobilePin and MobilePin then
 self._mobilePin = MobilePin.new(screenGui, self, {
 Title = titleText,
-Logo = logoAsset,
+Subtitle = options.Subtitle or options.SubTitle,
+Logo = options.Logo,
 User = dispNameText,
 }, theme, cleanup)
 if self._uiScale then
@@ -10049,6 +10178,9 @@ end
 function Window:SetTransparency(value)
 value = math.clamp(value or 0, 0, 1)
 self._panelTransparency = value
+if self._mobilePin then
+self._mobilePin:SetGlass(value)
+end
 self._mainFrame.BackgroundTransparency = value
 self._sidebar.BackgroundTransparency = value
 self._sidebarFlatRight.BackgroundTransparency = value
@@ -12154,7 +12286,7 @@ if hub._activeWindows and #hub._activeWindows > 0 and hub._activeWindows[1]._scr
 parentGui = hub._activeWindows[1]._screenGui
 else
 local okHui, hui = pcall(function() return gethui and gethui() end)
-if okHui and hui then
+if okHui and hui and (not _liyLowIdentity or _liyCanHold(hui)) then
 parentGui = hui
 else
 local Players = game:GetService("Players")
