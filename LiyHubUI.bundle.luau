@@ -7242,90 +7242,417 @@ local IconService = {}
 local Sheet1 = "136111683851629"
 local Sheet2 = "135883070486325"
 local DefaultSize = Vector2.new(24, 24)
-local Icons = {
-focus = { sheet = Sheet1, size = DefaultSize, offset = Vector2.new(650, 275) },
-target = { sheet = Sheet2, size = DefaultSize, offset = Vector2.new(225, 0) },
-crosshair = { sheet = Sheet1, size = DefaultSize, offset = Vector2.new(725, 75) },
-combat = { sheet = Sheet2, size = DefaultSize, offset = Vector2.new(125, 25) },
-binoculars = { sheet = Sheet1, size = DefaultSize, offset = Vector2.new(375, 75) },
-palette = { sheet = Sheet1, size = DefaultSize, offset = Vector2.new(425, 825) },
-globe = { sheet = Sheet1, size = DefaultSize, offset = Vector2.new(425, 550) },
-user = { sheet = Sheet2, size = DefaultSize, offset = Vector2.new(375, 75) },
-zap = { sheet = Sheet2, size = DefaultSize, offset = Vector2.new(400, 150) },
-shield = { sheet = Sheet1, size = DefaultSize, offset = Vector2.new(750, 775) },
-settings = { sheet = Sheet1, size = DefaultSize, offset = Vector2.new(825, 675) },
-swords = { sheet = Sheet2, size = DefaultSize, offset = Vector2.new(125, 25) },
-sword = { sheet = Sheet2, size = DefaultSize, offset = Vector2.new(150, 0) },
-eye = { sheet = Sheet1, size = DefaultSize, offset = Vector2.new(175, 675) },
-home = { sheet = Sheet1, size = DefaultSize, offset = Vector2.new(650, 275) },
-pin = { sheet = Sheet1, size = DefaultSize, offset = Vector2.new(325, 800) },
-map = { sheet = Sheet1, size = DefaultSize, offset = Vector2.new(325, 800) },
-skull = { sheet = Sheet1, size = DefaultSize, offset = Vector2.new(875, 700) },
-star = { sheet = Sheet1, size = DefaultSize, offset = Vector2.new(950, 925) },
-flame = { sheet = Sheet1, size = DefaultSize, offset = Vector2.new(850, 75) },
-gem = { sheet = Sheet1, size = DefaultSize, offset = Vector2.new(175, 775) },
-diamond = { sheet = Sheet1, size = DefaultSize, offset = Vector2.new(175, 775) },
-package = { sheet = Sheet1, size = DefaultSize, offset = Vector2.new(550, 700) },
-gamepad = { sheet = Sheet1, size = DefaultSize, offset = Vector2.new(300, 650) },
-scroll = { sheet = Sheet1, size = DefaultSize, offset = Vector2.new(800, 675) },
-cart = { sheet = Sheet1, size = DefaultSize, offset = Vector2.new(975, 575) },
-wrench = { sheet = Sheet2, size = DefaultSize, offset = Vector2.new(50, 475) },
-search = { sheet = Sheet1, size = DefaultSize, offset = Vector2.new(650, 825) },
-info = { sheet = Sheet1, size = DefaultSize, offset = Vector2.new(150, 875) },
-bell = { sheet = Sheet1, size = DefaultSize, offset = Vector2.new(100, 325) },
-lock = { sheet = Sheet1, size = DefaultSize, offset = Vector2.new(300, 800) },
-check = { sheet = Sheet1, size = DefaultSize, offset = Vector2.new(175, 450) },
-chevron = { sheet = Sheet1, size = DefaultSize, offset = Vector2.new(625, 25) },
-sliders = { sheet = Sheet1, size = DefaultSize, offset = Vector2.new(875, 475) },
-moon = { sheet = Sheet1, size = DefaultSize, offset = Vector2.new(650, 275) },
-sun = { sheet = Sheet1, size = DefaultSize, offset = Vector2.new(425, 825) },
+-- " name=sheet.column.row " for every icon on the two sheets
+local IconData = [[
+ a-arrow-down=1.0.0 a-arrow-up=1.1.0 a-large-small=1.0.1 accessibility=1.2.0 activity=1.1.1 ad=1.0.2 air-vent=1.3.0 airplay=1.2.1 alarm-clock=1.2.2 
+ alarm-clock-check=1.1.2 alarm-clock-minus=1.0.3 alarm-clock-off=1.4.0 alarm-clock-plus=1.3.1 alarm-smoke=1.1.3 align-center-horizontal=1.0.4 
+ align-center-vertical=1.5.0 align-end-horizontal=1.4.1 align-end-vertical=1.3.2 align-horizontal-distribute-center=1.2.3 
+ align-horizontal-distribute-end=1.1.4 align-horizontal-distribute-start=1.0.5 align-horizontal-justify-center=1.6.0 align-horizontal-justify-end=1.5.1 
+ align-horizontal-justify-start=1.4.2 align-horizontal-space-around=1.3.3 align-horizontal-space-between=1.2.4 align-start-horizontal=1.1.5 
+ align-start-vertical=1.0.6 align-vertical-distribute-center=1.7.0 align-vertical-distribute-end=1.6.1 align-vertical-distribute-start=1.5.2 
+ align-vertical-justify-center=1.4.3 align-vertical-justify-end=1.3.4 align-vertical-justify-start=1.2.5 align-vertical-space-around=1.1.6 
+ align-vertical-space-between=1.0.7 ambulance=1.8.0 ampersand=1.7.1 ampersands=1.6.2 amphora=1.5.3 anchor=1.4.4 angle=1.3.5 antenna=1.2.6 anvil=1.1.7 
+ aperture=1.0.8 app-window=1.8.1 app-window-mac=1.9.0 apple=1.7.2 archive=1.4.5 archive-restore=1.6.3 archive-x=1.5.4 armchair=1.3.6 
+ armenian-dram=1.2.7 arrow-big-down=1.0.9 arrow-big-down-dash=1.1.8 arrow-big-left=1.9.1 arrow-big-left-dash=1.10.0 arrow-big-right=1.7.3 
+ arrow-big-right-dash=1.8.2 arrow-big-up=1.5.5 arrow-big-up-dash=1.6.4 arrow-down=1.4.7 arrow-down-0-1=1.4.6 arrow-down-1-0=1.3.7 arrow-down-a-z=1.2.8 
+ arrow-down-from-line=1.1.9 arrow-down-left=1.0.10 arrow-down-narrow-wide=1.11.0 arrow-down-right=1.10.1 arrow-down-to-dot=1.9.2 
+ arrow-down-to-line=1.8.3 arrow-down-up=1.7.4 arrow-down-wide-narrow=1.6.5 arrow-down-z-a=1.5.6 arrow-left=1.0.11 arrow-left-from-line=1.3.8 
+ arrow-left-right=1.2.9 arrow-left-to-line=1.1.10 arrow-right=1.9.3 arrow-right-from-line=1.12.0 arrow-right-left=1.11.1 arrow-right-to-line=1.10.2 
+ arrow-up=1.10.3 arrow-up-0-1=1.8.4 arrow-up-1-0=1.7.5 arrow-up-a-z=1.6.6 arrow-up-down=1.5.7 arrow-up-from-dot=1.4.8 arrow-up-from-line=1.3.9 
+ arrow-up-left=1.2.10 arrow-up-narrow-wide=1.1.11 arrow-up-right=1.0.12 arrow-up-to-line=1.13.0 arrow-up-wide-narrow=1.12.1 arrow-up-z-a=1.11.2 
+ arrows-up-from-line=1.9.4 asterisk=1.8.5 astroid=1.7.6 at-sign=1.6.7 atom=1.5.8 audio-lines=1.2.11 audio-lines-off=1.4.9 audio-lines-x=1.3.10 
+ audio-waveform=1.1.12 award=1.0.13 axe=1.14.0 axis-3d=1.13.1 baby=1.12.2 backpack=1.11.3 badge=1.9.6 badge-alert=1.10.4 badge-cent=1.9.5 
+ badge-check=1.8.6 badge-dollar-sign=1.7.7 badge-euro=1.6.8 badge-indian-rupee=1.5.9 badge-info=1.4.10 badge-japanese-yen=1.3.11 badge-minus=1.2.12 
+ badge-percent=1.1.13 badge-plus=1.0.14 badge-pound-sterling=1.15.0 badge-question-mark=1.14.1 badge-russian-ruble=1.13.2 badge-swiss-franc=1.12.3 
+ badge-turkish-lira=1.11.4 badge-x=1.10.5 baggage-claim=1.8.7 balloon=1.7.8 ban=1.6.9 banana=1.5.10 bandage=1.4.11 bangladeshi-taka=1.3.12 
+ banknote=1.15.1 banknote-arrow-down=1.2.13 banknote-arrow-up=1.1.14 banknote-check=1.0.15 banknote-x=1.16.0 barcode=1.14.2 barrel=1.13.3 
+ baseline=1.12.4 bath=1.11.5 battery=1.4.12 battery-charging=1.10.6 battery-full=1.9.7 battery-low=1.8.8 battery-medium=1.7.9 battery-plus=1.6.10 
+ battery-warning=1.5.11 beaker=1.3.13 bean=1.1.15 bean-off=1.2.14 bed=1.16.1 bed-double=1.0.16 bed-single=1.17.0 beef=1.14.3 beef-off=1.15.2 
+ beer=1.12.5 beer-off=1.13.4 bell=1.4.13 bell-check=1.11.6 bell-dot=1.10.7 bell-electric=1.9.8 bell-minus=1.8.9 bell-off=1.7.10 bell-plus=1.6.11 
+ bell-ring=1.5.12 between-horizontal-end=1.3.14 between-horizontal-start=1.2.15 between-vertical-end=1.1.16 between-vertical-start=1.0.17 
+ biceps-flexed=1.18.0 bike=1.17.1 binary=1.16.2 binoculars=1.15.3 biohazard=1.14.4 bird=1.13.5 birdhouse=1.12.6 bitcoin=1.11.7 blend=1.10.8 
+ blender=1.9.9 blinds=1.8.10 blocks=1.7.11 bluetooth=1.3.15 bluetooth-connected=1.6.12 bluetooth-off=1.5.13 bluetooth-searching=1.4.14 bold=1.2.16 
+ bolt=1.1.17 bomb=1.0.18 bone=1.18.1 bone-fracture=1.19.0 book=1.13.7 book-a=1.17.2 book-alert=1.16.3 book-audio=1.15.4 book-bookmark=1.14.5 
+ book-check=1.13.6 book-copy=1.12.7 book-dashed=1.11.8 book-down=1.10.9 book-headphones=1.9.10 book-heart=1.8.11 book-image=1.7.12 book-key=1.6.13 
+ book-lock=1.5.14 book-minus=1.4.15 book-open=1.1.18 book-open-check=1.3.16 book-open-text=1.2.17 book-plus=1.0.19 book-search=1.20.0 book-text=1.19.1 
+ book-type=1.18.2 book-up=1.16.4 book-up-2=1.17.3 book-user=1.15.5 book-x=1.14.6 bookmark=1.7.13 bookmark-check=1.12.8 bookmark-minus=1.11.9 
+ bookmark-off=1.10.10 bookmark-plus=1.9.11 bookmark-x=1.8.12 boom-box=1.6.14 bot=1.3.17 bot-message-square=1.5.15 bot-off=1.4.16 bottle-wine=1.2.18 
+ bow-arrow=1.1.19 box=1.0.20 boxes=1.21.0 braces=1.20.1 brackets=1.19.2 brain=1.16.5 brain-circuit=1.18.3 brain-cog=1.17.4 brick-wall=1.13.8 
+ brick-wall-fire=1.15.6 brick-wall-shield=1.14.7 bridge=1.12.9 briefcase=1.7.14 briefcase-business=1.11.10 briefcase-conveyor-belt=1.10.11 
+ briefcase-medical=1.9.12 briefcase-plus=1.8.13 bring-to-front=1.6.15 broccoli=1.5.16 broom=1.3.18 broom-sparkles=1.4.17 brush=1.1.20 
+ brush-cleaning=1.2.19 bubbles=1.0.21 bug=1.20.2 bug-off=1.22.0 bug-play=1.21.1 building=1.17.5 building-complex=1.18.4 building-complex-plus=1.19.3 
+ bus=1.15.7 bus-front=1.16.6 cable=1.13.9 cable-car=1.14.8 cake=1.11.11 cake-slice=1.12.10 calculator=1.10.12 calendar=1.12.11 calendar-1=1.9.13 
+ calendar-arrow-down=1.8.14 calendar-arrow-up=1.7.15 calendar-check=1.5.17 calendar-check-2=1.6.16 calendar-chevrons-right=1.4.18 calendar-clock=1.3.19 
+ calendar-cog=1.2.20 calendar-days=1.1.21 calendar-fold=1.0.22 calendar-heart=1.23.0 calendar-minus=1.21.2 calendar-minus-2=1.22.1 calendar-off=1.20.3 
+ calendar-plus=1.18.5 calendar-plus-2=1.19.4 calendar-range=1.17.6 calendar-search=1.16.7 calendar-sync=1.15.8 calendar-x=1.13.10 calendar-x-2=1.14.9 
+ calendars=1.11.12 camera=1.9.14 camera-off=1.10.13 can=1.7.16 can-soda=1.8.15 candy=1.4.19 candy-cane=1.6.17 candy-off=1.5.18 cannabis=1.2.21 
+ cannabis-off=1.3.20 captions=1.0.23 captions-off=1.1.22 car=1.21.3 car-battery=1.24.0 car-front=1.23.1 car-taxi-front=1.22.2 caravan=1.20.4 
+ card-sim=1.19.5 carrot=1.18.6 carton=1.16.8 carton-off=1.17.7 case-lower=1.15.9 case-sensitive=1.14.10 case-upper=1.13.11 cassette-tape=1.12.12 
+ cast=1.11.13 castle=1.10.14 cat=1.9.15 cctv=1.7.17 cctv-off=1.8.16 chart-area=1.6.18 chart-bar=1.1.23 chart-bar-big=1.5.19 chart-bar-decreasing=1.4.20 
+ chart-bar-increasing=1.3.21 chart-bar-stacked=1.2.22 chart-candlestick=1.0.24 chart-column=1.21.4 chart-column-big=1.25.0 
+ chart-column-decreasing=1.24.1 chart-column-increasing=1.23.2 chart-column-stacked=1.22.3 chart-gantt=1.20.5 chart-line=1.19.6 chart-network=1.18.7 
+ chart-no-axes-column=1.15.10 chart-no-axes-column-decreasing=1.17.8 chart-no-axes-column-increasing=1.16.9 chart-no-axes-combined=1.14.11 
+ chart-no-axes-gantt=1.13.12 chart-pie=1.12.13 chart-scatter=1.11.14 chart-spline=1.10.15 check=1.7.18 check-check=1.9.16 check-line=1.8.17 
+ chef-hat=1.6.19 cherry=1.5.20 chess-bishop=1.4.21 chess-king=1.3.22 chess-knight=1.2.23 chess-pawn=1.1.24 chess-queen=1.0.25 chess-rook=1.26.0 
+ chevron-down=1.25.1 chevron-first=1.24.2 chevron-last=1.23.3 chevron-left=1.22.4 chevron-right=1.21.5 chevron-up=1.20.6 chevrons-down=1.18.8 
+ chevrons-down-up=1.19.7 chevrons-left=1.15.11 chevrons-left-right=1.16.10 chevrons-left-right-ellipsis=1.17.9 chevrons-right=1.13.13 
+ chevrons-right-left=1.14.12 chevrons-up=1.11.15 chevrons-up-down=1.12.14 church=1.10.16 cigarette=1.8.18 cigarette-off=1.9.17 circle=1.17.11 
+ circle-alert=1.7.19 circle-arrow-down=1.6.20 circle-arrow-left=1.5.21 circle-arrow-out-down-left=1.4.22 circle-arrow-out-down-right=1.3.23 
+ circle-arrow-out-up-left=1.2.24 circle-arrow-out-up-right=1.1.25 circle-arrow-right=1.0.26 circle-arrow-up=1.27.0 circle-check=1.25.2 
+ circle-check-big=1.26.1 circle-chevron-down=1.24.3 circle-chevron-left=1.23.4 circle-chevron-right=1.22.5 circle-chevron-up=1.21.6 
+ circle-dashed=1.19.8 circle-dashed-check=1.20.7 circle-divide=1.18.9 circle-dollar-sign=1.17.10 circle-dot=1.15.12 circle-dot-dashed=1.16.11 
+ circle-ellipsis=1.14.13 circle-equal=1.13.14 circle-euro=1.12.15 circle-fading-arrow-up=1.11.16 circle-fading-plus=1.10.17 circle-gauge=1.9.18 
+ circle-minus=1.8.19 circle-off=1.7.20 circle-parking=1.5.22 circle-parking-off=1.6.21 circle-pause=1.4.23 circle-percent=1.3.24 circle-pile=1.2.25 
+ circle-play=1.1.26 circle-plus=1.0.27 circle-pound-sterling=1.28.0 circle-power=1.27.1 circle-question-mark=1.26.2 circle-slash=1.24.4 
+ circle-slash-2=1.25.3 circle-small=1.23.5 circle-star=1.22.6 circle-stop=1.21.7 circle-user=1.19.9 circle-user-round=1.20.8 circle-x=1.18.10 
+ circuit-board=1.16.12 citrus=1.15.13 clapperboard=1.14.14 clef-alto=1.13.15 clef-bass=1.12.16 clef-treble=1.11.17 clipboard=1.29.0 
+ clipboard-check=1.10.18 clipboard-clock=1.9.19 clipboard-copy=1.8.20 clipboard-list=1.7.21 clipboard-minus=1.6.22 clipboard-paste=1.5.23 
+ clipboard-pen=1.3.25 clipboard-pen-line=1.4.24 clipboard-plus=1.2.26 clipboard-type=1.1.27 clipboard-x=1.0.28 clock-1=1.28.1 clock-10=1.27.2 
+ clock-11=1.26.3 clock-12=1.25.4 clock-2=1.24.5 clock-3=1.23.6 clock-4=1.22.7 clock-5=1.21.8 clock-6=1.20.9 clock-7=1.19.10 clock-8=1.18.11 
+ clock-9=1.17.12 clock-alert=1.16.13 clock-arrow-down=1.15.14 clock-arrow-left=1.14.15 clock-arrow-right=1.13.16 clock-arrow-up=1.12.17 
+ clock-check=1.11.18 clock-fading=1.10.19 clock-plus=1.9.20 closed-caption=1.7.22 cloud=1.18.12 cloud-alert=1.6.23 cloud-backup=1.5.24 
+ cloud-check=1.4.25 cloud-cog=1.3.26 cloud-download=1.2.27 cloud-drizzle=1.1.28 cloud-fog=1.0.29 cloud-hail=1.30.0 cloud-lightning=1.29.1 
+ cloud-moon=1.27.3 cloud-moon-rain=1.28.2 cloud-off=1.26.4 cloud-rain=1.24.6 cloud-rain-wind=1.25.5 cloud-snow=1.23.7 cloud-sun=1.21.9 
+ cloud-sun-rain=1.22.8 cloud-sync=1.20.10 cloud-upload=1.19.11 cloudy=1.17.13 clover=1.16.14 club=1.15.15 code=1.13.17 code-xml=1.14.16 coffee=1.12.18 
+ cog=1.11.19 coins=1.10.20 columns-2=1.9.21 columns-3=1.7.23 columns-3-cog=1.8.22 columns-4=1.6.24 combine=1.5.25 command=1.4.26 compass=1.3.27 
+ component=1.2.28 computer=1.1.29 concierge-bell=1.0.30 cone=1.31.0 construction=1.30.1 contact=1.28.3 contact-round=1.29.2 container=1.27.4 
+ contrast=1.26.5 cookie=1.25.6 cooking-pot=1.24.7 copy=1.18.13 copy-check=1.23.8 copy-minus=1.22.9 copy-plus=1.21.10 copy-slash=1.20.11 copy-x=1.19.12 
+ copyleft=1.17.14 copyright=1.16.15 corner-down-left=1.15.16 corner-down-right=1.14.17 corner-left-down=1.13.18 corner-left-up=1.12.19 
+ corner-right-down=1.11.20 corner-right-up=1.10.21 corner-up-left=1.9.22 corner-up-right=1.8.23 cpu=1.7.24 creative-commons=1.6.25 credit-card=1.0.31 
+ credit-card-check=1.5.26 credit-card-minus=1.4.27 credit-card-plus=1.3.28 credit-card-reader=1.2.29 credit-card-x=1.1.30 croissant=1.32.0 crop=1.31.1 
+ cross=1.30.2 crosshair=1.29.3 crown=1.28.4 cuboid=1.27.5 cup-soda=1.26.6 cupcake=1.25.7 currency=1.24.8 cylinder=1.23.9 dam=1.22.10 database=1.12.20 
+ database-arrow-down=1.21.11 database-arrow-up=1.20.12 database-backup=1.19.13 database-check=1.18.14 database-minus=1.17.15 database-plus=1.16.16 
+ database-search=1.15.17 database-x=1.14.18 database-zap=1.13.19 decimals-arrow-left=1.11.21 decimals-arrow-right=1.10.22 delete=1.9.23 dessert=1.8.24 
+ diameter=1.7.25 diamond=1.3.29 diamond-minus=1.6.26 diamond-percent=1.5.27 diamond-plus=1.4.28 dice-1=1.2.30 dice-2=1.1.31 dice-3=1.0.32 dice-4=1.33.0 
+ dice-5=1.32.1 dice-6=1.31.2 dices=1.30.3 diff=1.29.4 disc=1.25.8 disc-2=1.28.5 disc-3=1.27.6 disc-album=1.26.7 divide=1.24.9 dna=1.22.11 
+ dna-off=1.23.10 dock=1.21.12 dog=1.20.13 dollar-sign=1.19.14 dome=1.18.15 donut=1.17.16 door-closed=1.13.20 door-closed-cog=1.16.17 
+ door-closed-locked=1.15.18 door-closed-package=1.14.19 door-open=1.12.21 door-stairwell=1.11.22 dot=1.10.23 download=1.9.24 drafting-compass=1.8.25 
+ drama=1.7.26 drill=1.6.27 drone=1.5.28 droplet=1.3.30 droplet-off=1.4.29 droplets=1.2.31 drum=1.1.32 drumstick=1.0.33 dumbbell=1.34.0 ear=1.32.2 
+ ear-off=1.33.1 earth=1.30.4 earth-lock=1.31.3 eclipse=1.29.5 egg=1.26.8 egg-fried=1.28.6 egg-off=1.27.7 eject=1.25.9 ellipse=1.24.10 ellipsis=1.22.12 
+ ellipsis-vertical=1.23.11 engine=1.21.13 equal=1.17.17 equal-approximately=1.19.15 equal-approximately-not=1.20.14 equal-not=1.18.16 eraser=1.16.18 
+ ethernet-port=1.15.19 euro=1.14.20 ev-charger=1.13.21 expand=1.12.22 external-link=1.11.23 eye=1.7.27 eye-closed=1.10.24 eye-dashed=1.9.25 
+ eye-off=1.8.26 face-angry=1.6.28 face-expressionless=1.5.29 face-grinning=1.4.30 face-neutral=1.3.31 face-slightly-frowning=1.2.32 
+ face-slightly-smiling=1.0.34 face-slightly-smiling-plus=1.1.33 factory=1.35.0 fan=1.34.1 fast-forward=1.33.2 faucet=1.32.3 feather=1.31.4 fence=1.30.5 
+ ferris-wheel=1.29.6 file=1.11.25 file-archive=1.28.7 file-axis-3d=1.27.8 file-badge=1.26.9 file-box=1.25.10 file-braces=1.23.12 
+ file-braces-corner=1.24.11 file-chart-column=1.21.14 file-chart-column-increasing=1.22.13 file-chart-line=1.20.15 file-chart-pie=1.19.16 
+ file-check=1.17.18 file-check-corner=1.18.17 file-clock=1.16.19 file-code=1.14.21 file-code-corner=1.15.20 file-cog=1.13.22 file-diff=1.12.23 
+ file-digit=1.11.24 file-down=1.10.25 file-exclamation-point=1.9.26 file-headphone=1.8.27 file-heart=1.7.28 file-image=1.6.29 file-input=1.5.30 
+ file-key=1.4.31 file-lock=1.3.32 file-minus=1.1.34 file-minus-corner=1.2.33 file-music=1.0.35 file-output=1.36.0 file-pen=1.34.2 file-pen-line=1.35.1 
+ file-play=1.33.3 file-plus=1.31.5 file-plus-corner=1.32.4 file-question-mark=1.30.6 file-scan=1.29.7 file-search=1.27.9 file-search-corner=1.28.8 
+ file-signal=1.26.10 file-sliders=1.25.11 file-spreadsheet=1.24.12 file-stack=1.23.13 file-symlink=1.22.14 file-terminal=1.21.15 file-text=1.20.16 
+ file-type=1.18.18 file-type-corner=1.19.17 file-up=1.17.19 file-user=1.16.20 file-video-camera=1.15.21 file-volume=1.14.22 file-x=1.12.24 
+ file-x-corner=1.13.23 files=1.10.26 film=1.9.27 fingerprint-pattern=1.8.28 fire-extinguisher=1.7.29 fish=1.4.32 fish-off=1.6.30 fish-symbol=1.5.31 
+ fishing-hook=1.3.33 fishing-rod=1.2.34 flag=1.36.1 flag-off=1.1.35 flag-triangle-left=1.0.36 flag-triangle-right=1.37.0 flame=1.34.3 
+ flame-kindling=1.35.2 flashlight=1.32.5 flashlight-off=1.33.4 flask-conical=1.30.7 flask-conical-off=1.31.6 flask-round=1.29.8 flower=1.27.10 
+ flower-2=1.28.9 focus=1.26.11 fold-horizontal=1.25.12 fold-vertical=1.24.13 folder=1.32.6 folder-archive=1.23.14 folder-bookmark=1.22.15 
+ folder-check=1.21.16 folder-clock=1.20.17 folder-closed=1.19.18 folder-code=1.18.19 folder-cog=1.17.20 folder-dot=1.16.21 folder-down=1.15.22 
+ folder-git=1.13.24 folder-git-2=1.14.23 folder-heart=1.12.25 folder-input=1.11.26 folder-kanban=1.10.27 folder-key=1.9.28 folder-lock=1.8.29 
+ folder-minus=1.7.30 folder-open=1.5.32 folder-open-dot=1.6.31 folder-output=1.4.33 folder-pen=1.3.34 folder-plus=1.2.35 folder-root=1.1.36 
+ folder-search=1.38.0 folder-search-2=1.0.37 folder-symlink=1.37.1 folder-sync=1.36.2 folder-tree=1.35.3 folder-up=1.34.4 folder-x=1.33.5 
+ folders=1.31.7 footprints=1.30.8 forklift=1.29.9 form=1.28.10 forward=1.27.11 frame=1.26.12 fuel=1.25.13 fullscreen=1.24.14 funnel=1.21.17 
+ funnel-plus=1.23.15 funnel-x=1.22.16 galaxy=1.20.18 gallery-horizontal=1.18.20 gallery-horizontal-end=1.19.19 gallery-thumbnails=1.17.21 
+ gallery-vertical=1.15.23 gallery-vertical-end=1.16.22 gamepad=1.12.26 gamepad-2=1.14.24 gamepad-directional=1.13.25 gap-horizontal=1.11.27 
+ gap-vertical=1.10.28 gauge=1.9.29 gavel=1.8.30 gem=1.7.31 georgian-lari=1.6.32 germ=1.4.34 germ-off=1.5.33 ghost=1.3.35 gift=1.2.36 git-branch=1.39.0 
+ git-branch-minus=1.1.37 git-branch-plus=1.0.38 git-commit-horizontal=1.38.1 git-commit-vertical=1.37.2 git-compare=1.35.4 git-compare-arrows=1.36.3 
+ git-fork=1.34.5 git-graph=1.33.6 git-merge=1.31.8 git-merge-conflict=1.32.7 git-pull-request=1.25.14 git-pull-request-arrow=1.30.9 
+ git-pull-request-closed=1.29.10 git-pull-request-create=1.27.12 git-pull-request-create-arrow=1.28.11 git-pull-request-draft=1.26.13 
+ glass-water=1.24.15 glasses=1.23.16 globe=1.17.22 globe-check=1.22.17 globe-code=1.21.18 globe-lock=1.20.19 globe-off=1.19.20 globe-x=1.18.21 
+ goal=1.16.23 gpu=1.15.24 graduation-cap=1.14.25 grape=1.13.26 grid-2x2=1.9.30 grid-2x2-check=1.12.27 grid-2x2-plus=1.11.28 grid-2x2-x=1.10.29 
+ grid-3x2=1.8.31 grid-3x3=1.7.32 grip=1.4.35 grip-horizontal=1.6.33 grip-vertical=1.5.34 group=1.3.36 guitar=1.2.37 ham=1.1.38 hamburger=1.0.39 
+ hammer=1.39.1 hand=1.31.9 hand-coins=1.38.2 hand-fist=1.37.3 hand-grab=1.36.4 hand-heart=1.35.5 hand-helping=1.34.6 hand-metal=1.33.7 
+ hand-platter=1.32.8 handbag=1.30.10 handshake=1.29.11 hard-drive=1.26.14 hard-drive-download=1.28.12 hard-drive-upload=1.27.13 hard-hat=1.25.15 
+ hash=1.24.16 hat-glasses=1.23.17 haze=1.22.18 hd=1.21.19 hdmi-port=1.20.20 heading=1.13.27 heading-1=1.19.21 heading-2=1.18.22 heading-3=1.17.23 
+ heading-4=1.16.24 heading-5=1.15.25 heading-6=1.14.26 headphone-off=1.12.28 headphones=1.11.29 headset=1.10.30 heart=1.2.38 heart-crack=1.9.31 
+ heart-handshake=1.8.32 heart-minus=1.7.33 heart-off=1.6.34 heart-plus=1.5.35 heart-pulse=1.4.36 heart-x=1.3.37 heater=1.1.39 helicopter=1.39.2 
+ hexagon=1.38.3 highlighter=1.37.4 hop=1.35.6 hop-off=1.36.5 hospital=1.34.7 hotel=1.33.8 hourglass=1.31.10 hourglass-cog=1.32.9 house=1.25.16 
+ house-cog=1.30.11 house-heart=1.29.12 house-plug=1.28.13 house-plus=1.27.14 house-wifi=1.26.15 houses=1.24.17 ice-cream-bowl=1.23.18 
+ ice-cream-cone=1.22.19 id-card=1.20.21 id-card-lanyard=1.21.20 image=1.12.29 image-down=1.19.22 image-minus=1.18.23 image-off=1.17.24 
+ image-play=1.16.25 image-plus=1.15.26 image-up=1.14.27 image-upscale=1.13.28 images=1.11.30 import=1.10.31 inbox=1.9.32 indian-rupee=1.8.33 
+ infinity=1.7.34 info=1.6.35 inspection-panel=1.5.36 italic=1.4.37 iteration-ccw=1.3.38 iteration-cw=1.2.39 iv-bag=1.39.3 japanese-yen=1.38.4 
+ joystick=1.37.5 kanban=1.36.6 kayak=1.35.7 kazakh-tenge=1.34.8 key=1.31.11 key-round=1.33.9 key-square=1.32.10 keyboard=1.28.14 keyboard-music=1.30.12 
+ keyboard-off=1.29.13 lambda=1.27.15 lamp=1.21.21 lamp-ceiling=1.26.16 lamp-desk=1.25.17 lamp-floor=1.24.18 lamp-wall-down=1.23.19 lamp-wall-up=1.22.20 
+ land-plot=1.20.22 landmark=1.19.23 languages=1.18.24 laptop=1.15.27 laptop-minimal=1.16.26 laptop-minimal-check=1.17.25 lasso=1.13.29 
+ lasso-select=1.14.28 layer-arrow-down=1.12.30 layer-arrow-up=1.11.31 layers=1.5.37 layers-2=1.10.32 layers-arrow-down=1.9.33 layers-arrow-up=1.8.34 
+ layers-minus=1.7.35 layers-plus=1.6.36 layout-arrow-down=1.4.38 layout-arrow-right=1.3.39 layout-dashboard=1.39.4 layout-freeform=1.38.5 
+ layout-grid=1.36.7 layout-grid-circles=1.37.6 layout-list=1.35.8 layout-panel-left=1.34.9 layout-panel-top=1.33.10 layout-template=1.32.11 
+ leaf=1.31.12 leafy-green=1.30.13 lectern=1.29.14 lens-concave=1.28.15 lens-convex=1.27.16 letters=1.26.17 library=1.24.19 library-big=1.25.18 
+ life-buoy=1.23.20 ligature=1.22.21 lightbulb=1.20.23 lightbulb-off=1.21.22 lighthouse=1.19.24 line-dot-bottom-vertical=1.18.25 
+ line-dot-left-horizontal=1.17.26 line-dot-right-horizontal=1.16.27 line-dot-top-vertical=1.15.28 line-squiggle=1.14.29 line-style=1.13.30 link=1.10.33 
+ link-2=1.11.32 link-2-off=1.12.31 list=1.22.22 list-check=1.9.34 list-checks=1.8.35 list-chevrons-down-up=1.7.36 list-chevrons-up-down=1.6.37 
+ list-clock=1.5.38 list-collapse=1.4.39 list-end=1.39.5 list-filter=1.37.7 list-filter-plus=1.38.6 list-indent-decrease=1.36.8 
+ list-indent-increase=1.35.9 list-minus=1.34.10 list-music=1.33.11 list-ordered=1.32.12 list-plus=1.31.13 list-restart=1.30.14 
+ list-sort-ascending=1.29.15 list-sort-descending=1.28.16 list-start=1.27.17 list-todo=1.26.18 list-tree=1.25.19 list-video=1.24.20 list-x=1.23.21 
+ loader=1.19.25 loader-circle=1.21.23 loader-pinwheel=1.20.24 locate=1.16.28 locate-fixed=1.18.26 locate-off=1.17.27 lock=1.12.32 lock-keyhole=1.14.30 
+ lock-keyhole-open=1.15.29 lock-open=1.13.31 log-in=1.11.33 log-out=1.10.34 logs=1.9.35 lollipop=1.8.36 luggage=1.7.37 magnet=1.6.38 mail=1.29.16 
+ mail-badge=1.5.39 mail-check=1.39.6 mail-clock=1.38.7 mail-minus=1.37.8 mail-open=1.36.9 mail-pen=1.35.10 mail-plus=1.34.11 mail-question-mark=1.33.12 
+ mail-search=1.32.13 mail-warning=1.31.14 mail-x=1.30.15 mailbox=1.28.17 mails=1.27.18 map=1.10.35 map-minus=1.26.19 map-pin=1.13.32 
+ map-pin-check=1.24.21 map-pin-check-inside=1.25.20 map-pin-house=1.23.22 map-pin-minus=1.21.24 map-pin-minus-inside=1.22.23 map-pin-off=1.20.25 
+ map-pin-pen=1.19.26 map-pin-plus=1.17.28 map-pin-plus-inside=1.18.27 map-pin-search=1.16.29 map-pin-x=1.14.31 map-pin-x-inside=1.15.30 
+ map-pinned=1.12.33 map-plus=1.11.34 mars=1.8.37 mars-stroke=1.9.36 martini=1.7.38 maximize=1.39.7 maximize-2=1.6.39 medal=1.38.8 megaphone=1.36.10 
+ megaphone-off=1.37.9 memory-stick=1.35.11 menu=1.34.12 merge=1.33.13 message-circle=1.20.26 message-circle-check=1.32.14 message-circle-code=1.31.15 
+ message-circle-dashed=1.29.17 message-circle-dashed-check=1.30.16 message-circle-heart=1.28.18 message-circle-more=1.27.19 message-circle-off=1.26.20 
+ message-circle-plus=1.25.21 message-circle-question-mark=1.24.22 message-circle-reply=1.23.23 message-circle-warning=1.22.24 message-circle-x=1.21.25 
+ message-square=1.36.11 message-square-check=1.19.27 message-square-code=1.18.28 message-square-dashed=1.17.29 message-square-diff=1.16.30 
+ message-square-dot=1.15.31 message-square-heart=1.14.32 message-square-lock=1.13.33 message-square-more=1.12.34 message-square-off=1.11.35 
+ message-square-plus=1.10.36 message-square-quote=1.9.37 message-square-reply=1.8.38 message-square-share=1.7.39 message-square-text=1.39.8 
+ message-square-warning=1.38.9 message-square-x=1.37.10 messages-circle=1.35.12 messages-square=1.34.13 metronome=1.33.14 mic=1.28.19 
+ mic-audio-lines=1.32.15 mic-off=1.31.16 mic-signal=1.30.17 mic-vocal=1.29.18 microchip=1.27.20 microscope=1.26.21 microwave=1.25.22 midi-port=1.24.23 
+ milestone=1.23.24 milk=1.21.26 milk-off=1.22.25 minimize=1.19.28 minimize-2=1.20.27 minus=1.18.29 mirror-rectangular=1.17.30 mirror-round=1.16.31 
+ monitor=1.33.15 monitor-check=1.15.32 monitor-cloud=1.14.33 monitor-cog=1.13.34 monitor-dot=1.12.35 monitor-down=1.11.36 monitor-off=1.10.37 
+ monitor-pause=1.9.38 monitor-pc=1.8.39 monitor-play=1.39.9 monitor-smartphone=1.38.10 monitor-speaker=1.37.11 monitor-stop=1.36.12 monitor-up=1.35.13 
+ monitor-x=1.34.14 moon=1.31.17 moon-star=1.32.16 mop=1.29.19 mop-sparkles=1.30.18 mosque=1.28.20 motorbike=1.27.21 mountain=1.25.23 
+ mountain-snow=1.26.22 mouse=1.16.32 mouse-left=1.24.24 mouse-off=1.23.25 mouse-pointer=1.18.30 mouse-pointer-2=1.21.27 mouse-pointer-2-off=1.22.26 
+ mouse-pointer-ban=1.20.28 mouse-pointer-click=1.19.29 mouse-right=1.17.31 mouth=1.14.34 mouth-off=1.15.33 move=1.31.18 move-3d=1.13.35 
+ move-diagonal=1.11.37 move-diagonal-2=1.12.36 move-down=1.39.10 move-down-left=1.10.38 move-down-right=1.9.39 move-horizontal=1.38.11 
+ move-left=1.37.12 move-right=1.36.13 move-up=1.33.16 move-up-left=1.35.14 move-up-right=1.34.15 move-vertical=1.32.17 music=1.27.22 music-2=1.30.19 
+ music-3=1.29.20 music-4=1.28.21 navigation=1.23.26 navigation-2=1.25.24 navigation-2-off=1.26.23 navigation-off=1.24.25 nepali-rupee=1.22.27 
+ network=1.21.28 newspaper=1.20.29 nfc=1.19.30 non-binary=1.18.31 notebook=1.13.36 notebook-dot=1.17.32 notebook-pen=1.16.33 notebook-tabs=1.15.34 
+ notebook-text=1.14.35 notepad-text=1.11.38 notepad-text-dashed=1.12.37 nut=1.39.11 nut-off=1.10.39 octagon=1.34.16 octagon-alert=1.38.12 
+ octagon-minus=1.37.13 octagon-pause=1.36.14 octagon-x=1.35.15 omega=1.33.17 option=1.32.18 orbit=1.31.19 origami=1.30.20 package=1.22.28 
+ package-2=1.29.21 package-check=1.28.22 package-minus=1.27.23 package-open=1.26.24 package-plus=1.25.25 package-search=1.24.26 package-x=1.23.27 
+ paint-bucket=1.21.29 paint-roller=1.20.30 paintbrush=1.18.32 paintbrush-vertical=1.19.31 palette=1.17.33 panda=1.16.34 panel-bottom=1.12.38 
+ panel-bottom-close=1.15.35 panel-bottom-dashed=1.14.36 panel-bottom-open=1.13.37 panel-left=1.36.15 panel-left-close=1.11.39 panel-left-dashed=1.39.12 
+ panel-left-open=1.38.13 panel-left-right-dashed=1.37.14 panel-right=1.32.19 panel-right-close=1.35.16 panel-right-dashed=1.34.17 
+ panel-right-open=1.33.18 panel-top=1.27.24 panel-top-bottom-dashed=1.31.20 panel-top-close=1.30.21 panel-top-dashed=1.29.22 panel-top-open=1.28.23 
+ panels-left-bottom=1.26.25 panels-right-bottom=1.25.26 panels-top-left=1.24.27 paper-bag=1.23.28 paperclip=1.22.29 parasol=1.21.30 parentheses=1.20.31 
+ park=1.19.32 parking-meter=1.18.33 party-popper=1.17.34 pause=1.16.35 paw-print=1.15.36 pc-case=1.14.37 pen=1.38.14 pen-line=1.13.38 pen-off=1.12.39 
+ pen-tool=1.39.13 pencil=1.33.19 pencil-line=1.37.15 pencil-off=1.36.16 pencil-ruler=1.35.17 pencil-sparkles=1.34.18 pentagon=1.32.20 percent=1.31.21 
+ person-standing=1.30.22 phi=1.29.23 philippine-peso=1.28.24 phone=1.21.31 phone-call=1.27.25 phone-forwarded=1.26.26 phone-incoming=1.25.27 
+ phone-missed=1.24.28 phone-off=1.23.29 phone-outgoing=1.22.30 pi=1.20.32 piano=1.19.33 pickaxe=1.18.34 picture-in-picture=1.16.36 
+ picture-in-picture-2=1.17.35 piggy-bank=1.15.37 pilcrow=1.39.14 pilcrow-left=1.14.38 pilcrow-right=1.13.39 pill=1.37.16 pill-bottle=1.38.15 
+ pin=1.35.18 pin-off=1.36.17 pipette=1.34.19 pizza=1.33.20 plane=1.30.23 plane-landing=1.32.21 plane-takeoff=1.31.22 plant-pot=1.29.24 play=1.27.26 
+ play-off=1.28.25 playing-card=1.26.27 playing-cards=1.24.29 playing-cards-fan=1.25.28 plug=1.21.32 plug-2=1.23.30 plug-zap=1.22.31 plus=1.20.33 
+ pocket-knife=1.19.34 podium=1.18.35 pointer=1.16.37 pointer-off=1.17.36 popcorn=1.15.38 popsicle=1.14.39 pound-sterling=1.39.15 power=1.37.17 
+ power-off=1.38.16 presentation=1.36.18 printer=1.32.22 printer-3d=1.35.19 printer-check=1.34.20 printer-x=1.33.21 projector=1.31.23 
+ proportions=1.30.24 puzzle=1.29.25 pyramid=1.28.26 qr-code=1.27.27 quote=1.26.28 rabbit=1.25.29 radar=1.24.30 radiation=1.23.31 radical=1.22.32 
+ radio=1.18.36 radio-off=1.21.33 radio-receiver=1.20.34 radio-tower=1.19.35 radius=1.17.37 rainbow=1.16.38 rat=1.15.39 ratio=1.39.16 receipt=1.29.26 
+ receipt-cent=1.38.17 receipt-euro=1.37.18 receipt-indian-rupee=1.36.19 receipt-japanese-yen=1.35.20 receipt-pound-sterling=1.34.21 
+ receipt-russian-ruble=1.33.22 receipt-swiss-franc=1.32.23 receipt-text=1.31.24 receipt-turkish-lira=1.30.25 rectangle-circle=1.28.27 
+ rectangle-ellipsis=1.27.28 rectangle-goggles=1.26.29 rectangle-horizontal=1.25.30 rectangle-vertical=1.24.31 recycle=1.23.32 redo=1.20.35 
+ redo-2=1.22.33 redo-dot=1.21.34 refresh-ccw=1.18.37 refresh-ccw-dot=1.19.36 refresh-cw=1.16.39 refresh-cw-off=1.17.38 refrigerator=1.39.17 
+ regex=1.38.18 remove-formatting=1.37.19 repeat=1.33.23 repeat-1=1.36.20 repeat-2=1.35.21 repeat-off=1.34.22 replace=1.31.25 replace-all=1.32.24 
+ reply=1.29.27 reply-all=1.30.26 rewind=1.28.28 ribbon=1.27.29 road=1.26.30 robot-arm=1.25.31 robot-vacuum=1.24.32 rocket=1.23.33 rocking-chair=1.22.34 
+ roller-coaster=1.21.35 rose=1.20.36 rotate-3d=1.19.37 rotate-ccw=1.38.19 rotate-ccw-clock=1.18.38 rotate-ccw-key=1.17.39 rotate-ccw-square=1.39.18 
+ rotate-cw=1.34.23 rotate-cw-clock=1.37.20 rotate-cw-fading-clock=1.36.21 rotate-cw-square=1.35.22 route=1.32.25 route-off=1.33.24 router=1.31.26 
+ rows-2=1.30.27 rows-3=1.29.28 rows-4=1.28.29 rss=1.27.30 rugby-ball=1.26.31 ruler=1.24.33 ruler-dimension-line=1.25.32 russian-ruble=1.23.34 
+ sailboat=1.22.35 salad=1.21.36 sandwich=1.20.37 satellite=1.18.39 satellite-dish=1.19.38 saudi-riyal=1.39.19 save=1.33.25 save-all=1.38.20 
+ save-check=1.37.21 save-off=1.36.22 save-pen=1.35.23 save-plus=1.34.24 scale=1.31.27 scale-3d=1.32.26 scaling=1.30.28 scan=1.19.39 
+ scan-barcode=1.29.29 scan-box=1.28.30 scan-eye=1.27.31 scan-face=1.26.32 scan-heart=1.25.33 scan-line=1.24.34 scan-qr-code=1.23.35 scan-search=1.22.36 
+ scan-square=1.21.37 scan-text=1.20.38 school=1.39.20 scissors=1.37.22 scissors-line-dashed=1.38.21 scooter=1.36.23 screen-share=1.34.25 
+ screen-share-off=1.35.24 scroll=1.32.27 scroll-text=1.33.26 search=1.26.33 search-alert=1.31.28 search-check=1.30.29 search-code=1.29.30 
+ search-slash=1.28.31 search-x=1.27.32 section=1.25.34 send=1.22.37 send-horizontal=1.24.35 send-to-back=1.23.36 separator-horizontal=1.21.38 
+ separator-vertical=1.20.39 server=1.35.25 server-cog=1.39.21 server-crash=1.38.22 server-off=1.37.23 server-plus=1.36.24 settings=1.33.27 
+ settings-2=1.34.26 shapes=1.32.28 share=1.30.30 share-2=1.31.29 sheet=1.29.31 shell=1.28.32 shelving-unit=1.27.33 shield=1.30.31 shield-alert=1.26.34 
+ shield-ban=1.25.35 shield-check=1.24.36 shield-cog=1.22.38 shield-cog-corner=1.23.37 shield-ellipsis=1.21.39 shield-half=1.39.22 
+ shield-keyhole=1.38.23 shield-lock=1.37.24 shield-minus=1.36.25 shield-off=1.35.26 shield-plus=1.34.27 shield-question-mark=1.33.28 
+ shield-user=1.32.29 shield-x=1.31.30 ship=1.27.34 ship-cargo=1.29.32 ship-wheel=1.28.33 shirt=1.26.35 shopping-bag=1.25.36 shopping-basket=1.24.37 
+ shopping-cart=1.39.23 shopping-cart-minus=1.23.38 shopping-cart-plus=1.22.39 shovel=1.38.24 shower-head=1.37.25 shredder=1.36.26 shrimp=1.34.28 
+ shrimp-off=1.35.27 shrink=1.33.29 shrub=1.32.30 shuffle=1.31.31 sigma=1.30.32 signal=1.25.37 signal-high=1.29.33 signal-low=1.28.34 
+ signal-medium=1.27.35 signal-zero=1.26.36 signature=1.24.38 signpost=1.39.24 signpost-big=1.23.39 siren=1.38.25 skip-back=1.37.26 skip-forward=1.36.27 
+ skull=1.35.28 slash=1.34.29 slice=1.33.30 sliders-horizontal=1.32.31 sliders-vertical=1.31.32 smartphone=1.28.35 smartphone-charging=1.30.33 
+ smartphone-nfc=1.29.34 snail=1.27.36 snowflake=1.26.37 soap-dispenser-droplet=1.25.38 sofa=1.24.39 solar-panel=1.39.25 soup=1.38.26 space=1.37.27 
+ spade=1.36.28 sparkle=1.35.29 sparkles=1.34.30 speaker=1.33.31 speech=1.32.32 spell-check=1.30.34 spell-check-2=1.31.33 spline=1.28.36 
+ spline-pointer=1.29.35 split=1.27.37 spool=1.26.38 sport-shoe=1.25.39 spotlight=1.39.26 spray-can=1.38.27 sprout=1.37.28 square=1.35.37 
+ square-activity=1.36.29 square-arrow-down=1.33.32 square-arrow-down-left=1.35.30 square-arrow-down-right=1.34.31 square-arrow-left=1.32.33 
+ square-arrow-out-down-left=1.31.34 square-arrow-out-down-right=1.30.35 square-arrow-out-up-left=1.29.36 square-arrow-out-up-right=1.28.37 
+ square-arrow-right=1.39.27 square-arrow-right-enter=1.27.38 square-arrow-right-exit=1.26.39 square-arrow-up=1.36.30 square-arrow-up-left=1.38.28 
+ square-arrow-up-right=1.37.29 square-asterisk=1.35.31 square-bookmark=1.34.32 square-bottom-dashed-scissors=1.33.33 
+ square-centerline-dashed-horizontal=1.32.34 square-centerline-dashed-vertical=1.31.35 square-chart-gantt=1.30.36 square-check=1.28.38 
+ square-check-big=1.29.37 square-chevron-down=1.27.39 square-chevron-left=1.39.28 square-chevron-right=1.38.29 square-chevron-up=1.37.30 
+ square-code=1.36.31 square-dashed=1.38.30 square-dashed-bottom=1.34.33 square-dashed-bottom-code=1.35.32 square-dashed-kanban=1.33.34 
+ square-dashed-mouse-pointer=1.32.35 square-dashed-plus=1.31.36 square-dashed-text=1.30.37 square-dashed-top-solid=1.29.38 square-dashed-x=1.39.29 
+ square-dashed-x-corner=1.28.39 square-dimensions=1.37.31 square-divide=1.36.32 square-dot=1.35.33 square-equal=1.34.34 
+ square-exclamation-point=1.33.35 square-function=1.32.36 square-kanban=1.31.37 square-library=1.30.38 square-m=1.29.39 square-menu=1.39.30 
+ square-minus=1.38.31 square-mouse-pointer=1.37.32 square-off=1.36.33 square-parking=1.34.35 square-parking-off=1.35.34 square-pause=1.33.36 
+ square-pen=1.32.37 square-percent=1.31.38 square-pi=1.30.39 square-pilcrow=1.39.31 square-play=1.38.32 square-plus=1.37.33 square-power=1.36.34 
+ square-radical=1.35.35 square-round-corner=1.34.36 square-scissors=1.33.37 square-sigma=1.32.38 square-slash=1.31.39 square-sparkles=1.39.32 
+ square-split-horizontal=1.38.33 square-split-vertical=1.37.34 square-square=1.36.35 square-stack=1.35.36 square-star=1.34.37 square-stop=1.33.38 
+ square-terminal=1.32.39 square-text=1.39.33 square-user=1.37.35 square-user-round=1.38.34 square-x=1.36.36 squares-exclude=1.34.38 
+ squares-intersect=1.33.39 squares-subtract=1.39.34 squares-unite=1.38.35 squircle=1.36.37 squircle-dashed=1.37.36 squirrel=1.35.38 stamp=1.34.39 
+ star=1.38.37 star-check=1.39.35 star-half=1.38.36 star-minus=1.37.37 star-off=1.36.38 star-plus=1.35.39 star-x=1.39.36 step-back=1.37.38 
+ step-forward=1.36.39 stethoscope=1.39.37 sticker=1.38.38 sticky-note=2.1.0 sticky-note-check=1.37.39 sticky-note-minus=1.39.38 sticky-note-off=1.38.39 
+ sticky-note-plus=1.39.39 sticky-note-x=2.0.0 sticky-notes=2.0.1 stone=2.2.0 store=2.1.1 stretch-horizontal=2.0.2 stretch-vertical=2.3.0 
+ strikethrough=2.2.1 subscript=2.1.2 summary=2.0.3 sun=2.0.4 sun-dim=2.4.0 sun-medium=2.3.1 sun-moon=2.2.2 sun-snow=2.1.3 sunrise=2.5.0 sunset=2.4.1 
+ superscript=2.3.2 swatch-book=2.2.3 swiss-franc=2.1.4 switch-camera=2.0.5 sword=2.6.0 swords=2.5.1 syringe=2.4.2 table=2.4.3 table-2=2.3.3 
+ table-cells-merge=2.2.4 table-cells-split=2.1.5 table-columns-split=2.0.6 table-of-contents=2.7.0 table-properties=2.6.1 table-rows-split=2.5.2 
+ tablet=2.2.5 tablet-smartphone=2.3.4 tablets=2.1.6 tag=2.7.1 tag-plus=2.0.7 tag-x=2.8.0 tags=2.6.2 tally-1=2.5.3 tally-2=2.4.4 tally-3=2.3.5 
+ tally-4=2.2.6 tally-5=2.1.7 tangent=2.0.8 target=2.9.0 telescope=2.8.1 tent=2.6.3 tent-tree=2.7.2 terminal=2.5.4 test-tube=2.3.6 
+ test-tube-diagonal=2.4.5 test-tubes=2.2.7 text-align-center=2.1.8 text-align-end=2.0.9 text-align-justify=2.7.3 text-align-justify-center=2.10.0 
+ text-align-justify-end=2.9.1 text-align-justify-start=2.8.2 text-align-start=2.6.4 text-cursor=2.4.6 text-cursor-input=2.5.5 text-initial=2.3.7 
+ text-quote=2.2.8 text-search=2.1.9 text-wrap=2.0.10 theater=2.11.0 thermometer=2.8.3 thermometer-snowflake=2.10.1 thermometer-sun=2.9.2 
+ thumbs-down=2.7.4 thumbs-up=2.6.5 tic-tac-toe=2.5.6 ticket=2.11.1 ticket-check=2.4.7 ticket-minus=2.3.8 ticket-percent=2.2.9 ticket-plus=2.1.10 
+ ticket-slash=2.0.11 ticket-x=2.12.0 tickets=2.9.3 tickets-plane=2.10.2 timeline=2.8.4 timer=2.5.7 timer-off=2.7.5 timer-reset=2.6.6 toggle-left=2.4.8 
+ toggle-right=2.3.9 toilet=2.2.10 tool-case=2.1.11 toolbox=2.0.12 toothbrush=2.12.1 toothbrush-sparkles=2.13.0 tornado=2.11.2 torus=2.10.3 
+ touchpad=2.8.5 touchpad-off=2.9.4 towel-rack=2.7.6 tower-control=2.6.7 toy-brick=2.5.8 tractor=2.4.9 traffic-cone=2.3.10 trailer=2.2.11 
+ train-front=2.0.13 train-front-tunnel=2.1.12 train-track=2.14.0 tram-front=2.13.1 transgender=2.12.2 trash=2.10.4 trash-off=2.11.3 
+ tree-deciduous=2.9.5 tree-palm=2.8.6 tree-pine=2.7.7 trees=2.6.8 trending-down=2.5.9 trending-up=2.3.11 trending-up-down=2.4.10 triangle=2.15.0 
+ triangle-alert=2.2.12 triangle-dashed=2.1.13 triangle-right=2.0.14 triangles-centerline-dashed-horizontal=2.14.1 
+ triangles-centerline-dashed-vertical=2.13.2 trophy=2.12.3 truck=2.10.5 truck-electric=2.11.4 tube-lotion=2.9.6 turkish-lira=2.8.7 turntable=2.7.8 
+ turtle=2.6.9 tv=2.3.12 tv-minimal=2.4.11 tv-minimal-play=2.5.10 type=2.1.14 type-outline=2.2.13 umbrella=2.16.0 umbrella-off=2.0.15 underline=2.15.1 
+ undo=2.12.4 undo-2=2.14.2 undo-dot=2.13.3 unfold-horizontal=2.11.5 unfold-vertical=2.10.6 ungroup=2.9.7 university=2.8.8 unlink=2.6.10 unlink-2=2.7.9 
+ unplug=2.5.11 upload=2.4.12 usb=2.2.14 usb-c-port=2.3.13 user=2.15.3 user-check=2.1.15 user-cog=2.0.16 user-group=2.17.0 user-key=2.16.1 
+ user-lock=2.15.2 user-minus=2.14.3 user-pen=2.13.4 user-plus=2.12.5 user-round=2.1.16 user-round-arrow-left=2.11.6 user-round-check=2.10.7 
+ user-round-cog=2.9.8 user-round-group=2.8.9 user-round-key=2.7.10 user-round-minus=2.6.11 user-round-pen=2.5.12 user-round-plus=2.4.13 
+ user-round-search=2.3.14 user-round-x=2.2.15 user-search=2.0.17 user-shield=2.18.0 user-star=2.17.1 user-x=2.16.2 users=2.13.5 users-round=2.14.4 
+ utensils=2.11.7 utensils-crossed=2.12.6 utility-pole=2.10.8 van=2.9.9 variable=2.8.10 vault=2.7.11 vector-polygon=2.6.12 vector-square=2.5.13 
+ vegan=2.4.14 venetian-mask=2.3.15 venus=2.1.17 venus-and-mars=2.2.16 vibrate=2.19.0 vibrate-off=2.0.18 video=2.17.2 video-off=2.18.1 videotape=2.16.3 
+ view=2.15.4 virus=2.13.6 virus-off=2.14.5 voicemail=2.12.7 volleyball=2.11.8 volume=2.6.13 volume-1=2.10.9 volume-2=2.9.10 volume-off=2.8.11 
+ volume-x=2.7.12 vote=2.5.14 wallet=2.2.17 wallet-cards=2.4.15 wallet-minimal=2.3.16 wallpaper=2.1.18 wand=2.19.1 wand-sparkles=2.0.19 warehouse=2.18.2 
+ washing-machine=2.17.3 watch=2.16.4 waves-arrow-down=2.15.5 waves-arrow-up=2.14.6 waves-horizontal=2.13.7 waves-ladder=2.12.8 waves-vertical=2.11.9 
+ waypoints=2.10.10 webcam=2.8.12 webcam-off=2.9.11 webhook=2.6.14 webhook-off=2.7.13 weight=2.4.16 weight-tilde=2.5.15 wheat=2.2.18 wheat-off=2.3.17 
+ whistle=2.1.19 whole-word=2.19.2 wifi=2.11.10 wifi-cog=2.18.3 wifi-high=2.17.4 wifi-low=2.16.5 wifi-off=2.15.6 wifi-pen=2.14.7 wifi-sync=2.13.8 
+ wifi-zero=2.12.9 wind=2.8.13 wind-arrow-down=2.10.11 wind-arrow-up=2.9.12 wine=2.6.15 wine-off=2.7.14 workflow=2.5.16 worm=2.4.17 wrench=2.2.19 
+ wrench-off=2.3.18 x=2.18.4 x-line-top=2.19.3 zap=2.16.6 zap-off=2.17.5 zodiac-aquarius=2.15.7 zodiac-aries=2.14.8 zodiac-cancer=2.13.9 
+ zodiac-capricorn=2.12.10 zodiac-gemini=2.11.11 zodiac-leo=2.10.12 zodiac-libra=2.9.13 zodiac-ophiuchus=2.8.14 zodiac-pisces=2.7.15 
+ zodiac-sagittarius=2.6.16 zodiac-scorpio=2.5.17 zodiac-taurus=2.4.18 zodiac-virgo=2.3.19 zoom-in=2.19.4 zoom-out=2.18.5 
+]]
+local Aliases, Squeezed
+-- Position of an icon on its sheet, looked up once per name
+local Icons = setmetatable({}, {
+__index = function(icons, name)
+if type(name) ~= "string" then return nil end
+local real = Aliases and Aliases[name] or name
+local at = string.find(IconData, " " .. real .. "=", 1, true)
+if not at then return nil end
+local sheet, column, row = string.match(IconData, "^(%d)%.(%d+)%.(%d+)", at + #real + 2)
+local icon = { sheet = sheet == "2" and Sheet2 or Sheet1, size = DefaultSize, offset = Vector2.new(column * 25, row * 25) }
+rawset(icons, name, icon)
+return icon
+end
+})
+Aliases = {
+["aim"] = "focus",
+["theme"] = "palette",
+["visuals"] = "palette",
+["spectate"] = "binoculars",
+["world"] = "globe",
+["universal"] = "globe",
+["network"] = "globe",
+["player"] = "user",
+["profile"] = "user",
+["speed"] = "zap",
+["lightning"] = "zap",
+["defense"] = "shield",
+["parry"] = "shield",
+["gear"] = "settings",
+["config"] = "settings",
+["esp"] = "eye",
+["main"] = "house",
+["home"] = "house",
+["teleport"] = "map-pin",
+["pin"] = "map-pin",
+["fire"] = "flame",
+["cart"] = "shopping-cart",
+["tools"] = "wrench",
+["tool"] = "wrench",
+["information"] = "info",
+["chevron"] = "chevron-down",
+["arrow"] = "chevron-down",
+["arrowright"] = "chevron-right",
+["right"] = "chevron-right",
+["diamond"] = "gem",
+["combat"] = "swords",
+["battle"] = "swords",
+["quest"] = "scroll-text",
+["loot"] = "gem",
+["reward"] = "gift",
+["boss"] = "skull",
+["farm"] = "tractor",
+["accept"] = "check",
+["dark"] = "moon",
+["light"] = "sun",
+["sliders"] = "sliders-horizontal",
+["coin"] = "coins",
+["pet"] = "paw-print",
+["pets"] = "paw-print",
+["airplane"] = "plane",
+["waves"] = "waves-horizontal",
+["edit"] = "square-pen",
+["filter"] = "funnel",
+["unlock"] = "lock-open",
+["bar-chart"] = "chart-no-axes-column-increasing",
+["bar-chart-2"] = "chart-no-axes-column",
+["bar-chart-3"] = "chart-column",
+["line-chart"] = "chart-line",
+["pie-chart"] = "chart-pie",
+["trash-2"] = "trash",
+["check-circle"] = "circle-check-big",
+["check-circle-2"] = "circle-check",
+["x-circle"] = "circle-x",
+["alert-triangle"] = "triangle-alert",
+["alert-circle"] = "circle-alert",
+["more-horizontal"] = "ellipsis",
+["more-vertical"] = "ellipsis-vertical",
+["help-circle"] = "circle-question-mark",
+["circle-help"] = "circle-question-mark",
+["wand-2"] = "wand-sparkles",
+["grab"] = "hand-grab",
+["grid"] = "grid-3x3",
+["stop-circle"] = "circle-stop",
+["play-circle"] = "circle-play",
+["user-circle"] = "circle-user",
+["loader-2"] = "loader-circle",
+["sort-asc"] = "arrow-up-narrow-wide",
+["tree"] = "tree-pine",
+["edit-2"] = "pen",
+["edit-3"] = "pen-line",
+["pen-square"] = "square-pen",
+["user-2"] = "user-round",
+["users-2"] = "users-round",
+["user-circle-2"] = "circle-user-round",
+["verified"] = "badge-check",
+["stars"] = "sparkles",
+["train"] = "tram-front",
+["palmtree"] = "tree-palm",
+["check-square"] = "square-check-big",
+["x-square"] = "square-x",
+["plus-square"] = "square-plus",
+["minus-square"] = "square-minus",
+["plus-circle"] = "circle-plus",
+["minus-circle"] = "circle-minus",
+["pause-circle"] = "circle-pause",
+["dollar-circle"] = "circle-dollar-sign",
+["x-octagon"] = "octagon-x",
+["alert-octagon"] = "octagon-alert",
+["arrow-up-circle"] = "circle-arrow-up",
+["arrow-down-circle"] = "circle-arrow-down",
+["arrow-left-circle"] = "circle-arrow-left",
+["arrow-right-circle"] = "circle-arrow-right",
+["download-cloud"] = "cloud-download",
+["upload-cloud"] = "cloud-upload",
+["layout"] = "panels-top-left",
+["sidebar"] = "panel-left",
+["columns"] = "columns-2",
+["rows"] = "rows-2",
+["gauge-circle"] = "circle-gauge",
+["unlock-keyhole"] = "lock-keyhole-open",
+["mic-2"] = "mic-vocal",
+["fork-knife"] = "utensils",
+["ice-cream"] = "ice-cream-cone",
+["laptop-2"] = "laptop-minimal",
+["globe-2"] = "earth",
+["wallet-2"] = "wallet-minimal",
+["test-tube-2"] = "test-tube-diagonal",
+["code-2"] = "code-xml",
+["terminal-square"] = "square-terminal",
+["activity-square"] = "square-activity",
+["shield-close"] = "shield-x",
+["area-chart"] = "chart-area",
+["bar-chart-4"] = "chart-column-increasing",
+["bar-chart-horizontal"] = "chart-bar",
+["scatter-chart"] = "chart-scatter",
+["badge-help"] = "badge-question-mark",
+["shield-question"] = "shield-question-mark",
+["file-question"] = "file-question-mark",
+["align-left"] = "text-align-start",
+["align-center"] = "text-align-center",
+["align-right"] = "text-align-end",
+["text"] = "text-align-start",
+["settings-gear"] = "settings",
 }
-local Aliases = {
-aim = "focus",
-theme = "palette",
-visuals = "palette",
-spectate = "binoculars",
-world = "globe",
-universal = "globe",
-network = "globe",
-server = "globe",
-player = "user",
-profile = "user",
-speed = "zap",
-lightning = "zap",
-defense = "shield",
-parry = "shield",
-gear = "settings",
-config = "settings",
-esp = "eye",
-main = "home",
-teleport = "pin",
-["map-pin"] = "pin",
-fire = "flame",
-["shopping-cart"] = "cart",
-tools = "wrench",
-tool = "wrench",
-information = "info",
-["chevron-down"] = "chevron",
-arrow = "chevron",
-arrowright = "chevron",
-["arrow-right"] = "chevron",
-right = "chevron",
-book = "scroll",
-folder = "package",
-list = "sliders",
-sword = "swords",
-quest = "scroll",
-battle = "swords",
-loot = "gem",
-reward = "gem",
-boss = "skull",
-farm = "swords",
-accept = "check",
-layers = "focus",
-dark = "moon",
-light = "sun",
-}
+for _, name in ipairs({ "focus", "target", "crosshair", "combat", "binoculars", "palette", "globe", "user", "zap", "shield", "settings", "swords", "sword", "eye", "home", "pin", "map", "skull", "star", "flame", "gem", "diamond", "package", "gamepad", "scroll", "cart", "wrench", "search", "info", "bell", "lock", "check", "chevron", "sliders", "moon", "sun" }) do
+local _ = Icons[name]
+end
 local IconsProxy = setmetatable({}, {
 __index = function(_, key)
 local s = string.lower(tostring(key))
@@ -7355,16 +7682,34 @@ end
 function IconService.Get(name)
 if not name or name == "" then return nil end
 local s = string.lower(tostring(name))
-if Aliases[s] and Icons[Aliases[s]] then
-return Icons[Aliases[s]]
-end
+s = string.gsub(string.gsub(s, "^lucide[%-:_]", ""), "[%s_]+", "-")
+local dashed = string.lower((string.gsub(tostring(name), "(%l)(%u)", "%1-%2")))
+if dashed ~= s and Icons[dashed] then return Icons[dashed] end
 if Icons[s] then
 return Icons[s]
 end
-for k, v in pairs(Icons) do
-if string.find(s, k) or string.find(k, s) then
-return v
+-- Same name written another way: PawPrint, paw_print, pawprint
+if not Squeezed then
+Squeezed = {}
+for name in string.gmatch(IconData, " ([%w%-]+)=") do Squeezed[(string.gsub(name, "%-", ""))] = name end
+for name in pairs(Aliases) do
+local plain = string.gsub(name, "%-", "")
+Squeezed[plain] = Squeezed[plain] or name
 end
+end
+local same = Squeezed[(string.gsub(string.gsub(s, "^lucide", ""), "[^%w]", ""))] or Squeezed[(string.gsub(s, "[^%w]", ""))]
+if same then
+Icons[s] = Icons[same]
+return Icons[s]
+end
+-- Not an icon name: try its words, longest first ("crystal-sword" finds "sword")
+local words = {}
+for word in string.gmatch(s, "%a+") do
+if #word > 2 then table.insert(words, word) end
+end
+table.sort(words, function(a, b) return #a > #b end)
+for _, word in ipairs(words) do
+if Icons[word] then return Icons[word] end
 end
 return Icons.focus
 end
@@ -11106,7 +11451,10 @@ end
 return self._defaultTabGroup:CreateTab(options)
 end
 Window.AddTab = Window.CreateTab
-function TabGroup:CreateTab(options)
+function TabGroup:CreateTab(options, icon)
+if type(options) == "string" and icon ~= nil then
+options = { Name = options, Icon = icon }
+end
 local name = type(options) == "table" and (options.Name or options.Text) or tostring(options)
 local iconId = type(options) == "table" and (options.Icon or options.Image) or nil
 local devName = string.lower(self._window._currentDevice or "pc")
