@@ -163,6 +163,19 @@ table.clear(_liyJobs)
 _liyBusy = false
 end)
 end
+-- Room the menu has, in the units its position uses (a phone notch is already left out)
+local function _liyScreen(gui)
+local size = gui and gui.AbsoluteSize
+if size and size.X > 1 and size.Y > 1 then
+return size
+end
+local camera = workspace.CurrentCamera
+size = camera and camera.ViewportSize
+if size and size.X > 1 and size.Y > 1 then
+return size
+end
+return Vector2.new(1280, 720)
+end
 local function _liyLum(c)
 return c.R * 0.299 + c.G * 0.587 + c.B * 0.114
 end
@@ -658,20 +671,20 @@ _currentPreset = PC,
 function SizeManager.DetectDevice()
 local isTouch = UserInputService.TouchEnabled
 local isKeyboard = UserInputService.KeyboardEnabled
-local cam = Workspace.CurrentCamera
-local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+local vp = _liyScreen(nil)
+local short = math.min(vp.X, vp.Y)
 if not isTouch then
 return "PC"
 end
 if isTouch and not isKeyboard then
-if vp.X < 900 or vp.Y < 550 or (vp.X / math.max(vp.Y, 1) >= 1.6 and vp.Y <= 650) then
+if short < 600 then
 return "Android"
 else
 return "Tablet"
 end
 end
 if isTouch and isKeyboard then
-if vp.X < 860 or vp.Y < 520 then
+if short < 520 then
 return "Android"
 elseif vp.X < 1100 then
 return "Tablet"
@@ -1342,7 +1355,8 @@ if not holder then
 holder = Instance.new("Frame")
 holder.Name = "NotificationHolder"
 holder.Size = UDim2.new(0, 310, 1, -24)
-holder.Position = UDim2.new(1, -322, 0, 12)
+holder.AnchorPoint = Vector2.new(1, 1)
+holder.Position = UDim2.new(1, -12, 1, -12)
 holder.BackgroundTransparency = 1
 holder.ZIndex = 90
 holder.Parent = parentScreenGui
@@ -1352,6 +1366,14 @@ hList.HorizontalAlignment = Enum.HorizontalAlignment.Right
 hList.SortOrder = Enum.SortOrder.LayoutOrder
 hList.Padding = UDim.new(0, 8)
 hList.Parent = holder
+local hScale = Instance.new("UIScale")
+hScale.Name = "HolderScale"
+hScale.Parent = holder
+end
+local screenNow = _liyScreen(parentScreenGui)
+local holderScale = holder:FindFirstChild("HolderScale")
+if holderScale then
+holderScale.Scale = math.clamp(math.min(screenNow.X, screenNow.Y) / 480, 0.7, 1)
 end
 local toast = Instance.new("Frame")
 toast.Name = "Toast"
@@ -7904,6 +7926,8 @@ defaultSize = sizePreset.DefaultSize
 elseif options.Device == nil and detectedDevice ~= "PC" then
 if defaultSize == UDim2.fromOffset(740, 490) or defaultSize == UDim2.new(0, 740, 0, 490) or defaultSize == UDim2.new(0, 680, 0, 460) then
 defaultSize = sizePreset.DefaultSize
+elseif detectedDevice == "Android" and defaultSize.X.Scale == 0 and defaultSize.Y.Scale == 0 then
+defaultSize = UDim2.fromOffset(math.min(defaultSize.X.Offset, sizePreset.DefaultSize.X.Offset), math.min(defaultSize.Y.Offset, sizePreset.DefaultSize.Y.Offset))
 end
 end
 local toggleKey = options.ToggleKey or Enum.KeyCode.RightControl
@@ -8798,8 +8822,9 @@ if cleanup then
 cleanup:Add(profConn)
 end
 local dragging = false
-local dragInput, dragStart, startPos
+local dragTouch, dragStart, startPos
 local function onDragBegan(input)
+if dragging then return end
 if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 local mousePos = input.Position
 local cPos = controlsFrame.AbsolutePosition
@@ -8808,36 +8833,29 @@ if mousePos.X >= cPos.X and mousePos.X <= cPos.X + cSize.X and mousePos.Y >= cPo
 return
 end
 dragging = true
+dragTouch = input.UserInputType == Enum.UserInputType.Touch and input or nil
 dragStart = input.Position
-startPos = mainFrame.Position
-end
-end
-local function onDragChanged(input)
-if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-dragInput = input
+startPos = self:_windowSpot()
 end
 end
 local dragBegan = header.InputBegan:Connect(onDragBegan)
-local dragChanged = header.InputChanged:Connect(onDragChanged)
 if cleanup then
 cleanup:Add(brand.InputBegan:Connect(onDragBegan))
-cleanup:Add(brand.InputChanged:Connect(onDragChanged))
 end
 local dragUpdate = UserInputService.InputChanged:Connect(function(input)
-if input == dragInput and dragging then
-local activeScale = windowScale.Scale > 0 and windowScale.Scale or 1.0
-local delta = (input.Position - dragStart) / activeScale
-mainFrame.Position = UDim2.new(
-startPos.X.Scale,
-startPos.X.Offset + delta.X,
-startPos.Y.Scale,
-startPos.Y.Offset + delta.Y
-)
+if not dragging then return end
+if input == dragTouch or (dragTouch == nil and input.UserInputType == Enum.UserInputType.MouseMovement) then
+local delta = input.Position - dragStart
+if self._moved or delta.Magnitude > 3 then
+self._moved = true
+self:_placeWindow(startPos.X + delta.X, startPos.Y + delta.Y)
+end
 end
 end)
 local dragEnded = UserInputService.InputEnded:Connect(function(input)
-if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+if input == dragTouch or (dragTouch == nil and input.UserInputType == Enum.UserInputType.MouseButton1) then
 dragging = false
+dragTouch = nil
 end
 end)
 local lastTheme = 0
@@ -8940,15 +8958,12 @@ if not isResizing then return end
 if moveInput.UserInputType == Enum.UserInputType.MouseMovement or moveInput.UserInputType == Enum.UserInputType.Touch then
 local activeScale = windowScale.Scale > 0 and windowScale.Scale or 1.0
 local delta = (Vector2.new(moveInput.Position.X, moveInput.Position.Y) - resizeStartMouse) / activeScale
-local curCam = workspace.CurrentCamera
-local curVp = Vector2.new(1920, 1080)
-if curCam and curCam.ViewportSize.X > 0 then
-curVp = curCam.ViewportSize
-end
-local minW = sizePreset.MinSize and sizePreset.MinSize.X or 440
-local minH = sizePreset.MinSize and sizePreset.MinSize.Y or 300
-local maxW = math.max(math.floor(curVp.X / activeScale) - 20, 600)
-local maxH = math.max(math.floor(curVp.Y / activeScale) - 20, 400)
+local curVp = _liyScreen(screenGui)
+local minimum = self._sizePreset and self._sizePreset.MinSize or Vector2.new(440, 300)
+local minW = math.min(minimum.X, resizeStartSize.X)
+local minH = math.min(minimum.Y, resizeStartSize.Y)
+local maxW = math.max(math.floor((curVp.X - 20) / activeScale), minW)
+local maxH = math.max(math.floor((curVp.Y - 20) / activeScale), minH)
 local newW = math.clamp(math.floor(resizeStartSize.X + delta.X), minW, maxW)
 local newH = math.clamp(math.floor(resizeStartSize.Y + delta.Y), minH, maxH)
 mainFrame.Size = UDim2.fromOffset(newW, newH)
@@ -8989,6 +9004,8 @@ if endInput.UserInputType == Enum.UserInputType.MouseButton1 or endInput.UserInp
 isResizing = false
 if resizeMoveConn then resizeMoveConn:Disconnect(); resizeMoveConn = nil end
 if resizeEndConn then resizeEndConn:Disconnect(); resizeEndConn = nil end
+self._moved = true
+self:_fitWindow()
 TweenService:Create(gripIcon, TweenInfo.new(0.2), {
 ImageColor3 = Color3.fromRGB(125, 141, 160),
 ImageTransparency = 0.45
@@ -9008,7 +9025,6 @@ end)
 end
 if cleanup then
 cleanup:Add(dragBegan)
-cleanup:Add(dragChanged)
 cleanup:Add(dragUpdate)
 cleanup:Add(dragEnded)
 cleanup:Add(themeClick)
@@ -9018,32 +9034,11 @@ cleanup:Add(keyToggleConn)
 cleanup:Add(screenGui)
 end
 local function updateWindowScale()
-pcall(function()
-if not screenGui or not screenGui.Parent or not windowScale or not windowScale.Parent then return end
-local curCam = workspace.CurrentCamera
-local vp = curCam and curCam.ViewportSize
-if not vp or vp.X <= 0 or vp.Y <= 0 then
-local sz = screenGui.AbsoluteSize
-if sz and sz.X > 0 and sz.Y > 0 then
-vp = sz
+if not self._destroyed and screenGui.Parent and mainFrame.Parent then
+self:_fitWindow()
 end
 end
-if not vp or vp.X <= 0 or vp.Y <= 0 then return end
-local baseW = mainFrame.Size.X.Offset
-local baseH = mainFrame.Size.Y.Offset
-if baseW <= 0 or baseH <= 0 then return end
-local pad = (detectedDevice ~= "PC") and 24 or 32
-local scaleX = (vp.X - pad) / baseW
-local scaleY = (vp.Y - pad) / baseH
-local fitScale = math.min(scaleX, scaleY)
-local userScale = self._baseScale or sizePreset.Scale or 1.0
-if fitScale < 1.0 then
-windowScale.Scale = math.clamp(fitScale * userScale, 0.45, userScale)
-else
-windowScale.Scale = userScale
-end
-end)
-end
+self._moved = options.Position ~= nil
 updateWindowScale()
 local vpConn = workspace.CurrentCamera and workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateWindowScale)
 local guiConn = screenGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateWindowScale)
@@ -9054,6 +9049,90 @@ end
 self:_initUniversalTabs(options)
 self:_initAutoLoad(options)
 return self
+end
+-- Top left corner of the window in pixels
+function Window:_windowSpot()
+local screen = _liyScreen(self._screenGui)
+local at = self._mainFrame.Position
+return Vector2.new(at.X.Scale * screen.X + at.X.Offset, at.Y.Scale * screen.Y + at.Y.Offset)
+end
+-- Moves the window; a part of the header that can be dragged always stays on the screen
+function Window:_placeWindow(x, y)
+local screen = _liyScreen(self._screenGui)
+local scale = self._uiScale.Scale
+local width = self._mainFrame.Size.X.Offset * scale
+local controls = self._controlsFrame and self._controlsFrame.AbsoluteSize.X or 0
+local left = math.min(controls + 90 * scale - width, 0)
+local right = math.max(screen.X - 134 * scale, left)
+local bottom = math.max(screen.Y - (self._headerHeight or 46) * scale, 0)
+self._mainFrame.Position = UDim2.fromOffset(math.floor(math.clamp(x, left, right) + 0.5), math.floor(math.clamp(y, 0, bottom) + 0.5))
+end
+-- Fits the window into the screen. _originalSize stays the size that was asked for, so it comes back when there is room again.
+function Window:_fitWindow(keepSpot)
+local screen = _liyScreen(self._screenGui)
+local asked = self._originalSize
+local askedW = asked.X.Scale * screen.X + asked.X.Offset
+local askedH = asked.Y.Scale * screen.Y + asked.Y.Offset
+if askedW <= 0 or askedH <= 0 then return end
+local preset = self._sizePreset or {}
+local minimum = preset.MinSize or Vector2.new(440, 300)
+local scale = self._baseScale or preset.Scale or 1
+local top, maxW, maxH = 0, screen.X - 32, screen.Y - 32
+if self._currentDevice == "PC" then
+scale = math.min(scale, math.max(0.6, math.min(maxW / askedW, maxH / askedH)))
+else
+-- the open/close button and the Roblox buttons sit in the strip above
+top = 58
+maxW = screen.X * (self._currentDevice == "Android" and 0.94 or 0.9)
+maxH = math.min(screen.Y * 0.86, screen.Y - top - 10)
+local short = math.min(screen.X, screen.Y)
+if short < 600 then
+scale = scale / 1.1 * math.clamp(short / 430, 0.7, 1)
+end
+end
+-- first fewer rows, then smaller text
+local width = math.min(askedW, math.max(minimum.X, maxW / scale))
+local height = math.min(askedH, math.max(minimum.Y, maxH / scale))
+scale = math.max(0.3, scale * math.min(1, maxW / (width * scale), maxH / (height * scale)))
+width, height = math.floor(width), math.floor(height)
+self._uiScale.Scale = scale
+self._mainFrame.Size = UDim2.fromOffset(width, height)
+local narrow = self._currentDevice == "Android" or (width < 600 and width < math.floor(askedW))
+if narrow ~= (self._narrow == true) then
+self._narrow = narrow
+self:_updateColumns()
+end
+if self._moved or keepSpot then
+local spot = self:_windowSpot()
+self:_placeWindow(spot.X, spot.Y)
+else
+self:_placeWindow((screen.X - width * scale) / 2, top + (screen.Y - top - height * scale) / 2)
+end
+end
+-- Two columns or one: the user's pick, then the room there is, then what the script asked for
+function Window:_tabColumns(tab)
+if self._narrow and not self._columnsPicked then return false end
+if self._forceTwoColumns ~= nil then return self._forceTwoColumns end
+if tab._wantTwo ~= nil then return tab._wantTwo end
+return self._currentDevice ~= "Android"
+end
+function Window:_updateColumns()
+for _, tab in ipairs(self._allTabs or {}) do
+if tab._layoutEngine and tab._layoutEngine.SetTwoColumns then
+tab._layoutEngine:SetTwoColumns(self:_tabColumns(tab))
+end
+end
+if not self._columnsPicked then
+self._wideMode = self._wideMode or self._windowMode
+self._windowMode = self._narrow and 1 or self._wideMode
+if self._renderLayoutIcon then
+self._renderLayoutIcon(self._windowMode == 2)
+end
+end
+end
+-- Phones, and windows that had to get narrow, use one column
+function Window:_columnDevice()
+return self._narrow and "Android" or self._currentDevice
 end
 local function flagBase(flag)
 local slash = flag:find("/", 1, true)
@@ -9770,11 +9849,6 @@ end
 self._mobilePin:SetVisible(true)
 self._mobilePin:SetOpenState(false)
 end
-for _, tab in ipairs(self._allTabs or {}) do
-if tab._layoutEngine and tab._layoutEngine.UpdateForDevice then
-tab._layoutEngine:UpdateForDevice(self._currentDevice, true, self._forceTwoColumns)
-end
-end
 end
 function Window:Open()
 self._minimized = false
@@ -9783,11 +9857,7 @@ if self._mobilePin then
 self._mobilePin:SetVisible(true)
 self._mobilePin:SetOpenState(true)
 end
-for _, tab in ipairs(self._allTabs or {}) do
-if tab._layoutEngine and tab._layoutEngine.UpdateForDevice then
-tab._layoutEngine:UpdateForDevice(self._currentDevice, false, self._forceTwoColumns)
-end
-end
+self:_updateColumns()
 end
 function Window:ToggleMinimize()
 if self._mainFrame.Visible then
@@ -9895,6 +9965,7 @@ self:SetSidebarCollapsed(not self._sidebarCollapsed)
 end
 function Window:SetTwoColumnsMode(enabled)
 self._forceTwoColumns = enabled
+self._columnsPicked = true
 self._windowMode = enabled and 2 or 1
 for _, tab in ipairs(self._allTabs or {}) do
 if tab._layoutEngine and tab._layoutEngine.SetTwoColumns then
@@ -9919,9 +9990,8 @@ if not preset then return end
 self._sizePreset = preset
 self._currentDevice = preset.Name
 self._baseScale = preset.Scale
-self._uiScale.Scale = preset.Scale
-self._mainFrame.Size = preset.DefaultSize
 self._originalSize = preset.DefaultSize
+self:_fitWindow()
 local sbW = preset.SidebarWidth or 192
 self._headerHeight = preset.HeaderHeight or 46
 self:_layoutPanels(self._sidebarCollapsed and 54 or sbW)
@@ -9949,7 +10019,15 @@ end
 function Window:SetScale(scaleFactor, skipSlider)
 local num = math.clamp(tonumber(scaleFactor) or 1.0, 0.5, 1.5)
 self._baseScale = num
-self._uiScale.Scale = num
+-- stays where it is while the slider moves, goes back to the middle afterwards
+self:_fitWindow(true)
+local change = (self._scaleChange or 0) + 1
+self._scaleChange = change
+task.delay(0.5, function()
+if self._scaleChange == change and not self._destroyed then
+self:_fitWindow()
+end
+end)
 if not skipSlider and self._scaleSlider and self._scaleSlider.SetValue then
 local targetVal = math.floor((num * 100) + 0.5)
 if self._scaleSlider:GetValue() ~= targetVal then
@@ -10439,7 +10517,7 @@ Duration = written and 2 or 5
 end
 })
 local devSec = settingsTab:CreateSection("Device Layout Presets")
-local initialTwo = (self._forceTwoColumns ~= nil) and self._forceTwoColumns or (self._currentDevice ~= "Android")
+local initialTwo = self:_tabColumns({})
 local layoutModeDropdown = devSec:CreateDropdown({
 IgnoreConfig = true,
 Name = "Layout Structure Mode",
@@ -11457,7 +11535,7 @@ options = { Name = options, Icon = icon }
 end
 local name = type(options) == "table" and (options.Name or options.Text) or tostring(options)
 local iconId = type(options) == "table" and (options.Icon or options.Image) or nil
-local devName = string.lower(self._window._currentDevice or "pc")
+local devName = string.lower(self._window:_columnDevice() or "pc")
 local defaultTwoCols = (devName == "pc" or devName == "tablet")
 local twoColumns = defaultTwoCols
 if self._window._forceTwoColumns ~= nil then
@@ -11465,6 +11543,9 @@ twoColumns = self._window._forceTwoColumns
 elseif type(options) == "table" and options.TwoColumns ~= nil then
 twoColumns = options.TwoColumns
 end
+local wantTwo = nil
+if type(options) == "table" then wantTwo = options.TwoColumns end
+if self._window._narrow and not self._window._columnsPicked then twoColumns = false end
 local tabBtn = Instance.new("TextButton")
 tabBtn.Name = "Tab_" .. name
 tabBtn.Size = UDim2.new(1, 0, 0, 35)
@@ -11563,6 +11644,7 @@ _initial = initialLabel,
 _iconId = iconId,
 _contentContainer = contentContainer,
 _layoutEngine = layoutEngine,
+_wantTwo = wantTwo,
 _sections = {},
 _banners = {},
 }, Tab)
